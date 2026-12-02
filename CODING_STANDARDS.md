@@ -8,9 +8,14 @@ Names, comments, test names, and on-screen text use the terms in `GLOSSARY.md` o
 
 ## Package boundaries
 
-- `GrimoireCore` imports no AppKit, UIKit, or SwiftUI. Anything that needs a view or a platform type belongs in `GrimoireEditor` or an app.
+- `GrimoireCore` imports no AppKit, UIKit, SwiftUI, or `Bedrock`. Anything that needs a view or a platform type belongs in `GrimoireEditor` or an app.
 - Platform code in `GrimoireEditor` sits behind `#if os(macOS)` or `#if os(iOS)`, so both apps keep compiling. Code under `Mac/` is macOS only.
 - Logic that can be tested without a window goes in a package, where `swift test` reaches it. The apps hold views and wiring.
+
+## Bedrock & themes
+
+- SwiftUI app chrome (`Apps/GrimoireMac`, `Apps/GrimoireiOS`, and SwiftUI overlays in `GrimoireEditor`) uses Bedrock tokens (`Colors.*`, `Space.*`, `Radius.*`, `.bedrockType(...)`, Liquid Glass) with no raw colors, hardcoded font sizes, or magic-number spacing/radii.
+- The markdown document editor canvas, syntax highlighting, theme swatches, and HTML/PDF export use `Theme`, `BrandPalette`, and `BrandFont.ctFont(...)` so built-in and imported VS Code themes continue working.
 
 ## Text and offsets
 
