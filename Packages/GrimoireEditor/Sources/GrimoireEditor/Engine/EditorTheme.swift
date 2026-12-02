@@ -57,7 +57,7 @@ public struct EditorTheme: Equatable, @unchecked Sendable {
     /// Word classes Preview colors, iA Writer style; empty colors none.
     public var partsOfSpeech: Set<PartOfSpeech> = []
 
-    public init(light: Theme = .latte, dark: Theme = .mocha) {
+    public init(light: Theme = .bedrockLight, dark: Theme = .bedrockDark) {
         self.light = light
         self.dark = dark
     }

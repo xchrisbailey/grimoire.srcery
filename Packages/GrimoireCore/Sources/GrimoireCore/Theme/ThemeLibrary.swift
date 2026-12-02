@@ -38,8 +38,8 @@ public final class ThemeLibrary {
             ?? URL.applicationSupportDirectory.appending(path: bundle, directoryHint: .isDirectory)
             .appending(path: "Themes", directoryHint: .isDirectory)
         self.defaults = defaults
-        lightThemeID = defaults.string(forKey: Key.light) ?? Theme.latte.id
-        darkThemeID = defaults.string(forKey: Key.dark) ?? Theme.mocha.id
+        lightThemeID = defaults.string(forKey: Key.light) ?? Theme.bedrockLight.id
+        darkThemeID = defaults.string(forKey: Key.dark) ?? Theme.bedrockDark.id
         appearance = defaults.string(forKey: Key.appearance).flatMap(AppearanceMode.init) ?? .system
         imported = loadImported()
     }
@@ -51,10 +51,10 @@ public final class ThemeLibrary {
         themes.first { $0.id == id }
     }
 
-    /// The theme used in light mode, falling back to Latte if it was removed.
-    public var lightTheme: Theme { theme(lightThemeID) ?? .latte }
-    /// The theme used in dark mode, falling back to Mocha if it was removed.
-    public var darkTheme: Theme { theme(darkThemeID) ?? .mocha }
+    /// The theme used in light mode, falling back to Bedrock Light if it was removed.
+    public var lightTheme: Theme { theme(lightThemeID) ?? .bedrockLight }
+    /// The theme used in dark mode, falling back to Bedrock Dark if it was removed.
+    public var darkTheme: Theme { theme(darkThemeID) ?? .bedrockDark }
 
     public func theme(dark: Bool) -> Theme { dark ? darkTheme : lightTheme }
 
@@ -104,8 +104,8 @@ public final class ThemeLibrary {
         guard imported.contains(where: { $0.id == id }) else { return }
         imported.removeAll { $0.id == id }
         try? FileManager.default.removeItem(at: file(for: id))
-        if lightThemeID == id { setLightTheme(Theme.latte.id) }
-        if darkThemeID == id { setDarkTheme(Theme.mocha.id) }
+        if lightThemeID == id { setLightTheme(Theme.bedrockLight.id) }
+        if darkThemeID == id { setDarkTheme(Theme.bedrockDark.id) }
     }
 
     // MARK: - Storage

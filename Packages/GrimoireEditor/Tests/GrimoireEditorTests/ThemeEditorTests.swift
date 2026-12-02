@@ -55,7 +55,7 @@ import Testing
     @Test func switchingThemesRestylesInPlace() {
         let controller = makeEditor(Self.sample, height: 400, dark: true)
         controller.mode = .raw
-        #expect(controller.color(at: heading) == BrandPalette.mocha.magic)
+        #expect(controller.color(at: heading) == BrandPalette.bedrockDark.magic)
         controller.theme = EditorTheme(light: .latte, dark: Self.neon)
         #expect(controller.text == Self.sample)
         #expect(controller.color(at: heading)?.description == "#123456")
@@ -70,11 +70,11 @@ import Testing
         let controller = makeEditor(Self.sample, height: 400, dark: true)
         controller.mode = .raw
         let text = Self.sample as NSString
-        #expect(controller.color(at: text.range(of: "title").location) == BrandPalette.mocha.link)
-        #expect(controller.color(at: text.range(of: "Potions").location) == BrandPalette.mocha.string)
-        #expect(controller.color(at: text.range(of: "- Ember").location) == BrandPalette.mocha.caret)
-        #expect(controller.color(at: text.range(of: "**draught").location) == BrandPalette.mocha.caret)
-        #expect(controller.color(at: 0) == BrandPalette.mocha.overlay1)
+        #expect(controller.color(at: text.range(of: "title").location) == BrandPalette.bedrockDark.link)
+        #expect(controller.color(at: text.range(of: "Potions").location) == BrandPalette.bedrockDark.string)
+        #expect(controller.color(at: text.range(of: "- Ember").location) == BrandPalette.bedrockDark.caret)
+        #expect(controller.color(at: text.range(of: "**draught").location) == BrandPalette.bedrockDark.caret)
+        #expect(controller.color(at: 0) == BrandPalette.bedrockDark.overlay1)
     }
 
     @Test func rawHighlightsTheCaretLine() {

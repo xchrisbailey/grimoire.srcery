@@ -1,333 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Confirm" : {
-      "extractionState" : "manual"
-    },
-    "Folder template recovery changed. Review the folder and configuration, then retry." : {
-      "extractionState" : "manual"
-    },
-    "Content Templates" : {
-      "extractionState" : "manual"
-    },
-    "Template Source: %@" : {
-      "extractionState" : "manual"
-    },
-    "Locate Folder…" : {
-      "extractionState" : "manual"
-    },
-    "Remove Assignment" : {
-      "extractionState" : "manual"
-    },
-    "Check Folder Template Assignments" : {
-      "extractionState" : "manual"
-    },
-    "Choose the owning folder inside an accessible binding in this project." : {
-      "extractionState" : "manual"
-    },
-    "Owning folder: %@\nNew choice location: %@\nThis changes only this explicit choice and its inherited scope in this project. Nearer choices and separate bindings are unchanged. Template source references and files are unchanged; a broken source still needs separate repair." : {
-      "extractionState" : "manual"
-    },
-    "Carry Content Templates to a Different Folder?" : {
-      "extractionState" : "manual"
-    },
-    "Replace binding %@ with %@? All owned template choices and all source references into this binding keep their relative paths under the new folder. Inactive choices stay inactive. Other bindings and files are unchanged.\n%@" : {
-      "extractionState" : "manual"
-    },
-    "Carry Configuration" : {
-      "extractionState" : "manual"
-    },
-    "A trash operation has an unknown outcome. Review its recorded configuration removal." : {
-      "extractionState" : "manual"
-    },
-    "Retry never moves or restores files." : {
-      "extractionState" : "manual"
-    },
-    "The item went to the Trash, but its configuration removal is pending." : {
-      "extractionState" : "manual"
-    },
-    "The trash operation needs repair. Its configuration is unchanged." : {
-      "extractionState" : "manual"
-    },
-    "Finish configuration removal…" : {
-      "extractionState" : "manual"
-    },
-    "This item goes to the Trash." : {
-      "extractionState" : "manual"
-    },
-    "Its explicit and descendant choices are removed only after successful trash." : {
-      "extractionState" : "manual"
-    },
-    "Restoring it requires reassignment." : {
-      "extractionState" : "manual"
-    },
-    "Remaining assignments keep broken source references without a fallback." : {
-      "extractionState" : "manual"
-    },
-    "This applies only the recorded configuration removals and clears this trash recovery record." : {
-      "extractionState" : "manual"
-    },
-    "It does not move, delete, or restore any file." : {
-      "extractionState" : "manual"
-    },
-    "The item's trash outcome is unknown, even if it has reappeared." : {
-      "extractionState" : "manual"
-    },
-    "Removed choices require reassignment." : {
-      "extractionState" : "manual"
-    },
-    "Remaining assignments retain their source references, which may be broken." : {
-      "extractionState" : "manual"
-    },
-    "The affected configuration changed. Review it, then confirm again." : {
-      "extractionState" : "manual"
-    },
-    "This removes the binding and its owned template assignments and opt-outs." : {
-      "extractionState" : "manual"
-    },
-    "Files on disk stay unchanged. Rebinding starts unconfigured." : {
-      "extractionState" : "manual"
-    },
-    "Choices to remove" : {
-      "extractionState" : "manual"
-    },
-    "Remaining assignments with broken sources" : {
-      "extractionState" : "manual"
-    },
-    "Folder names may conflict. Restore volume access or resolve the destination choices, then retry." : {
-      "extractionState" : "manual"
-    },
-    "Template choices or source references block this operation. Files and settings are unchanged." : {
-      "extractionState" : "manual"
-    },
-    "Retry Reconciliation" : {
-      "comment" : "plain: reconcile an observed folder move without replay or rollback"
-    },
-    "The item moved, but its project changes are still pending." : {
-      "extractionState" : "manual"
-    },
-    "The destination has folder template choices. Resolve the conflict before moving." : {
-      "extractionState" : "manual"
-    },
-    "A move needs repair. Restore the original at its shown source or destination, then retry." : {
-      "extractionState" : "manual"
-    },
-    "Retry only checks the filesystem; it never moves or reverses files." : {
-      "extractionState" : "manual"
-    },
-    "Move within one bound folder, not across bindings or a bound root. Nothing changed." : {
-      "extractionState" : "manual"
-    },
-    "This move crosses an unsupported filesystem or bound-root boundary. Nothing changed." : {
-      "extractionState" : "manual"
-    },
-    "Folders with template choices can't be moved to another volume. Nothing changed. In Content Template…, choose Inherit for the choices on this folder, its subfolders, or the destination, and for any folder that uses a file inside this one as its template. Remove inactive choices with Remove Assignment under Content Templates. Then move it again." : {
-      "extractionState" : "manual"
-    },
-    "The bound folder “%@” is unavailable, so this move can't be checked. Nothing changed. Grant access to “%@” again, then retry." : {
-      "extractionState" : "manual"
-    },
-    "This folder was moved while a move still needs repair. Nothing changed. Put it back at “%@”, then grant access again." : {
-      "extractionState" : "manual"
-    },
-    "Invalid folder move recovery record. Repair the project settings before retrying." : {
-      "extractionState" : "manual"
-    },
-    "The replacement was saved, but creation details are unavailable." : {
-      "comment" : "plain: successful settings repair with unavailable pending creation context"
-    },
-    "Create Empty Once" : {
-      "comment" : "plain: explicitly bypass the source only for this pending creation"
-    },
-    "Choose Replacement…" : {
-      "comment" : "plain: select a replacement for the supplying folder template assignment"
-    },
-    "Confirm Replacement" : {
-      "comment" : "plain: persist the displayed supplying-assignment repair independently of creation"
-    },
-    "Replacement source" : {
-      "comment" : "plain: saved source selected for a confirmed repair"
-    },
-    "This repairs the owning folder shown above and descendants that inherit its choice within this bound root. Nearer overrides, opt-outs, and separately bound roots are excluded. Other explicit assignments using the old source are unchanged." : {
-      "comment" : "plain: scope confirmation before repairing an inherited template assignment"
-    },
-    "The replacement was saved. You can create the document or cancel without undoing the repair." : {
-      "comment" : "plain: a confirmed assignment repair is independent of document creation"
-    },
-    "Discard Replacement" : {
-      "comment" : "plain: abandon the selected replacement without changing settings"
-    },
-    "Template authoring details changed. Choose the location and folder again." : {
-      "comment" : "plain: authoring context changed before publication or assignment",
-      "extractionState" : "manual"
-    },
-    "Create Template…" : {
-      "comment" : "plain: create and assign an empty ordinary Markdown source"
-    },
-    "Create Template" : {
-      "comment" : "plain: source authoring location picker prompt"
-    },
-    "Edit Template" : {
-      "comment" : "plain: open the ordinary saved template source"
-    },
-    "Open Created Source" : {
-      "comment" : "plain: open the source preserved after an assignment save failure"
-    },
-    "Create an empty Markdown template source inside a folder bound to this project. Existing files are never replaced; a numbered name is used instead." : {
-      "comment" : "plain: source authoring location and collision behavior"
-    },
-    "The empty source was created at %@, but its assignment was not saved. The previous choice is unchanged. After fixing project settings, use Choose Existing File… to assign this source; do not create it again." : {
-      "comment" : "plain: partial source authoring success with actionable assignment recovery"
-    },
-    "Folder" : {
-      "comment" : "plain: folder whose local template choice is being edited"
-    },
-    "Folder Choice" : {
-      "comment" : "plain: explicit choice at the folder being edited"
-    },
-    "Inherit" : {
-      "comment" : "plain: remove only this folder's explicit template choice"
-    },
-    "Use a template" : {
-      "comment" : "plain: choose a saved template source"
-    },
-    "Inherited From" : {
-      "comment" : "plain: ancestor owning the effective content template choice"
-    },
-    "No template (effective choice)" : {
-      "comment" : "plain: effective explicit template opt-out"
-    },
-    "No effective content template." : {
-      "comment" : "plain: no active explicit choice inside the selected bound root"
-    },
-    "This choice applies to this folder and its descendants within this bound root in this project." : {
-      "comment" : "plain: folder template inheritance scope"
-    },
-    "Templates can use {title}, {filename}, {date} and {time}. Add :yaml, as in {title:yaml}, for a quoted frontmatter value." : {
-      "comment" : "plain: content placeholder syntax hint; the braced tokens are literal, not format specifiers"
-    },
-    "Template syntax" : {
-      "comment" : "plain: link to the content template syntax guide"
-    },
-    "Owning folder: %@" : {
-      "comment" : "plain: identifies the assignment supplying a broken template source"
-    },
-    "Enter a name without surrounding whitespace, leading dots, path separators or control characters." : {
-      "comment" : "plain: literal new-document stem validation",
-      "extractionState" : "manual"
-    },
-    "Creation details changed. Review them, then confirm again." : {
-      "comment" : "plain: relevant context changed during naming"
-    },
-    "Template source: %@" : {
-      "comment" : "plain: identifies a source that blocked creation"
-    },
-    "The document was created at %@, but couldn’t be opened." : {
-      "comment" : "plain: publication succeeded; opening must not retry creation"
-    },
-    "Open that file; don’t create another copy." : {
-      "comment" : "plain: recovery after a published document could not be opened"
-    },
-    "Destination" : {
-      "comment" : "plain: new-document destination folder"
-    },
-    "Template source" : {
-      "comment" : "plain: new-document saved source"
-    },
-    "No template" : {
-      "comment" : "plain: reviewed creation no longer has an assigned source"
-    },
-    "Invalid content template reference. Repair the project settings and retry." : {
-      "comment" : "plain: invalid stored folder template path",
-      "extractionState" : "manual"
-    },
-    "Conflicting folder template choices. Repair the project settings and retry." : {
-      "comment" : "plain: conflicting stored choices for one folder",
-      "extractionState" : "manual"
-    },
-    "The owning folder is unavailable. Restore bound-folder access and retry." : {
-      "comment" : "plain: template owner cannot be accessed",
-      "extractionState" : "manual"
-    },
-    "Choose a Markdown file in this project’s accessible bound folders. For links, bind the target." : {
-      "comment" : "plain: template source is outside eligible project roots or is not a Markdown file",
-      "extractionState" : "manual"
-    },
-    "Use UTF-8 text without NUL bytes. Repair the template source or choose another source." : {
-      "comment" : "plain: source text failed strict decoding",
-      "extractionState" : "manual"
-    },
-    "The template source couldn’t be read. Restore access or choose another source." : {
-      "comment" : "plain: source read failed; the underlying error follows",
-      "extractionState" : "manual"
-    },
-    "Content Template…" : {
-      "comment" : "plain: exact-folder template configuration menu entry"
-    },
-    "Content Template" : {
-      "comment" : "plain: folder template configuration sheet title"
-    },
-    "Owning Folder" : {
-      "comment" : "plain: exact folder that owns the displayed choice"
-    },
-    "Template Source" : {
-      "comment" : "plain: saved source file reference"
-    },
-    "This choice applies to new documents in this exact folder in this project." : {
-      "comment" : "plain: exact-folder creation scope; inheritance is not implemented yet"
-    },
-    "Choose Existing File…" : {
-      "comment" : "plain: choose an existing template source"
-    },
-    "Unresolved folder template assignment (inactive)" : {
-      "comment" : "plain: persisted choice requires explicit relinking"
-    },
-    "No template (explicit choice)" : {
-      "comment" : "plain: inspect a saved template opt-out"
-    },
-    "No explicit content template choice for this folder." : {
-      "comment" : "plain: this exact folder has no saved choice; not an effective-template lookup"
-    },
-    "Choose a Markdown template source inside a folder bound to this project." : {
-      "comment" : "plain: native source picker instructions"
-    },
-    "Use Template" : {
-      "comment" : "plain: native picker confirmation"
-    },
-    "Project changes weren’t saved. Check access to the projects file and try again." : {
-      "comment" : "plain: an atomic project commit failed; the underlying error follows on a new line",
-      "extractionState" : "manual"
-    },
-    "Project changes couldn’t be saved" : {
-      "comment" : "plain: project settings persistence failure heading"
-    },
-    "Your project changes were not saved. Check access to the projects file, then try the change again." : {
-      "comment" : "plain: recovery instructions after a project settings save failure"
-    },
-    "That bound folder no longer exists in the project." : {
-      "comment" : "plain: a project edit refers to a removed bound root",
-      "extractionState" : "manual"
-    },
-    "That loose file no longer exists in the project." : {
-      "comment" : "plain: a project edit refers to a removed loose file",
-      "extractionState" : "manual"
-    },
-    "Projects couldn’t be loaded" : {
-      "comment" : "plain: project storage load failure heading"
-    },
-    "Your projects file is unchanged. Repair it or restore a compatible backup, then retry." : {
-      "comment" : "plain: recovery instructions for a project storage load failure"
-    },
-    "Retry" : {
-      "comment" : "plain: retry loading the projects file"
-    },
-    "Show in Finder" : {
-      "comment" : "plain: locate the preserved projects file"
-    },
-    "This projects file uses an unsupported version (%lld)." : {
-      "comment" : "plain: project envelope version cannot be read by this build",
-      "extractionState" : "manual"
-    },
     " " : {
       "comment" : "A symbol that indicates a change in a diff.",
       "isCommentAutoGenerated" : true
@@ -336,11 +9,34 @@
       "comment" : "plain: error when a rename uses an empty name, a slash or a leading dot",
       "extractionState" : "manual"
     },
+    "{date} and {time} fill in, so a new file now is “%@.md”." : {
+      "comment" : "A description of what the footer of the `New file` section says.",
+      "isCommentAutoGenerated" : true
+    },
+    "%@ changed on disk while you were editing, so Grimoire hasn't saved your changes. Keep Editing to choose Keep Mine or Load Theirs." : {
+      "comment" : "plain: alert text for a conflict when closing or quitting; %@ is the file name"
+    },
     "%@ changed on disk while you were editing." : {
       "comment" : "plain: conflict banner; %@ is the file name"
     },
+    "%@ is already used for %@." : {
+      "comment" : "A description of a shortcut that's already in use. The first argument is the shortcut's display string. The second argument is the title of the action that uses the shortcut.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ is already used for %2$@."
+          }
+        }
+      }
+    },
     "%@ pt" : {
       "comment" : "plain: a size in points; %@ is the number"
+    },
+    "%@ shortcut" : {
+      "comment" : "A button that displays the shortcut for a specific action. The argument is the name of the action.",
+      "isCommentAutoGenerated" : true
     },
     "%lld in %lld files" : {
       "comment" : "plain: Find in Project summary: matches in files"
@@ -356,8 +52,16 @@
       "comment" : "plain: which match is selected, as in 3 of 12",
       "extractionState" : "manual"
     },
+    "%lld spaces" : {
+      "comment" : "A stepper that lets the user change the width of the editor's tabs.",
+      "isCommentAutoGenerated" : true
+    },
     "%lld words" : {
       "comment" : "plain: focus mode word count"
+    },
+    "%lld words a minute" : {
+      "comment" : "A description of the reading speed of the user, in words per minute.",
+      "isCommentAutoGenerated" : true
     },
     "↑↓ choose" : {
       "comment" : "voice: slash menu footer hint (#8)",
@@ -404,12 +108,19 @@
       "comment" : "voice: empty editor placeholder (#5)",
       "extractionState" : "manual"
     },
+    "A folder of my choosing" : {
+      "comment" : "A label for a folder name in the settings.",
+      "isCommentAutoGenerated" : true
+    },
     "A horizontal rule" : {
       "comment" : "plain: spell subtitle",
       "extractionState" : "manual"
     },
     "A list in order" : {
       "comment" : "plain: spell subtitle",
+      "extractionState" : "manual"
+    },
+    "A move needs repair. Restore the original at its shown source or destination, then retry." : {
       "extractionState" : "manual"
     },
     "A note that stands out" : {
@@ -425,6 +136,9 @@
     },
     "A simple list" : {
       "comment" : "plain: spell subtitle",
+      "extractionState" : "manual"
+    },
+    "A trash operation has an unknown outcome. Review its recorded configuration removal." : {
       "extractionState" : "manual"
     },
     "About Grimoire" : {
@@ -446,6 +160,14 @@
     "Add Frontmatter" : {
       "comment" : "plain: button that adds the suggested frontmatter (#19)"
     },
+    "Adjectives" : {
+      "comment" : "A title for a group of adjectives.",
+      "isCommentAutoGenerated" : true
+    },
+    "Adverbs" : {
+      "comment" : "The name of a syntax highlighting category.",
+      "isCommentAutoGenerated" : true
+    },
     "Alias" : {
       "comment" : "plain: placeholder for the alias field in the folder alias prompt"
     },
@@ -464,6 +186,10 @@
     },
     "Alt text for new images" : {
       "comment" : "plain: setting (#20)"
+    },
+    "Always" : {
+      "comment" : "A label for the word count setting that shows the word count",
+      "isCommentAutoGenerated" : true
     },
     "Always add" : {
       "comment" : "plain: alt text setting option (#20)"
@@ -592,6 +318,12 @@
     "Capitalize" : {
       "comment" : "plain: Edit › Transformations item"
     },
+    "Carry Configuration" : {
+      "extractionState" : "manual"
+    },
+    "Carry Content Templates to a Different Folder?" : {
+      "extractionState" : "manual"
+    },
     "Carry on in your own voice" : {
       "comment" : "plain: /continue spell subtitle (#19)",
       "extractionState" : "manual"
@@ -610,6 +342,9 @@
     },
     "Check Document Now" : {
       "comment" : "plain: Edit › Spelling and Grammar item"
+    },
+    "Check Folder Template Assignments" : {
+      "extractionState" : "manual"
     },
     "Check for Updates…" : {
       "comment" : "plain: macOS app menu item that looks for a new version of Grimoire"
@@ -630,8 +365,18 @@
       "comment" : "plain: spell subtitle",
       "extractionState" : "manual"
     },
+    "Choices to remove" : {
+      "extractionState" : "manual"
+    },
     "Choose “%@” to keep using it in this project." : {
       "comment" : "plain: message in the re-grant folder picker; %@ is the folder name"
+    },
+    "Choose a Markdown file in this project’s accessible bound folders. For links, bind the target." : {
+      "comment" : "plain: template source is outside eligible project roots or is not a Markdown file",
+      "extractionState" : "manual"
+    },
+    "Choose a Markdown template source inside a folder bound to this project." : {
+      "comment" : "plain: native source picker instructions"
     },
     "Choose a page in the sidebar, or conjure a new one." : {
       "comment" : "voice: editor empty state when no file is selected (#5)"
@@ -642,11 +387,28 @@
     "Choose a VS Code theme (.json) or extension (.vsix)." : {
       "comment" : "plain: open panel message for importing a theme"
     },
+    "Choose Existing File…" : {
+      "comment" : "plain: choose an existing template source"
+    },
+    "Choose Replacement…" : {
+      "comment" : "plain: select a replacement for the supplying folder template assignment"
+    },
+    "Choose the owning folder inside an accessible binding in this project." : {
+      "extractionState" : "manual"
+    },
+    "Click, then press the new shortcut" : {
+      "comment" : "A description of the button that triggers the shortcut recorder.",
+      "isCommentAutoGenerated" : true
+    },
     "Close" : {
       "comment" : "plain: File menu item"
     },
     "Close search" : {
       "comment" : "plain: accessibility label for closing Find in Project"
+    },
+    "Code" : {
+      "comment" : "A label for the code font and size.",
+      "isCommentAutoGenerated" : true
     },
     "Code block" : {
       "comment" : "plain: spell title",
@@ -665,8 +427,39 @@
     "Code, links, HTML, MDX and frontmatter are never checked or corrected." : {
       "comment" : "plain: footer under the spelling settings"
     },
+    "Color words by part of speech" : {
+      "comment" : "A toggle that enables syntax highlighting in iA Writer.",
+      "isCommentAutoGenerated" : true
+    },
+    "Colors come from the theme. Code, links and headings keep their own." : {
+      "comment" : "A description of the syntax highlighting colors.",
+      "isCommentAutoGenerated" : true
+    },
+    "Confirm" : {
+      "extractionState" : "manual"
+    },
+    "Confirm Replacement" : {
+      "comment" : "plain: persist the displayed supplying-assignment repair independently of creation"
+    },
+    "Conflicting folder template choices. Repair the project settings and retry." : {
+      "comment" : "plain: conflicting stored choices for one folder",
+      "extractionState" : "manual"
+    },
+    "Conjunctions" : {
+      "comment" : "The name of a part of speech.",
+      "isCommentAutoGenerated" : true
+    },
     "Conjure a page" : {
       "comment" : "voice: new file action (#5)",
+      "extractionState" : "manual"
+    },
+    "Content Template" : {
+      "comment" : "plain: folder template configuration sheet title"
+    },
+    "Content Template…" : {
+      "comment" : "plain: exact-folder template configuration menu entry"
+    },
+    "Content Templates" : {
       "extractionState" : "manual"
     },
     "Continue writing" : {
@@ -722,6 +515,21 @@
     "Create" : {
       "comment" : "plain: confirm button for a new project"
     },
+    "Create an empty Markdown template source inside a folder bound to this project. Existing files are never replaced; a numbered name is used instead." : {
+      "comment" : "plain: source authoring location and collision behavior"
+    },
+    "Create Empty Once" : {
+      "comment" : "plain: explicitly bypass the source only for this pending creation"
+    },
+    "Create Template" : {
+      "comment" : "plain: source authoring location picker prompt"
+    },
+    "Create Template…" : {
+      "comment" : "plain: create and assign an empty ordinary Markdown source"
+    },
+    "Creation details changed. Review them, then confirm again." : {
+      "comment" : "plain: relevant context changed during naming"
+    },
     "Cut" : {
       "comment" : "plain: Edit menu item"
     },
@@ -734,6 +542,14 @@
     "Date" : {
       "comment" : "plain: spell title",
       "extractionState" : "manual"
+    },
+    "Date Created" : {
+      "comment" : "A label for a sidebar setting that sorts files by their creation date.",
+      "isCommentAutoGenerated" : true
+    },
+    "Date Modified" : {
+      "comment" : "A description of a file sort option.",
+      "isCommentAutoGenerated" : true
     },
     "Delete" : {
       "comment" : "plain: block menu item that removes the block",
@@ -767,6 +583,15 @@
     "Describing %@…" : {
       "comment" : "plain: bar while alt text is written (#20)"
     },
+    "Destination" : {
+      "comment" : "plain: new-document destination folder"
+    },
+    "Discard Changes" : {
+      "comment" : "plain: alert button that gives up unsaved changes and lets go of the document"
+    },
+    "Discard Replacement" : {
+      "comment" : "plain: abandon the selected replacement without changing settings"
+    },
     "Dismiss" : {
       "comment" : "plain: button on the frontmatter suggestion bar (#19)"
     },
@@ -789,11 +614,18 @@
       "comment" : "plain: undo action name",
       "extractionState" : "manual"
     },
+    "Edit Template" : {
+      "comment" : "plain: open the ordinary saved template source"
+    },
     "Editor" : {
       "comment" : "plain: Settings tab (#15)"
     },
     "Emoji & Symbols" : {
       "comment" : "plain: Edit menu item"
+    },
+    "Enter a name without surrounding whitespace, leading dots, path separators or control characters." : {
+      "comment" : "plain: literal new-document stem validation",
+      "extractionState" : "manual"
     },
     "esc close" : {
       "comment" : "plain: slash menu footer hint",
@@ -823,8 +655,9 @@
     "Export as PDF…" : {
       "comment" : "plain: File menu item (#24)"
     },
-    "Fade other blocks in focus mode" : {
-      "comment" : "plain: setting for focus mode dimming"
+    "Fade other text in focus mode" : {
+      "comment" : "A toggle that enables fading other text in focus mode.",
+      "isCommentAutoGenerated" : true
     },
     "Fenced code with a language" : {
       "comment" : "plain: spell subtitle",
@@ -832,6 +665,9 @@
     },
     "File" : {
       "comment" : "plain: shortcut group, matching the File menu"
+    },
+    "Files on disk stay unchanged. Rebinding starts unconfigured." : {
+      "extractionState" : "manual"
     },
     "Find" : {
       "comment" : "plain: placeholder of the find field (#14)",
@@ -862,8 +698,30 @@
     "Find…" : {
       "comment" : "plain: Edit › Find item"
     },
+    "Finish configuration removal…" : {
+      "extractionState" : "manual"
+    },
     "Focus Mode" : {
       "comment" : "plain: View menu toggle"
+    },
+    "Folder" : {
+      "comment" : "plain: folder whose local template choice is being edited"
+    },
+    "Folder Choice" : {
+      "comment" : "plain: explicit choice at the folder being edited"
+    },
+    "Folder names may conflict. Restore volume access or resolve the destination choices, then retry." : {
+      "extractionState" : "manual"
+    },
+    "Folder template recovery changed. Review the folder and configuration, then retry." : {
+      "extractionState" : "manual"
+    },
+    "Folders with template choices can't be moved to another volume. Nothing changed. In Content Template…, choose Inherit for the choices on this folder, its subfolders, or the destination, and for any folder that uses a file inside this one as its template. Remove inactive choices with Remove Assignment under Content Templates. Then move it again." : {
+      "extractionState" : "manual"
+    },
+    "Fonts" : {
+      "comment" : "A heading for the fonts section of the appearance settings.",
+      "isCommentAutoGenerated" : true
     },
     "Format Table" : {
       "comment" : "plain: table editing command (#22)",
@@ -895,6 +753,9 @@
     "Grimoire can't open this folder anymore. It may have moved, or access needs to be granted again." : {
       "comment" : "plain: shown in place of a bound folder's files when its bookmark no longer resolves"
     },
+    "Grimoire couldn't keep a copy of your changes to %@." : {
+      "comment" : "plain: alert title when no version could be kept before discarding; %@ is the file name"
+    },
     "Grimoire Help" : {
       "comment" : "plain: Help menu item"
     },
@@ -916,6 +777,12 @@
     "Hide Others" : {
       "comment" : "plain: app menu item"
     },
+    "If you discard them now, they will be lost. The file itself isn't touched." : {
+      "comment" : "plain: alert text warning that discarding without a kept version loses the changes"
+    },
+    "If you discard them, Grimoire keeps a copy in this file's version history. Open a file at this path and choose Browse Versions… to get it back. The file itself isn't touched." : {
+      "comment" : "plain: alert text explaining that discarded changes are kept as a version"
+    },
     "Image" : {
       "comment" : "plain: spell title",
       "extractionState" : "manual"
@@ -930,8 +797,15 @@
     "Imported from %@" : {
       "comment" : "plain: where an imported theme came from; %@ is the file name"
     },
-    "Imported themes bring their editor and syntax colors. Semantic token colors aren't used, and anything a theme leaves out comes from Catppuccin." : {
+    "Imported themes bring their editor and syntax colors. Semantic token colors aren't used, and anything a theme leaves out comes from Bedrock." : {
       "comment" : "plain: footnote on what an imported theme keeps (#12)"
+    },
+    "In Focus Mode" : {
+
+    },
+    "Inbox" : {
+      "comment" : "The default name of a new file's folder.",
+      "isCommentAutoGenerated" : true
     },
     "Incantations" : {
       "comment" : "voice: command palette (⌘K) title (#14)",
@@ -942,6 +816,16 @@
     },
     "Indent or outdent a list item" : {
       "comment" : "plain: shortcut list entry for Tab and Shift-Tab"
+    },
+    "Indent with" : {
+      "comment" : "A label for the indentation method.",
+      "isCommentAutoGenerated" : true
+    },
+    "Inherit" : {
+      "comment" : "plain: remove only this folder's explicit template choice"
+    },
+    "Inherited From" : {
+      "comment" : "plain: ancestor owning the effective content template choice"
     },
     "Ink dry" : {
       "comment" : "voice: tooltip when the file is saved (#5)",
@@ -989,12 +873,25 @@
       "comment" : "plain: why AI features are unavailable (#18)",
       "extractionState" : "manual"
     },
+    "Invalid content template reference. Repair the project settings and retry." : {
+      "comment" : "plain: invalid stored folder template path",
+      "extractionState" : "manual"
+    },
+    "Invalid folder move recovery record. Repair the project settings before retrying." : {
+      "extractionState" : "manual"
+    },
     "Invalid pattern" : {
       "comment" : "plain: the search is a regular expression that doesn't compile",
       "extractionState" : "manual"
     },
+    "It does not move, delete, or restore any file." : {
+      "extractionState" : "manual"
+    },
     "It goes to the Trash." : {
       "comment" : "plain: delete confirmation body; the literal part stays plain (#5)",
+      "extractionState" : "manual"
+    },
+    "Its explicit and descendant choices are removed only after successful trash." : {
       "extractionState" : "manual"
     },
     "Jump to a heading" : {
@@ -1008,6 +905,19 @@
     },
     "Keep a response" : {
       "comment" : "plain: shortcuts list (#19)"
+    },
+    "Keep Editing" : {
+      "comment" : "plain: default alert button that cancels closing, switching or quitting"
+    },
+    "Keep Editing to try again." : {
+      "comment" : "plain: alert text after a save error when closing or quitting"
+    },
+    "Keep folders on top" : {
+      "comment" : "A toggle that lets the user decide whether to keep folders on top of other files in the sidebar.",
+      "isCommentAutoGenerated" : true
+    },
+    "Keep lit in focus mode" : {
+
     },
     "Keep Mine" : {
       "comment" : "plain: conflict banner button that writes the editor's text over the file"
@@ -1034,6 +944,10 @@
     "Light" : {
       "comment" : "plain: light appearance; also the slot a theme is used for"
     },
+    "Limit line length for easier reading" : {
+      "comment" : "A toggle that limits the width of a line in the editor.",
+      "isCommentAutoGenerated" : true
+    },
     "Line break in a block" : {
       "comment" : "plain: shortcut list entry for Shift-Return"
     },
@@ -1052,6 +966,9 @@
     },
     "Load Theirs" : {
       "comment" : "plain: conflict banner button that takes the file's text from disk"
+    },
+    "Locate Folder…" : {
+      "extractionState" : "manual"
     },
     "Loose Files" : {
       "comment" : "plain: sidebar section header for single files kept without their folder"
@@ -1092,8 +1009,15 @@
       "comment" : "plain: undo action name",
       "extractionState" : "manual"
     },
+    "Move within one bound folder, not across bindings or a bound root. Nothing changed." : {
+      "extractionState" : "manual"
+    },
     "Name" : {
       "comment" : "plain: text field placeholder in name prompts"
+    },
+    "Name new files" : {
+      "comment" : "The label for the text field where the user can enter the name of new files.",
+      "isCommentAutoGenerated" : true
     },
     "Needs access" : {
       "comment" : "plain: tooltip on a bound folder that lost access"
@@ -1103,6 +1027,14 @@
     },
     "New File" : {
       "comment" : "plain: File menu item"
+    },
+    "New files" : {
+      "comment" : "The heading for the section of the settings that deals with new files.",
+      "isCommentAutoGenerated" : true
+    },
+    "New files go in" : {
+      "comment" : "A label for the location of new files.",
+      "isCommentAutoGenerated" : true
     },
     "New Folder" : {
       "comment" : "plain: context menu item that makes a folder"
@@ -1138,6 +1070,9 @@
     "No earlier versions yet. They're kept as you write." : {
       "comment" : "plain: empty version history"
     },
+    "No effective content template." : {
+      "comment" : "plain: no active explicit choice inside the selected bound root"
+    },
     "No headings match." : {
       "comment" : "plain: empty heading outline"
     },
@@ -1158,8 +1093,22 @@
       "comment" : "voice: slash menu when the filter matches nothing",
       "extractionState" : "manual"
     },
+    "No template" : {
+      "comment" : "plain: reviewed creation no longer has an assigned source"
+    },
+    "No template (effective choice)" : {
+      "comment" : "plain: effective explicit template opt-out"
+    },
+    "None" : {
+      "comment" : "A description of the current shortcut, or \"None\" if no shortcut is set.",
+      "isCommentAutoGenerated" : true
+    },
     "Not now" : {
       "comment" : "plain: button on the frontmatter suggestion bar (#19)"
+    },
+    "Nouns" : {
+      "comment" : "The title of a section in the settings view.",
+      "isCommentAutoGenerated" : true
     },
     "Numbered list" : {
       "comment" : "plain: spell title",
@@ -1172,11 +1121,18 @@
     "OK" : {
       "comment" : "plain: dismiss button on error alerts"
     },
+    "On, a single line break joins the lines in exports, printing and rich text, as markdown does. Off, it stays a line break. Leave an empty line to start a new paragraph either way." : {
+      "comment" : "A description of how line breaks are treated in exports.",
+      "isCommentAutoGenerated" : true
+    },
     "Open a link" : {
       "comment" : "plain: shortcut list entry for Command-click"
     },
     "Open a page by name (⌘P)" : {
       "comment" : "plain: tooltip on the sidebar's Summon a page field"
+    },
+    "Open Created Source" : {
+      "comment" : "plain: open the source preserved after an assignment save failure"
     },
     "Open files in" : {
       "comment" : "plain: setting for the mode files open in, Preview or Raw"
@@ -1184,9 +1140,28 @@
     "Open Quickly…" : {
       "comment" : "plain: File menu item that opens Summon a page (#14)"
     },
+    "Open that file; don’t create another copy." : {
+      "comment" : "plain: recovery after a published document could not be opened"
+    },
     "Outline" : {
       "comment" : "plain: /outline spell title (#19)",
       "extractionState" : "manual"
+    },
+    "Owning Folder" : {
+      "comment" : "plain: exact folder that owns the displayed choice"
+    },
+    "Owning folder: %@" : {
+      "comment" : "plain: identifies the assignment supplying a broken template source"
+    },
+    "Owning folder: %@\nNew choice location: %@\nThis changes only this explicit choice and its inherited scope in this project. Nearer choices and separate bindings are unchanged. Template source references and files are unchanged; a broken source still needs separate repair." : {
+      "extractionState" : "manual"
+    },
+    "Pair brackets, quotes and markdown markers" : {
+
+    },
+    "Paragraph" : {
+      "comment" : "A label for a picker that lets the user choose whether to keep the",
+      "isCommentAutoGenerated" : true
     },
     "Paste" : {
       "comment" : "plain: undo action name",
@@ -1244,8 +1219,22 @@
     "Project" : {
       "comment" : "plain: picker for the project whose own settings are shown"
     },
+    "Project changes couldn’t be saved" : {
+      "comment" : "plain: project settings persistence failure heading"
+    },
+    "Project changes weren’t saved. Check access to the projects file and try again." : {
+      "comment" : "plain: an atomic project commit failed; the underlying error follows on a new line",
+      "extractionState" : "manual"
+    },
     "Project dictionary" : {
       "comment" : "plain: Settings section listing a project's own words"
+    },
+    "Projects couldn’t be loaded" : {
+      "comment" : "plain: project storage load failure heading"
+    },
+    "Prose" : {
+      "comment" : "A heading for the prose font and size settings.",
+      "isCommentAutoGenerated" : true
     },
     "Prose font" : {
       "comment" : "plain: Settings › Editor font for prose"
@@ -1264,11 +1253,19 @@
       "comment" : "plain: title bar mode toggle (#10)",
       "extractionState" : "manual"
     },
+    "Raw mode" : {
+      "comment" : "A section header for the raw mode settings.",
+      "isCommentAutoGenerated" : true
+    },
     "Raw Source" : {
       "comment" : "plain: View menu toggle between the styled editor and the plain markdown source"
     },
     "Reading pages…" : {
       "comment" : "plain: while the project's pages are indexed for Ask (#21)"
+    },
+    "Reading speed" : {
+      "comment" : "A label for the reading speed of the editor.",
+      "isCommentAutoGenerated" : true
     },
     "Reading the image…" : {
       "comment" : "plain: sheet while an image is read (#20)"
@@ -1286,8 +1283,14 @@
     "Related passages" : {
       "comment" : "plain: project search section for matches by meaning (#21)"
     },
-    "Remove from List" : {
-      "comment" : "plain: context menu item that takes a loose file off the project's list; the file stays on disk"
+    "Remaining assignments keep broken source references without a fallback." : {
+      "extractionState" : "manual"
+    },
+    "Remaining assignments retain their source references, which may be broken." : {
+      "extractionState" : "manual"
+    },
+    "Remaining assignments with broken sources" : {
+      "extractionState" : "manual"
     },
     "Remove “%@”?" : {
       "comment" : "plain: confirmation for removing an imported theme; %@ is the theme name"
@@ -1298,11 +1301,24 @@
     "Remove Alias" : {
       "comment" : "plain: context menu item that clears a folder's alias so the folder's own name shows again"
     },
+    "Remove Assignment" : {
+      "extractionState" : "manual"
+    },
+    "Remove from List" : {
+      "comment" : "plain: context menu item that takes a loose file off the project's list; the file stays on disk"
+    },
+    "Remove Shortcut" : {
+      "comment" : "A button that removes the shortcut for a given action.",
+      "isCommentAutoGenerated" : true
+    },
     "Remove Theme" : {
       "comment" : "plain: confirm button that removes an imported theme"
     },
     "Remove Theme…" : {
       "comment" : "plain: context menu item on an imported theme"
+    },
+    "Removed choices require reassignment." : {
+      "extractionState" : "manual"
     },
     "Rename" : {
       "comment" : "plain: confirm button in rename prompts"
@@ -1333,6 +1349,20 @@
       "comment" : "plain: replaces every match; also an undo action name",
       "extractionState" : "manual"
     },
+    "Replace binding %@ with %@? All owned template choices and all source references into this binding keep their relative paths under the new folder. Inactive choices stay inactive. Other bindings and files are unchanged.\n%@" : {
+      "extractionState" : "manual"
+    },
+    "Replacement source" : {
+      "comment" : "plain: saved source selected for a confirmed repair"
+    },
+    "Restore Default Fonts" : {
+      "comment" : "A button that restores the default fonts to the app.",
+      "isCommentAutoGenerated" : true
+    },
+    "Restore Default Shortcuts" : {
+      "comment" : "A button that restores default keyboard shortcuts.",
+      "isCommentAutoGenerated" : true
+    },
     "Restore Defaults" : {
       "comment" : "plain: resets Settings › Editor"
     },
@@ -1342,8 +1372,23 @@
     "Restore Version" : {
       "comment" : "plain: undo action name for restoring a version"
     },
+    "Restoring it requires reassignment." : {
+      "extractionState" : "manual"
+    },
     "Restoring removes %lld lines and brings back %lld" : {
       "comment" : "plain: what restoring a version changes; added lines, then removed lines"
+    },
+    "Retry" : {
+      "comment" : "plain: retry loading the projects file"
+    },
+    "Retry never moves or restores files." : {
+      "extractionState" : "manual"
+    },
+    "Retry only checks the filesystem; it never moves or reverses files." : {
+      "extractionState" : "manual"
+    },
+    "Retry Reconciliation" : {
+      "comment" : "plain: reconcile an observed folder move without replay or rollback"
     },
     "Reveal in Finder" : {
       "comment" : "plain: context menu item"
@@ -1393,6 +1438,9 @@
     "Select the block" : {
       "comment" : "plain: shortcut list entry for Escape"
     },
+    "Sentence" : {
+
+    },
     "Separate extensions with commas. Pasted images go in an assets folder." : {
       "comment" : "plain: footer under the file settings"
     },
@@ -1424,6 +1472,9 @@
     "Shortcuts" : {
       "comment" : "plain: Settings tab listing keyboard shortcuts (#15)"
     },
+    "Shortcuts need ⌘ or ⌃, so typing never sets them off." : {
+
+    },
     "Shorten" : {
       "comment" : "plain: selection action, menu and undo name (#19)",
       "extractionState" : "manual"
@@ -1436,6 +1487,17 @@
     },
     "Show Diagnostic Reports" : {
       "comment" : "plain: Help menu item that reveals the saved crash and hang reports in Finder (#66)"
+    },
+    "Show hidden files" : {
+      "comment" : "A toggle that lets the user decide whether to show hidden files in the sidebar.",
+      "isCommentAutoGenerated" : true
+    },
+    "Show in Finder" : {
+      "comment" : "plain: locate the preserved projects file"
+    },
+    "Show line numbers" : {
+      "comment" : "A toggle that shows line numbers in the editor.",
+      "isCommentAutoGenerated" : true
     },
     "Show markdown markers on every line" : {
       "comment" : "plain: setting that shows # and ** on every block, not only the caret's"
@@ -1451,6 +1513,14 @@
     },
     "Show Substitutions" : {
       "comment" : "plain: Edit › Substitutions item"
+    },
+    "Show word count" : {
+      "comment" : "A toggle that lets the user choose whether to show the word count.",
+      "isCommentAutoGenerated" : true
+    },
+    "Sidebar" : {
+      "comment" : "A section header for sidebar settings.",
+      "isCommentAutoGenerated" : true
     },
     "Skip" : {
       "comment" : "plain: dismisses the folder alias prompt without setting an alias"
@@ -1477,8 +1547,15 @@
     "Smart Quotes" : {
       "comment" : "plain: Edit › Substitutions item"
     },
+    "Sort by" : {
+      "comment" : "A label for the sidebar's sort order.",
+      "isCommentAutoGenerated" : true
+    },
     "Sources" : {
       "comment" : "plain: Ask panel heading for cited passages (#21)"
+    },
+    "Spaces" : {
+
     },
     "Spelling" : {
       "comment" : "plain: Settings tab for spelling and substitutions (#11)"
@@ -1502,6 +1579,9 @@
     "Stop Speaking" : {
       "comment" : "plain: Edit › Speech item"
     },
+    "Strict line breaks" : {
+
+    },
     "Substitutions" : {
       "comment" : "plain: Settings section, same as Edit › Substitutions"
     },
@@ -1519,6 +1599,16 @@
     "Switch between the styled page and its markdown source (⇧⌘R)" : {
       "comment" : "plain: tooltip on the Preview | Raw control"
     },
+    "Syntax highlighting" : {
+
+    },
+    "Tab width" : {
+      "comment" : "A label for the tab width setting.",
+      "isCommentAutoGenerated" : true
+    },
+    "Tab width and indenting also apply to code blocks in Preview. List items always indent with spaces." : {
+
+    },
     "Table" : {
       "comment" : "plain: spell title",
       "extractionState" : "manual"
@@ -1529,6 +1619,35 @@
     },
     "Tables" : {
       "comment" : "plain: shortcut group for table keys"
+    },
+    "Tabs" : {
+      "comment" : "A label for the indentation style.",
+      "isCommentAutoGenerated" : true
+    },
+    "Template authoring details changed. Choose the location and folder again." : {
+      "comment" : "plain: authoring context changed before publication or assignment",
+      "extractionState" : "manual"
+    },
+    "Template choices or source references block this operation. Files and settings are unchanged." : {
+      "extractionState" : "manual"
+    },
+    "Template source" : {
+      "comment" : "plain: new-document saved source"
+    },
+    "Template Source" : {
+      "comment" : "plain: saved source file reference"
+    },
+    "Template source: %@" : {
+      "comment" : "plain: identifies a source that blocked creation"
+    },
+    "Template Source: %@" : {
+      "extractionState" : "manual"
+    },
+    "Template syntax" : {
+      "comment" : "plain: link to the content template syntax guide"
+    },
+    "Templates can use {title}, {filename}, {date} and {time}. Add :yaml, as in {title:yaml}, for a quoted frontmatter value." : {
+      "comment" : "plain: content placeholder syntax hint; the braced tokens are literal, not format specifiers"
     },
     "Text" : {
       "comment" : "plain: block kind in the Turn Into menu (a paragraph)",
@@ -1544,12 +1663,48 @@
       "comment" : "plain: spell subtitle",
       "extractionState" : "manual"
     },
+    "That bound folder no longer exists in the project." : {
+      "comment" : "plain: a project edit refers to a removed bound root",
+      "extractionState" : "manual"
+    },
+    "That loose file no longer exists in the project." : {
+      "comment" : "plain: a project edit refers to a removed loose file",
+      "extractionState" : "manual"
+    },
     "That project no longer exists." : {
       "comment" : "plain: error when acting on a deleted project",
       "extractionState" : "manual"
     },
+    "The affected configuration changed. Review it, then confirm again." : {
+      "extractionState" : "manual"
+    },
+    "The bound folder “%@” is unavailable, so this move can't be checked. Nothing changed. Grant access to “%@” again, then retry." : {
+      "extractionState" : "manual"
+    },
+    "The destination has folder template choices. Resolve the conflict before moving." : {
+      "extractionState" : "manual"
+    },
+    "The document was created at %@, but couldn’t be opened." : {
+      "comment" : "plain: publication succeeded; opening must not retry creation"
+    },
+    "The empty source was created at %@, but its assignment was not saved. The previous choice is unchanged. After fixing project settings, use Choose Existing File… to assign this source; do not create it again." : {
+      "comment" : "plain: partial source authoring success with actionable assignment recovery"
+    },
+    "The folder is inside the project's first folder and is made if it's missing. {date} and {time} fill in, so a new file now is “%@.md”." : {
+      "comment" : "A footer under the \"New files\" section in the settings. The argument is an example of a new file name.",
+      "isCommentAutoGenerated" : true
+    },
     "The image couldn't be saved next to this page. %@" : {
       "comment" : "plain: alert when a pasted or picked image can't be written beside the page; %@ is the system's reason",
+      "extractionState" : "manual"
+    },
+    "The item moved, but its project changes are still pending." : {
+      "extractionState" : "manual"
+    },
+    "The item went to the Trash, but its configuration removal is pending." : {
+      "extractionState" : "manual"
+    },
+    "The item's trash outcome is unknown, even if it has reappeared." : {
       "extractionState" : "manual"
     },
     "The model declined to answer that." : {
@@ -1564,6 +1719,14 @@
       "comment" : "plain: error when rate limited (#18)",
       "extractionState" : "manual"
     },
+    "The open file's folder" : {
+      "comment" : "A description of the first option in the \"New files\" section.",
+      "isCommentAutoGenerated" : true
+    },
+    "The owning folder is unavailable. Restore bound-folder access and retry." : {
+      "comment" : "plain: template owner cannot be accessed",
+      "extractionState" : "manual"
+    },
     "The page couldn't be laid out for printing." : {
       "comment" : "plain: error when printing or making a PDF fails (#24)",
       "extractionState" : "manual"
@@ -1575,17 +1738,34 @@
     "The project is removed from Grimoire. Its folders and files stay on disk." : {
       "comment" : "plain: delete project confirmation message"
     },
+    "The replacement was saved, but creation details are unavailable." : {
+      "comment" : "plain: successful settings repair with unavailable pending creation context"
+    },
+    "The replacement was saved. You can create the document or cancel without undoing the repair." : {
+      "comment" : "plain: a confirmed assignment repair is independent of document creation"
+    },
     "The sidebar shows this name instead of the folder's. Leave it empty to use the folder's name." : {
       "comment" : "plain: folder alias prompt message"
+    },
+    "The template source couldn’t be read. Restore access or choose another source." : {
+      "comment" : "plain: source read failed; the underlying error follows",
+      "extractionState" : "manual"
     },
     "The theme is removed from Grimoire. The file it came from isn't touched." : {
       "comment" : "plain: explains what removing a theme does"
     },
-    "Themes" : {
-      "comment" : "plain: heading of the theme list in Settings"
+    "The top of the first folder" : {
+      "comment" : "A description of a file naming option.",
+      "isCommentAutoGenerated" : true
     },
     "The translation couldn't preserve this selection. Your original text hasn't changed." : {
       "extractionState" : "manual"
+    },
+    "The trash operation needs repair. Its configuration is unchanged." : {
+      "extractionState" : "manual"
+    },
+    "Themes" : {
+      "comment" : "plain: heading of the theme list in Settings"
     },
     "There's no text in this image to read." : {
       "comment" : "plain: error (#20)",
@@ -1595,6 +1775,12 @@
       "comment" : "plain: Ask answer when nothing matches (#21)",
       "extractionState" : "manual"
     },
+    "This applies only the recorded configuration removals and clears this trash recovery record." : {
+      "extractionState" : "manual"
+    },
+    "This choice applies to this folder and its descendants within this bound root in this project." : {
+      "comment" : "plain: folder template inheritance scope"
+    },
     "This extension doesn't contain any color themes." : {
       "comment" : "plain: error when a .vsix has no color themes (#12)",
       "extractionState" : "manual"
@@ -1603,23 +1789,42 @@
       "comment" : "plain: error when an imported file isn't a theme (#12)",
       "extractionState" : "manual"
     },
-    "This grimoire is empty. Bind a folder to begin." : {
-      "comment" : "voice: sidebar empty state for a project with no folders (#5)",
+    "This folder was moved while a move still needs repair. Nothing changed. Put it back at “%@”, then grant access again." : {
       "extractionState" : "manual"
     },
-    "This selection contains Markdown that can't be translated safely. Try a selection with explicit links and plain prose." : {
+    "This grimoire is empty. Bind a folder to begin." : {
+      "comment" : "voice: sidebar empty state for a project with no folders (#5)",
       "extractionState" : "manual"
     },
     "This is too long for the on-device model. Try a shorter selection, or allow Private Cloud Compute in Settings." : {
       "comment" : "plain: error when a prompt doesn't fit the model (#18)",
       "extractionState" : "manual"
     },
+    "This item goes to the Trash." : {
+      "extractionState" : "manual"
+    },
     "This Mac can't run Apple Intelligence." : {
       "comment" : "plain: why AI features are unavailable (#18)",
       "extractionState" : "manual"
     },
+    "This move crosses an unsupported filesystem or bound-root boundary. Nothing changed." : {
+      "extractionState" : "manual"
+    },
     "This page has no frontmatter. Conjure a title and tags?" : {
       "comment" : "voice: frontmatter suggestion bar (#19)"
+    },
+    "This projects file uses an unsupported version (%lld)." : {
+      "comment" : "plain: project envelope version cannot be read by this build",
+      "extractionState" : "manual"
+    },
+    "This removes the binding and its owned template assignments and opt-outs." : {
+      "extractionState" : "manual"
+    },
+    "This repairs the owning folder shown above and descendants that inherit its choice within this bound root. Nearer overrides, opt-outs, and separately bound roots are excluded. Other explicit assignments using the old source are unchanged." : {
+      "comment" : "plain: scope confirmation before repairing an inherited template assignment"
+    },
+    "This selection contains Markdown that can't be translated safely. Try a selection with explicit links and plain prose." : {
+      "extractionState" : "manual"
     },
     "To-do" : {
       "comment" : "plain: block kind in the Turn Into menu (a task list item)",
@@ -1679,6 +1884,10 @@
     "Type part of a heading" : {
       "comment" : "plain: placeholder in the heading outline"
     },
+    "Type shortcut…" : {
+      "comment" : "The text displayed when recording a keyboard shortcut.",
+      "isCommentAutoGenerated" : true
+    },
     "Typewriter scrolling" : {
       "comment" : "plain: setting that keeps the caret's line centered"
     },
@@ -1692,6 +1901,9 @@
     "Undo" : {
       "comment" : "plain: Edit menu item"
     },
+    "Unresolved folder template assignment (inactive)" : {
+      "comment" : "plain: persisted choice requires explicit relinking"
+    },
     "Unsorted" : {
       "comment" : "plain: name of the project that holds Markdown files opened from Finder that belong to no other project"
     },
@@ -1704,8 +1916,15 @@
     "Use %@ in Light Mode" : {
       "comment" : "plain: incantation that picks a light theme; %@ is the theme name"
     },
+    "Use a template" : {
+      "comment" : "plain: choose a saved template source"
+    },
     "Use Apple Intelligence in Grimoire" : {
       "comment" : "plain: setting that turns AI features on or off"
+    },
+    "Use Default (%@)" : {
+      "comment" : "A button that uses the default shortcut. The argument is the name of the default shortcut.",
+      "isCommentAutoGenerated" : true
     },
     "Use for Dark" : {
       "comment" : "plain: context menu item that uses a theme in dark mode"
@@ -1722,8 +1941,19 @@
     "Use Selection for Find" : {
       "comment" : "plain: Edit › Find item"
     },
+    "Use Template" : {
+      "comment" : "plain: native picker confirmation"
+    },
+    "Use UTF-8 text without NUL bytes. Repair the template source or choose another source." : {
+      "comment" : "plain: source text failed strict decoding",
+      "extractionState" : "manual"
+    },
     "Used in %@ mode" : {
       "comment" : "plain: tooltip on a theme's Light or Dark pill when it's in use; %@ is Light or Dark"
+    },
+    "Verbs" : {
+      "comment" : "The name of a syntax highlighting category.",
+      "isCommentAutoGenerated" : true
     },
     "Versions are kept for two weeks in Grimoire's own folder, not next to your files." : {
       "comment" : "plain: footnote in the version browser"
@@ -1731,9 +1961,17 @@
     "View" : {
       "comment" : "plain: shortcut group, matching the View menu"
     },
+    "While recording, Delete removes the shortcut and Escape cancels." : {
+      "comment" : "A description of the behavior of the shortcut recorder.",
+      "isCommentAutoGenerated" : true
+    },
     "Whole words" : {
       "comment" : "plain: find option",
       "extractionState" : "manual"
+    },
+    "Word count" : {
+      "comment" : "A section that lets the user configure the word count.",
+      "isCommentAutoGenerated" : true
     },
     "Words here are spelled right in this project's pages. Right-click a misspelled word to add it." : {
       "comment" : "plain: footer under the project dictionary"
@@ -1749,26 +1987,11 @@
     "Your changes to %@ haven't been saved." : {
       "comment" : "plain: alert title when a document can't be released; %@ is the file name"
     },
-    "%@ changed on disk while you were editing, so Grimoire hasn't saved your changes. Keep Editing to choose Keep Mine or Load Theirs." : {
-      "comment" : "plain: alert text for a conflict when closing or quitting; %@ is the file name"
+    "Your project changes were not saved. Check access to the projects file, then try the change again." : {
+      "comment" : "plain: recovery instructions after a project settings save failure"
     },
-    "Keep Editing to try again." : {
-      "comment" : "plain: alert text after a save error when closing or quitting"
-    },
-    "If you discard them, Grimoire keeps a copy in this file's version history. Open a file at this path and choose Browse Versions… to get it back. The file itself isn't touched." : {
-      "comment" : "plain: alert text explaining that discarded changes are kept as a version"
-    },
-    "Keep Editing" : {
-      "comment" : "plain: default alert button that cancels closing, switching or quitting"
-    },
-    "Discard Changes" : {
-      "comment" : "plain: alert button that gives up unsaved changes and lets go of the document"
-    },
-    "Grimoire couldn't keep a copy of your changes to %@." : {
-      "comment" : "plain: alert title when no version could be kept before discarding; %@ is the file name"
-    },
-    "If you discard them now, they will be lost. The file itself isn't touched." : {
-      "comment" : "plain: alert text warning that discarding without a kept version loses the changes"
+    "Your projects file is unchanged. Repair it or restore a compatible backup, then retry." : {
+      "comment" : "plain: recovery instructions for a project storage load failure"
     },
     "Zoom" : {
       "comment" : "plain: Window menu item"

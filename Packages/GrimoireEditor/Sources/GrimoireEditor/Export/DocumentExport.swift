@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 public enum ExportStyle: Sendable {
     /// The theme's own colors, for HTML read on screen.
     case theme(Theme)
-    /// Dark text on white with Catppuccin Latte accents, for paper and PDF.
+    /// Dark text on white with Bedrock Light accents, for paper and PDF.
     case print
 }
 
@@ -229,12 +229,12 @@ extension DocumentExport {
 }
 
 extension ExportStyle {
-    /// The theme a page is drawn with: print uses Latte on white.
+    /// The theme a page is drawn with: print uses Bedrock Light on white.
     var theme: Theme {
         switch self {
         case .theme(let theme): return theme
         case .print:
-            var theme = Theme.latte
+            var theme = Theme.bedrockLight
             theme.palette.page = PaletteColor(hex: 0xFFFFFF)
             theme.palette.ink = PaletteColor(hex: 0x24273A)
             theme.preview[.codeBlock]?.background = PaletteColor(hex: 0xF3F4F7)

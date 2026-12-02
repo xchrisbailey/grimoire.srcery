@@ -216,12 +216,12 @@ extension Scratch {
         #expect(theme.style(.keyword).color?.description == "#c080ff")
     }
 
-    @Test func fillsGapsFromCatppuccin() throws {
+    @Test func fillsGapsFromBedrock() throws {
         let theme = try convert(##"{ "name": "Bare", "type": "light", "colors": {} }"##)
         #expect(!theme.isDark)
-        #expect(theme.palette.page == BrandPalette.latte.page)
-        #expect(theme.palette.magic == BrandPalette.latte.magic)
-        #expect(theme.style(.heading1, raw: true).color == BrandPalette.latte.magic)
+        #expect(theme.palette.page == BrandPalette.bedrockLight.page)
+        #expect(theme.palette.magic == BrandPalette.bedrockLight.magic)
+        #expect(theme.style(.heading1, raw: true).color == BrandPalette.bedrockLight.magic)
     }
 
     @Test func guessesAppearanceFromTheBackground() throws {
@@ -309,10 +309,11 @@ extension Scratch {
     @Test func startsWithTheBuiltInThemes() throws {
         defer { fixture.cleanUp() }
         let (library, _) = makeLibrary(try Scratch())
-        #expect(library.themes.prefix(2).map(\.name) == ["Catppuccin Mocha", "Catppuccin Latte"])
+        #expect(library.themes.prefix(2).map(\.name) == ["Bedrock Dark", "Bedrock Light"])
+        #expect(library.themes.contains(.mocha) && library.themes.contains(.latte))
         #expect(library.themes.contains(.dracula) && library.themes.contains(.solarizedLight))
-        #expect(library.lightTheme == .latte)
-        #expect(library.darkTheme == .mocha)
+        #expect(library.lightTheme == .bedrockLight)
+        #expect(library.darkTheme == .bedrockDark)
         #expect(library.appearance == .system)
     }
 
@@ -324,7 +325,7 @@ extension Scratch {
         let imported = try library.importThemes(from: file)
         #expect(imported.count == 1)
         #expect(library.darkTheme.name == "Night Ink")
-        #expect(library.lightTheme == .latte)
+        #expect(library.lightTheme == .bedrockLight)
 
         // A second library reading the same folder and settings sees it too.
         let reopened = ThemeLibrary(folder: scratch.url.appending(path: "Themes"), defaults: defaults)
@@ -336,7 +337,7 @@ extension Scratch {
         #expect(library.imported.count == 1)
     }
 
-    @Test func removingAThemeFallsBackToCatppuccin() throws {
+    @Test func removingAThemeFallsBackToBedrock() throws {
         defer { fixture.cleanUp() }
         let scratch = try Scratch()
         let file = try scratch.file("night-ink.json", ThemeImportTests.darkTheme)
@@ -344,8 +345,8 @@ extension Scratch {
         let theme = try #require(try library.importThemes(from: file).first)
         library.remove(theme.id)
         #expect(library.imported.isEmpty)
-        #expect(library.darkTheme == .mocha)
-        library.remove(Theme.mocha.id)
+        #expect(library.darkTheme == .bedrockDark)
+        library.remove(Theme.bedrockDark.id)
         #expect(library.themes == Theme.builtIn)
     }
 

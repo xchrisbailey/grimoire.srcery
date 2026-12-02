@@ -88,7 +88,7 @@ import Testing
 
     @Test func codeTakesTheThemesColorsInBothModes() {
         let controller = makeEditor(Self.sample, height: 600, dark: true)
-        let palette = BrandPalette.mocha
+        let palette = BrandPalette.bedrockDark
         #expect(controller.color(at: keyword) == palette.magic)
         #expect(controller.color(at: string) == palette.string)
         controller.mode = .raw
@@ -100,15 +100,15 @@ import Testing
     @Test func unknownLanguagesStayPlain() {
         let controller = makeEditor(Self.sample, height: 600, dark: true)
         let unknown = (Self.sample as NSString).range(of: "let brew", options: .backwards).location
-        #expect(controller.color(at: unknown) == BrandPalette.mocha.ink)
+        #expect(controller.color(at: unknown) == BrandPalette.bedrockDark.ink)
     }
 
     @Test func highlightsArriveFromTheBackground() async throws {
         let controller = makeEditor(Self.sample, height: 600, dark: true, synchronousHighlighting: false)
-        for _ in 0..<100 where controller.color(at: keyword) != BrandPalette.mocha.magic {
+        for _ in 0..<100 where controller.color(at: keyword) != BrandPalette.bedrockDark.magic {
             try await Task.sleep(for: .milliseconds(20))
         }
-        #expect(controller.color(at: keyword) == BrandPalette.mocha.magic)
+        #expect(controller.color(at: keyword) == BrandPalette.bedrockDark.magic)
     }
 
     @Test func editsKeepColorsWhileHighlightingCatchesUp() {

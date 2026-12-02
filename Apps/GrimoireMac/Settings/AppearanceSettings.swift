@@ -56,7 +56,7 @@ struct AppearanceSettings: View {
 
             Text(
                 // swiftlint:disable:next line_length
-                "Imported themes bring their editor and syntax colors. Semantic token colors aren't used, and anything a theme leaves out comes from Catppuccin."
+                "Imported themes bring their editor and syntax colors. Semantic token colors aren't used, and anything a theme leaves out comes from Bedrock."
             )
             .bedrockType(.caption)
             .foregroundStyle(Colors.textMuted)

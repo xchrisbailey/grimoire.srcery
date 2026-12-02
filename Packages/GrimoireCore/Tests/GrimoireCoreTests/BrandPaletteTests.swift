@@ -3,6 +3,27 @@ import Testing
 @testable import GrimoireCore
 
 @Suite struct BrandPaletteTests {
+    @Test func bedrockDarkMatchesTokens() {
+        let dark = BrandPalette.bedrockDark
+        #expect(dark.isDark)
+        #expect(dark.page.description == "#1f1e1c")
+        #expect(dark.sidebar.description == "#252420")
+        #expect(dark.ink.description == "#f8f7f3")
+        #expect(dark.magic.description == "#7e9afe")
+        #expect(dark.caret.description == "#ec7e65")
+        #expect(dark.error.description == "#f17870")
+    }
+
+    @Test func bedrockLightMatchesTokens() {
+        let light = BrandPalette.bedrockLight
+        #expect(!light.isDark)
+        #expect(light.page.description == "#f2f1ec")
+        #expect(light.ink.description == "#1f1e1c")
+        #expect(light.magic.description == "#3b4fd2")
+        #expect(light.caret.description == "#e2664c")
+        #expect(light.quote.description == "#077b7c")
+    }
+
     @Test func mochaMatchesTheBrandBook() {
         let mocha = BrandPalette.mocha
         #expect(mocha.isDark)
@@ -25,8 +46,8 @@ import Testing
     }
 
     @Test func defaultFollowsAppearance() {
-        #expect(BrandPalette.default(dark: true) == .mocha)
-        #expect(BrandPalette.default(dark: false) == .latte)
-        #expect(BrandPalette.builtIn.map(\.name) == ["Catppuccin Mocha", "Catppuccin Latte"])
+        #expect(BrandPalette.default(dark: true) == .bedrockDark)
+        #expect(BrandPalette.default(dark: false) == .bedrockLight)
+        #expect(BrandPalette.builtIn.map(\.name) == ["Bedrock Dark", "Bedrock Light"])
     }
 }

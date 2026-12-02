@@ -41,15 +41,19 @@ public struct Theme: Codable, Identifiable, Hashable, Sendable {
         self.code = code ?? CodeToken.styles(palette)
     }
 
+    public static let bedrockDark = Theme(
+        id: "bedrock-dark", name: "Bedrock Dark", isDark: true, origin: .builtIn, palette: .bedrockDark)
+    public static let bedrockLight = Theme(
+        id: "bedrock-light", name: "Bedrock Light", isDark: false, origin: .builtIn, palette: .bedrockLight)
     public static let mocha = Theme(
         id: "catppuccin-mocha", name: "Catppuccin Mocha", isDark: true, origin: .builtIn, palette: .mocha)
     public static let latte = Theme(
         id: "catppuccin-latte", name: "Catppuccin Latte", isDark: false, origin: .builtIn, palette: .latte)
 
-    /// The brand pair, dark first, then the classics.
-    public static let builtIn = [mocha, latte] + classics
+    /// The default Bedrock pair, dark first, then Catppuccin and the classics.
+    public static let builtIn = [bedrockDark, bedrockLight, mocha, latte] + classics
 
-    public static func `default`(dark: Bool) -> Theme { dark ? mocha : latte }
+    public static func `default`(dark: Bool) -> Theme { dark ? bedrockDark : bedrockLight }
 
     public func style(_ token: MarkdownToken, raw isRaw: Bool) -> TokenStyle {
         (isRaw ? raw : preview)[token] ?? TokenStyle()

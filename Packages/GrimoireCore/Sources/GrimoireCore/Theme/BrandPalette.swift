@@ -75,10 +75,10 @@ extension PaletteColor: Codable {
     }
 }
 
-/// The color roles from the brand book, filled from Catppuccin.
+/// The color roles for editor themes.
 ///
-/// Mocha is the default dark theme and Latte the default light theme. A `Theme` carries
-/// one, and an imported VS Code theme fills the same roles from its own colors.
+/// Bedrock Dark and Bedrock Light are the default themes; Catppuccin Mocha, Latte, and
+/// other classic palettes are also built in, and imported VS Code themes fill the same roles.
 public struct BrandPalette: Codable, Hashable, Sendable {
     public var name: String
     public var isDark: Bool
@@ -114,6 +114,30 @@ public struct BrandPalette: Codable, Hashable, Sendable {
     /// Errors.
     public var error: PaletteColor
 
+    public static let bedrockDark = BrandPalette(
+        name: "Bedrock Dark", isDark: true,
+        page: PaletteColor(hex: 0x1f1e1c), sidebar: PaletteColor(hex: 0x252420), crust: PaletteColor(hex: 0x27241d),
+        surface0: PaletteColor(hex: 0x3b3a36), surface1: PaletteColor(hex: 0x6d6c67),
+        overlay0: PaletteColor(hex: 0x878681), overlay1: PaletteColor(hex: 0xa2a19d),
+        subtext: PaletteColor(hex: 0xbebdb9), ink: PaletteColor(hex: 0xf8f7f3),
+        magic: PaletteColor(hex: 0x7e9afe), caret: PaletteColor(hex: 0xec7e65), callout: PaletteColor(hex: 0xe0a23b),
+        sparkle: PaletteColor(hex: 0xe17f97), lavender: PaletteColor(hex: 0xaf8ceb),
+        link: PaletteColor(hex: 0x6ba7d9), string: PaletteColor(hex: 0x90aa8d), quote: PaletteColor(hex: 0x62b1b0),
+        error: PaletteColor(hex: 0xf17870)
+    )
+
+    public static let bedrockLight = BrandPalette(
+        name: "Bedrock Light", isDark: false,
+        page: PaletteColor(hex: 0xf2f1ec), sidebar: PaletteColor(hex: 0xf8f7f3), crust: PaletteColor(hex: 0xefebe2),
+        surface0: PaletteColor(hex: 0xd8d7d2), surface1: PaletteColor(hex: 0x878681),
+        overlay0: PaletteColor(hex: 0x878681), overlay1: PaletteColor(hex: 0x6d6c67),
+        subtext: PaletteColor(hex: 0x4f5259), ink: PaletteColor(hex: 0x1f1e1c),
+        magic: PaletteColor(hex: 0x3b4fd2), caret: PaletteColor(hex: 0xe2664c), callout: PaletteColor(hex: 0xb17900),
+        sparkle: PaletteColor(hex: 0xaf3d60), lavender: PaletteColor(hex: 0x7d4dbe),
+        link: PaletteColor(hex: 0x3171a1), string: PaletteColor(hex: 0x5b7457), quote: PaletteColor(hex: 0x077b7c),
+        error: PaletteColor(hex: 0xc13b3a)
+    )
+
     public static let mocha = BrandPalette(
         name: "Catppuccin Mocha", isDark: true,
         page: PaletteColor(hex: 0x1e1e2e), sidebar: PaletteColor(hex: 0x181825), crust: PaletteColor(hex: 0x11111b),
@@ -138,10 +162,10 @@ public struct BrandPalette: Codable, Hashable, Sendable {
         error: PaletteColor(hex: 0xd20f39)
     )
 
-    /// The built-in palettes, dark first.
-    public static let builtIn = [mocha, latte]
+    /// The default built-in palettes, dark first.
+    public static let builtIn = [bedrockDark, bedrockLight]
 
-    public static func `default`(dark: Bool) -> BrandPalette { dark ? mocha : latte }
+    public static func `default`(dark: Bool) -> BrandPalette { dark ? bedrockDark : bedrockLight }
 }
 
 extension String {

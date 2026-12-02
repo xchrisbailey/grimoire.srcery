@@ -127,7 +127,7 @@ import Testing
         var theme = controller.theme
         theme.partsOfSpeech = Set(PartOfSpeech.allCases)
         controller.theme = theme
-        let palette = dark ? BrandPalette.mocha : BrandPalette.latte
+        let palette = dark ? BrandPalette.bedrockDark : BrandPalette.bedrockLight
         #expect(controller.styler.theme.current.palette == palette)
         let text = controller.text as NSString
         #expect(controller.color(at: text.range(of: "fly").location) == palette.link)
