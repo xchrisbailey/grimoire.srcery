@@ -57,6 +57,8 @@
 			</dict>
 		</dict>
 	</array>
+	<key>ATSApplicationFontsPath</key>
+	<string>.</string>
 	<key>SUFeedURL</key>
 	<string>https://xchrisbailey.github.io/grimoire.srcery/appcast.xml</string>
 	<key>SUPublicEDKey</key>

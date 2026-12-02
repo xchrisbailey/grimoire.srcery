@@ -53,6 +53,7 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "../GrimoireCore"),
+        .package(url: "https://github.com/xchrisbailey/bedrock", branch: "main"),
         .package(url: "https://github.com/tree-sitter/swift-tree-sitter", from: "0.25.0"),
     ]
         + grammars.map { grammar in
@@ -67,6 +68,7 @@ let package = Package(
             name: "GrimoireEditor",
             dependencies: [
                 "GrimoireCore",
+                .product(name: "Bedrock", package: "bedrock"),
                 .product(name: "SwiftTreeSitter", package: "swift-tree-sitter"),
             ]
                 + grammars.map { .product(name: $0.product, package: $0.package) }

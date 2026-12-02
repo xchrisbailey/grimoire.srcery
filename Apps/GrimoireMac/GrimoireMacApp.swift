@@ -1,4 +1,5 @@
 import AppKit
+import Bedrock
 import GrimoireCore
 import GrimoireEditor
 import SwiftUI
@@ -23,6 +24,8 @@ struct GrimoireMacApp: App {
         WindowGroup(id: "project") {
             ContentView()
                 .environment(library)
+                .tint(Colors.primary)
+                .bedrockFontSet(.geist)
         }
         // Files from Finder are routed by `ExternalOpens`; SwiftUI would open a window for each.
         .handlesExternalEvents(matching: [])
@@ -38,6 +41,8 @@ struct GrimoireMacApp: App {
         Settings {
             SettingsView()
                 .environment(library)
+                .tint(Colors.primary)
+                .bedrockFontSet(.geist)
         }
     }
 }
