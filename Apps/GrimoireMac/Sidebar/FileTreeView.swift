@@ -1,4 +1,5 @@
 import AppKit
+import Bedrock
 import GrimoireCore
 import GrimoireEditor
 import SwiftUI
@@ -17,7 +18,7 @@ struct FileTreeView: View {
             }
             if workspace.hasPendingLifecycleOperations {
                 Section {
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: Space.s2) {
                         Text(workspace.lifecycleRepairExplanation)
                             .fixedSize(horizontal: false, vertical: true)
                         ForEach(workspace.lifecycleRepairURLs, id: \.self) { url in
@@ -36,7 +37,7 @@ struct FileTreeView: View {
                                 workspace.lifecycleRepairURLs.map { $0.deletingLastPathComponent() })
                         }
                     }
-                    .brandFont(.chrome)
+                    .bedrockType(.callout)
                     .controlSize(.small)
                 }
             }
@@ -46,8 +47,8 @@ struct FileTreeView: View {
                 } header: {
                     if !workspace.folders.isEmpty {
                         Text("Loose Files")
-                            .brandFont(.chrome)
-                            .foregroundStyle(Color.brand(\.subtext))
+                            .bedrockType(.callout)
+                            .foregroundStyle(Colors.textMuted)
                     }
                 }
             }
@@ -82,15 +83,15 @@ struct FileTreeView: View {
     }
 
     private func needsAccess(_ folder: BoundFolder) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Space.s2) {
             Text("Grimoire can't open this folder anymore. It may have moved, or access needs to be granted again.")
-                .brandFont(.chrome)
-                .foregroundStyle(Color.brand(\.subtext))
+                .bedrockType(.callout)
+                .foregroundStyle(Colors.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
             Button("Grant Access…") { regrant(folder) }
                 .controlSize(.small)
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, Space.s1)
     }
 
     private func regrant(_ folder: BoundFolder) {
@@ -141,19 +142,19 @@ private struct RootHeader: View {
     let regrant: () -> Void
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Space.s2) {
             Text(folder.root.displayName)
-                .brandFont(.chrome)
-                .foregroundStyle(Color.brand(\.subtext))
+                .bedrockType(.callout)
+                .foregroundStyle(Colors.textMuted)
             if folder.status == .needsAccess {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(Color.brand(\.callout))
+                    .foregroundStyle(Colors.warning)
                     .help(Text("Needs access"))
             }
-            Spacer(minLength: 4)
+            Spacer(minLength: Space.s1)
             Text(abbreviatedLocation)
-                .brandFont(.metadata)
-                .foregroundStyle(Color.brand(\.overlay0))
+                .bedrockType(.caption)
+                .foregroundStyle(Colors.textSubtle)
                 .lineLimit(1)
                 .truncationMode(.head)
         }
@@ -222,19 +223,19 @@ private struct LooseFileRow: View {
     }
 
     private func row(_ url: URL?) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Space.s2) {
             Label {
                 Text(file.name)
-                    .brandFont(.chrome)
+                    .bedrockType(.callout)
                     .lineLimit(1)
             } icon: {
                 Image(systemName: url == nil ? "exclamationmark.triangle.fill" : "doc.text")
-                    .foregroundStyle(url == nil ? Color.brand(\.callout) : Color.brand(\.overlay1))
+                    .foregroundStyle(url == nil ? Colors.warning : Colors.textMuted)
             }
-            Spacer(minLength: 4)
+            Spacer(minLength: Space.s1)
             Text(url == nil ? String(localized: "Unavailable") : (url?.pathExtension.lowercased() ?? ""))
-                .brandFont(.metadata)
-                .foregroundStyle(Color.brand(\.overlay0))
+                .bedrockType(.caption)
+                .foregroundStyle(Colors.textSubtle)
         }
         .help(Text(url?.path(percentEncoded: false) ?? file.file.lastKnownPath))
         .contextMenu {
@@ -281,11 +282,11 @@ private struct FolderRow: View {
 
     var body: some View {
         Label {
-            Text(node.name).brandFont(.chrome)
+            Text(node.name).bedrockType(.callout)
         } icon: {
             Image(systemName: "folder")
         }
-        .foregroundStyle(Color.brand(\.subtext))
+        .foregroundStyle(Colors.textMuted)
         .draggable(node.url)
         .dropDestination(for: URL.self) { urls, _ in
             return actions.move(urls, into: node.url, workspace: workspace)
@@ -304,19 +305,19 @@ private struct DocumentRow: View {
     let actions: FileActions
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: Space.s2) {
             Label {
                 Text(node.url.deletingPathExtension().lastPathComponent)
-                    .brandFont(.chrome)
+                    .bedrockType(.callout)
                     .lineLimit(1)
             } icon: {
                 Image(systemName: "doc.text")
-                    .foregroundStyle(Color.brand(\.overlay1))
+                    .foregroundStyle(Colors.textMuted)
             }
-            Spacer(minLength: 4)
+            Spacer(minLength: Space.s1)
             Text(node.url.pathExtension.lowercased())
-                .brandFont(.metadata)
-                .foregroundStyle(Color.brand(\.overlay0))
+                .bedrockType(.caption)
+                .foregroundStyle(Colors.textSubtle)
         }
         .draggable(node.url)
         .contextMenu {

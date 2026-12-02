@@ -1,4 +1,5 @@
 import AppKit
+import Bedrock
 import GrimoireCore
 import SwiftUI
 
@@ -9,7 +10,7 @@ struct TemplateRecoverySection: View {
     var body: some View {
         Section("Content Templates") {
             ForEach(workspace.unresolvedTemplateAssignments, id: \.owner) { assignment in
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: Space.s2) {
                     Text("Unresolved folder template assignment (inactive)")
                     Text(path(assignment.owner)).textSelection(.enabled)
                     switch assignment.choice {
@@ -23,7 +24,7 @@ struct TemplateRecoverySection: View {
                         Button("Remove Assignment") { recover(assignment, locating: nil) }
                     }
                 }
-                .brandFont(.chrome)
+                .bedrockType(.callout)
                 .controlSize(.small)
             }
             Button("Check Folder Template Assignments") {

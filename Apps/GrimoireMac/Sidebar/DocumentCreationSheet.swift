@@ -1,4 +1,5 @@
 import AppKit
+import Bedrock
 import GrimoireCore
 import SwiftUI
 import UniformTypeIdentifiers
@@ -18,8 +19,8 @@ struct DocumentCreationSheet: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Conjure a page").font(.headline)
+        VStack(alignment: .leading, spacing: Space.s4) {
+            Text("Conjure a page").bedrockType(.title3)
             if let plan = actions.creationPlan {
                 LabeledContent("Destination", value: plan.destination.path)
                 LabeledContent("Template source", value: sourcePath(plan))
@@ -39,10 +40,10 @@ struct DocumentCreationSheet: View {
                 )
                 .focused($nameFocused)
                 .onSubmit { confirm() }
-                Text(verbatim: ".md").foregroundStyle(.secondary)
+                Text(verbatim: ".md").foregroundStyle(Colors.textMuted)
             }
             if let message = validation ?? actions.creationNotice {
-                Text(message).foregroundStyle(.red).textSelection(.enabled)
+                Text(message).foregroundStyle(Colors.dangerText).textSelection(.enabled)
             }
             if let source = replacementSource {
                 LabeledContent("Replacement source", value: source.path)
@@ -54,7 +55,7 @@ struct DocumentCreationSheet: View {
                     Other explicit assignments using the old source are unchanged.
                     """
                 )
-                .font(.callout)
+                .bedrockType(.callout)
                 HStack {
                     Button("Discard Replacement") { replacementSource = nil }
                     Spacer()
@@ -80,10 +81,11 @@ struct DocumentCreationSheet: View {
                     actions.creationSourceFailed || actions.creationAttemptFailed
                         ? String(localized: "Retry") : String(localized: "Create")
                 ) { confirm() }
+                .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction).disabled(validation != nil || replacementSource != nil)
             }
         }
-        .padding(24)
+        .padding(Space.s6)
         .frame(width: 520)
         .onAppear { nameFocused = true }
     }

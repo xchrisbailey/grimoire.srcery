@@ -1,5 +1,6 @@
 #if os(macOS)
 import AppKit
+import Bedrock
 import SwiftUI
 
 /// What the Spells menu shows: spells after `/`, or languages after the Code block spell.
@@ -80,7 +81,11 @@ final class SpellsMenu {
         panel.isOpaque = false
         panel.hasShadow = true
         panel.becomesKeyOnlyIfNeeded = true
-        panel.contentView = NSHostingView(rootView: SpellsMenuView(model: model))
+        panel.contentView = NSHostingView(
+            rootView: SpellsMenuView(model: model)
+                .tint(Colors.primary)
+                .bedrockFontSet(.geist)
+        )
         return panel
     }
 }
@@ -90,89 +95,88 @@ struct SpellsMenuView: View {
     @Bindable var model: SpellsMenuModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: Space.s0) {
             Text(model.title.uppercased())
-                .font(.brand(.metadata))
-                .tracking(0.9)
-                .foregroundStyle(Color.brand(\.overlay1))
-                .padding(.horizontal, 12)
-                .padding(.top, 12)
-                .padding(.bottom, 6)
+                .bedrockType(.caption)
+                .foregroundStyle(Colors.textMuted)
+                .padding(.horizontal, Space.s3)
+                .padding(.top, Space.s3)
+                .padding(.bottom, Space.s1)
                 .accessibilityAddTraits(.isHeader)
             ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(spacing: 0) {
+                    VStack(spacing: Space.s0) {
                         if model.items.isEmpty {
                             Text("No spells match.")
-                                .brandFont(.chrome)
-                                .foregroundStyle(Color.brand(\.overlay1))
+                                .bedrockType(.callout)
+                                .foregroundStyle(Colors.textMuted)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(12)
+                                .padding(Space.s3)
                         }
-                        ForEach(Array(model.items.enumerated()), id: \.element.id) { position, item in
+                        ForEach(model.items.enumerated(), id: \.element.id) { position, item in
                             row(item, selected: position == model.selected)
                                 .id(item.id)
                                 .contentShape(.rect)
                                 .onTapGesture { model.onChoose?(position) }
                         }
                     }
-                    .padding(.horizontal, 6)
+                    .padding(.horizontal, Space.s2)
                 }
                 .onChange(of: model.selected) {
                     if let item = model.selectedItem { proxy.scrollTo(item.id) }
                 }
             }
-            HStack(spacing: 14) {
+            Divider()
+            HStack(spacing: Space.s3) {
                 Text("↑↓ choose")
                 Text("↵ cast")
                 Text("esc close")
             }
-            .font(.brand(.metadata))
-            .foregroundStyle(Color.brand(\.overlay0))
-            .padding(.horizontal, 12)
-            .padding(.vertical, 9)
+            .bedrockType(.caption)
+            .foregroundStyle(Colors.textSubtle)
+            .padding(.horizontal, Space.s3)
+            .padding(.vertical, Space.s2)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(alignment: .top) { Rectangle().fill(Color.brand(\.surface0)).frame(height: 1) }
             .accessibilityHidden(true)
         }
         .frame(width: SpellsMenu.width)
-        .background(Color.brand(\.sidebar), in: .rect(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.brand(\.surface0)))
+        .glassEffect(.regular, in: .rect(cornerRadius: Radius.lg))
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(model.title))
     }
 
     private func row(_ item: SpellsMenuModel.Item, selected: Bool) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Space.s2) {
             if let icon = item.icon {
                 Image(systemName: icon)
-                    .font(.system(size: 12, weight: .medium))
+                    .bedrockType(.caption)
                     .frame(width: 28, height: 28)
-                    .foregroundStyle(selected ? Color.brand(\.magic) : Color.brand(\.subtext))
-                    .background(Color.brand(\.page), in: .rect(cornerRadius: 7))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 7)
-                            .strokeBorder(selected ? Color.brand(\.magic) : Color.brand(\.surface0)))
+                    .foregroundStyle(selected ? Colors.primaryText : Colors.textMuted)
+                    .background(Colors.bgSurface, in: .rect(cornerRadius: Radius.sm))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: Radius.sm)
+                            .strokeBorder(selected ? Colors.primary : Colors.border)
+                    }
             }
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: Space.s0) {
                 Text(item.title)
-                    .brandFont(.chrome)
-                    .foregroundStyle(Color.brand(\.ink))
+                    .bedrockType(.callout)
+                    .foregroundStyle(selected ? Colors.primaryText : Colors.text)
                 if !item.subtitle.isEmpty {
                     Text(item.subtitle)
-                        .font(Font(BrandFont.ctFont(monospaced: false, size: 11.5, weight: 400)))
-                        .foregroundStyle(Color.brand(\.overlay1))
+                        .bedrockType(.caption)
+                        .foregroundStyle(Colors.textMuted)
                 }
             }
-            Spacer(minLength: 4)
+            Spacer(minLength: Space.s1)
             Text(item.hint)
-                .font(.brand(.metadata))
-                .foregroundStyle(Color.brand(\.overlay0))
+                .bedrockType(.caption.numeric)
+                .foregroundStyle(Colors.textSubtle)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
+        .padding(.horizontal, Space.s2)
+        .padding(.vertical, Space.s1)
         .frame(minHeight: 44)
-        .background(selected ? Color.brand(\.magic).opacity(0.18) : .clear, in: .rect(cornerRadius: 8))
+        .background(selected ? Colors.primarySubtle : .clear, in: .rect(cornerRadius: Radius.sm))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }

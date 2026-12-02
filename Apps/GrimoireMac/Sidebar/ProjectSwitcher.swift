@@ -1,3 +1,4 @@
+import Bedrock
 import GrimoireCore
 import GrimoireEditor
 import SwiftUI
@@ -31,23 +32,23 @@ struct ProjectSwitcher: View {
                 Button("Delete Project…", role: .destructive) { confirmingDelete = true }
             }
         } label: {
-            HStack(spacing: 10) {
+            HStack(spacing: Space.s2) {
                 Image(systemName: current?.icon ?? "book.closed")
-                    .foregroundStyle(Color.brand(\.magic))
+                    .foregroundStyle(Colors.primary)
                 Text(current?.name ?? String(localized: "No Project"))
-                    .brandFont(.chrome)
+                    .bedrockType(.callout)
                     .fontWeight(.semibold)
-                    .foregroundStyle(Color.brand(\.ink))
+                    .foregroundStyle(Colors.text)
                     .lineLimit(1)
-                Spacer(minLength: 0)
+                Spacer(minLength: Space.s0)
                 Image(systemName: "chevron.up.chevron.down")
-                    .font(.caption2)
-                    .foregroundStyle(Color.brand(\.overlay1))
+                    .bedrockType(.caption)
+                    .foregroundStyle(Colors.textMuted)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
-            .background(Color.brand(\.page), in: .rect(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.brand(\.surface0)))
+            .padding(.horizontal, Space.s3)
+            .padding(.vertical, Space.s2)
+            .background(Colors.bgSurface, in: .rect(cornerRadius: Radius.md))
+            .overlay { RoundedRectangle(cornerRadius: Radius.md).strokeBorder(Colors.border) }
             .contentShape(.rect)
         }
         .menuStyle(.button)

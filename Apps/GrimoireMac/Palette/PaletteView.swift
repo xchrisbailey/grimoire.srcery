@@ -1,3 +1,4 @@
+import Bedrock
 import GrimoireCore
 import GrimoireEditor
 import SwiftUI
@@ -74,20 +75,19 @@ struct PaletteView: View {
 
     var body: some View {
         let results = Array(filtered.prefix(200))
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: Space.s0) {
             Text(palette.title.uppercased())
-                .font(.brand(.metadata))
-                .tracking(0.9)
-                .foregroundStyle(Color.brand(\.overlay1))
-                .padding(.horizontal, 14)
-                .padding(.top, 12)
+                .bedrockType(.caption)
+                .foregroundStyle(Colors.textMuted)
+                .padding(.horizontal, Space.s4)
+                .padding(.top, Space.s3)
                 .accessibilityAddTraits(.isHeader)
             TextField(palette.prompt, text: $query)
                 .textFieldStyle(.plain)
-                .font(.brand(.body))
+                .bedrockType(.body)
                 .focused($focused)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
+                .padding(.horizontal, Space.s4)
+                .padding(.vertical, Space.s2)
                 .onSubmit { run(results) }
                 .onKeyPress(.upArrow) {
                     move(-1, count: results.count)
@@ -104,15 +104,15 @@ struct PaletteView: View {
             Divider()
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(spacing: 0) {
+                    LazyVStack(spacing: Space.s0) {
                         if results.isEmpty {
                             Text(palette.emptyMessage)
-                                .brandFont(.chrome)
-                                .foregroundStyle(Color.brand(\.overlay1))
+                                .bedrockType(.callout)
+                                .foregroundStyle(Colors.textMuted)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(14)
+                                .padding(Space.s4)
                         }
-                        ForEach(Array(results.enumerated()), id: \.element.id) { position, item in
+                        ForEach(results.enumerated(), id: \.element.id) { position, item in
                             row(item, isSelected: position == selected)
                                 .id(item.id)
                                 .contentShape(.rect)
@@ -122,30 +122,28 @@ struct PaletteView: View {
                                 }
                         }
                     }
-                    .padding(6)
+                    .padding(Space.s2)
                 }
                 .frame(maxHeight: 360)
                 .onChange(of: selected) {
                     if results.indices.contains(selected) { proxy.scrollTo(results[selected].id) }
                 }
             }
-            HStack(spacing: 14) {
+            Divider()
+            HStack(spacing: Space.s3) {
                 Text("↑↓ choose")
                 Text(palette.returnHint)
                 Text("esc close")
             }
-            .font(.brand(.metadata))
-            .foregroundStyle(Color.brand(\.overlay0))
-            .padding(.horizontal, 14)
-            .padding(.vertical, 9)
+            .bedrockType(.caption)
+            .foregroundStyle(Colors.textSubtle)
+            .padding(.horizontal, Space.s4)
+            .padding(.vertical, Space.s2)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(alignment: .top) { Rectangle().fill(Color.brand(\.surface0)).frame(height: 1) }
             .accessibilityHidden(true)
         }
         .frame(width: 560)
-        .background(Color.brand(\.sidebar), in: .rect(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.brand(\.surface0)))
-        .shadow(color: .black.opacity(0.3), radius: 24, y: 12)
+        .glassEffect(.regular, in: .rect(cornerRadius: Radius.lg))
         .onAppear { focused = true }
         .onChange(of: query) { selected = 0 }
         .accessibilityElement(children: .contain)
@@ -165,36 +163,36 @@ struct PaletteView: View {
     }
 
     private func row(_ item: PaletteItem, isSelected: Bool) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Space.s2) {
             if let icon = item.icon {
                 Image(systemName: icon)
-                    .font(.system(size: 12, weight: .medium))
+                    .bedrockType(.caption)
                     .frame(width: 24, height: 24)
-                    .foregroundStyle(isSelected ? Color.brand(\.magic) : Color.brand(\.subtext))
+                    .foregroundStyle(isSelected ? Colors.primaryText : Colors.textMuted)
             }
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: Space.s0) {
                 Text(item.title)
-                    .brandFont(.chrome)
-                    .foregroundStyle(Color.brand(\.ink))
+                    .bedrockType(.callout)
+                    .foregroundStyle(isSelected ? Colors.primaryText : Colors.text)
                     .lineLimit(1)
                 if !item.subtitle.isEmpty {
                     Text(item.subtitle)
-                        .font(.brand(.metadata))
-                        .foregroundStyle(Color.brand(\.overlay1))
+                        .bedrockType(.caption)
+                        .foregroundStyle(Colors.textMuted)
                         .lineLimit(1)
                         .truncationMode(.head)
                 }
             }
-            .padding(.leading, CGFloat(item.indent) * 14)
-            Spacer(minLength: 8)
+            .padding(.leading, CGFloat(item.indent) * Space.s3)
+            Spacer(minLength: Space.s2)
             Text(item.shortcut)
-                .font(.brand(.metadata))
-                .foregroundStyle(Color.brand(\.overlay0))
+                .bedrockType(.caption.numeric)
+                .foregroundStyle(Colors.textSubtle)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
+        .padding(.horizontal, Space.s2)
+        .padding(.vertical, Space.s1)
         .frame(minHeight: 36)
-        .background(isSelected ? Color.brand(\.magic).opacity(0.18) : .clear, in: .rect(cornerRadius: 8))
+        .background(isSelected ? Colors.primarySubtle : .clear, in: .rect(cornerRadius: Radius.sm))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }

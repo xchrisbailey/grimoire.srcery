@@ -1,3 +1,4 @@
+import Bedrock
 import GrimoireCore
 import GrimoireEditor
 import GrimoireIntelligence
@@ -24,14 +25,14 @@ struct FrontmatterSuggestionBar: View {
 
     var body: some View {
         if isOffered {
-            HStack(spacing: 10) {
-                Image(systemName: "sparkle").foregroundStyle(Color.brand(\.magic))
+            HStack(spacing: Space.s2) {
+                Image(systemName: "sparkle").foregroundStyle(Colors.primary)
                 if let suggestion {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(suggestion.title).brandFont(.chrome).foregroundStyle(Color.brand(\.ink))
+                    VStack(alignment: .leading, spacing: Space.s1) {
+                        Text(suggestion.title).bedrockType(.callout).foregroundStyle(Colors.text)
                         Text(suggestion.tags.joined(separator: " · ") + " — " + suggestion.summary)
-                            .font(.brand(.metadata))
-                            .foregroundStyle(Color.brand(\.subtext))
+                            .bedrockType(.caption)
+                            .foregroundStyle(Colors.textMuted)
                             .lineLimit(1)
                     }
                     Spacer()
@@ -39,8 +40,8 @@ struct FrontmatterSuggestionBar: View {
                     Button("Dismiss") { dismiss() }
                 } else {
                     Text("This page has no frontmatter. Conjure a title and tags?")
-                        .brandFont(.chrome)
-                        .foregroundStyle(Color.brand(\.subtext))
+                        .bedrockType(.callout)
+                        .foregroundStyle(Colors.textMuted)
                     Spacer()
                     if isWorking {
                         ProgressView().controlSize(.small)
@@ -51,9 +52,9 @@ struct FrontmatterSuggestionBar: View {
                 }
             }
             .controlSize(.small)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 7)
-            .background(Color.brand(\.magic).opacity(0.08))
+            .padding(.horizontal, Space.s4)
+            .padding(.vertical, Space.s2)
+            .background(Colors.primarySubtle)
             .overlay(alignment: .bottom) { Divider() }
             .onChange(of: document.url) { suggestion = nil }
         }

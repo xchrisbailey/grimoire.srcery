@@ -1,3 +1,4 @@
+import Bedrock
 import GrimoireCore
 import GrimoireEditor
 import GrimoireIntelligence
@@ -11,9 +12,9 @@ struct SidebarView: View {
     var body: some View {
         VStack(spacing: 0) {
             ProjectSwitcher(window: window)
-                .padding(.horizontal, 10)
-                .padding(.top, 8)
-                .padding(.bottom, 6)
+                .padding(.horizontal, Space.s3)
+                .padding(.top, Space.s2)
+                .padding(.bottom, Space.s2)
 
             if let workspace = window.workspace, let project = workspace.project {
                 if !project.roots.isEmpty, !window.search.isActive, !window.ask.isActive { summonField }
@@ -37,7 +38,6 @@ struct SidebarView: View {
                 Spacer()
             }
         }
-        .background(Color.brand(\.sidebar))
         .fileActionPrompts(window.actions, workspace: window.workspace, select: { window.select($0) })
     }
 
@@ -46,17 +46,18 @@ struct SidebarView: View {
         Button {
             window.showPalette(.summon)
         } label: {
-            HStack(spacing: 8) {
+            HStack(spacing: Space.s2) {
                 Image(systemName: "magnifyingglass")
                 Text("Summon a page")
                 Spacer()
-                Text(verbatim: "⌘P").font(.brand(.metadata))
+                Text(verbatim: "⌘P").bedrockType(.caption)
             }
-            .font(.brand(.chrome))
-            .foregroundStyle(Color.brand(\.overlay0))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .background(Color.brand(\.crust), in: .rect(cornerRadius: 7))
+            .bedrockType(.callout)
+            .foregroundStyle(Colors.textMuted)
+            .padding(.horizontal, Space.s3)
+            .padding(.vertical, Space.s1)
+            .background(Colors.bgSubtle, in: .rect(cornerRadius: Radius.sm))
+            .overlay { RoundedRectangle(cornerRadius: Radius.sm).strokeBorder(Colors.border) }
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
@@ -67,32 +68,32 @@ struct SidebarView: View {
                     window.showAsk()
                 } label: {
                     Image(systemName: "sparkles")
-                        .foregroundStyle(Color.brand(\.magic))
+                        .foregroundStyle(Colors.primary)
                         .accessibilityLabel(Text("Ask your project"))
                 }
                 .buttonStyle(.plain)
-                .padding(.trailing, 40)
+                .padding(.trailing, Space.s10)
                 .help(Text("Ask your project (⇧⌘A)"))
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.bottom, 8)
+        .padding(.horizontal, Space.s3)
+        .padding(.bottom, Space.s2)
     }
 
     private func emptyProject(of project: Project) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Space.s3) {
             if project.kind == .unsorted {
                 Text("Markdown files opened from Finder that belong to no project are kept here.")
-                    .brandFont(.chrome)
-                    .foregroundStyle(Color.brand(\.subtext))
+                    .bedrockType(.callout)
+                    .foregroundStyle(Colors.textMuted)
             } else {
                 Text("This grimoire is empty. Bind a folder to begin.")
-                    .brandFont(.chrome)
-                    .foregroundStyle(Color.brand(\.subtext))
+                    .bedrockType(.callout)
+                    .foregroundStyle(Colors.textMuted)
             }
             Spacer()
         }
-        .padding()
+        .padding(Space.s4)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -102,21 +103,21 @@ struct SidebarView: View {
                 window.bindFolders()
             } label: {
                 Label("Bind a folder", systemImage: "plus")
-                    .brandFont(.chrome)
+                    .bedrockType(.callout)
             }
             .buttonStyle(.plain)
-            .foregroundStyle(Color.brand(\.overlay1))
+            .foregroundStyle(Colors.textMuted)
             Spacer()
             SettingsLink {
                 Image(systemName: "gearshape")
                     .accessibilityLabel(Text("Settings"))
             }
             .buttonStyle(.plain)
-            .foregroundStyle(Color.brand(\.overlay1))
+            .foregroundStyle(Colors.textMuted)
             .help(Text("Settings"))
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.horizontal, Space.s3)
+        .padding(.vertical, Space.s2)
         .overlay(alignment: .top) { Divider() }
     }
 }

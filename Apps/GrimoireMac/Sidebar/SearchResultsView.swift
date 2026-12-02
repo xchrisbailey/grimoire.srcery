@@ -1,3 +1,4 @@
+import Bedrock
 import GrimoireCore
 import GrimoireEditor
 import GrimoireIntelligence
@@ -14,8 +15,8 @@ struct SearchResultsView: View {
     var body: some View {
         @Bindable var search = search
         VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
+            VStack(alignment: .leading, spacing: Space.s2) {
+                HStack(spacing: Space.s2) {
                     TextField("Find in project", text: $search.query)
                         .textFieldStyle(.roundedBorder)
                         .focused($focused)
@@ -30,22 +31,22 @@ struct SearchResultsView: View {
                             .accessibilityLabel(Text("Close search"))
                     }
                     .buttonStyle(.plain)
-                    .foregroundStyle(Color.brand(\.overlay1))
+                    .foregroundStyle(Colors.textMuted)
                     .help(Text("Back to files (esc)"))
                 }
-                HStack(spacing: 6) {
+                HStack(spacing: Space.s2) {
                     option("Aa", isOn: $search.caseSensitive, help: String(localized: "Match case"))
                     option(".*", isOn: $search.regex, help: String(localized: "Regular expression"))
                     option("W", isOn: $search.wholeWord, help: String(localized: "Whole words"))
                     Spacer()
                     Text(summary)
-                        .font(.brand(.metadata))
-                        .foregroundStyle(search.search.isInvalid ? Color.brand(\.error) : Color.brand(\.overlay1))
+                        .bedrockType(.caption)
+                        .foregroundStyle(search.search.isInvalid ? Colors.dangerText : Colors.textMuted)
                 }
                 .controlSize(.small)
             }
-            .padding(.horizontal, 10)
-            .padding(.bottom, 8)
+            .padding(.horizontal, Space.s3)
+            .padding(.bottom, Space.s2)
 
             List {
                 ForEach(search.results) { file in
@@ -56,17 +57,17 @@ struct SearchResultsView: View {
                                 .onTapGesture { window.open(file.document.url, revealing: match.range) }
                         }
                     } header: {
-                        HStack(spacing: 6) {
+                        HStack(spacing: Space.s2) {
                             Text(file.document.name)
-                                .brandFont(.chrome)
-                                .foregroundStyle(Color.brand(\.subtext))
+                                .bedrockType(.callout)
+                                .foregroundStyle(Colors.textMuted)
                             Text(String(file.matches.count))
-                                .font(.brand(.metadata))
-                                .foregroundStyle(Color.brand(\.overlay0))
-                            Spacer(minLength: 4)
+                                .bedrockType(.caption.numeric)
+                                .foregroundStyle(Colors.textSubtle)
+                            Spacer(minLength: Space.s1)
                             Text(file.document.path)
-                                .font(.brand(.metadata))
-                                .foregroundStyle(Color.brand(\.overlay0))
+                                .bedrockType(.caption)
+                                .foregroundStyle(Colors.textSubtle)
                                 .lineLimit(1)
                                 .truncationMode(.head)
                         }
@@ -84,8 +85,8 @@ struct SearchResultsView: View {
                         }
                     } header: {
                         Label("Related passages", systemImage: "sparkles")
-                            .brandFont(.chrome)
-                            .foregroundStyle(Color.brand(\.subtext))
+                            .bedrockType(.callout)
+                            .foregroundStyle(Colors.textMuted)
                     }
                 }
             }
@@ -105,7 +106,7 @@ struct SearchResultsView: View {
 
     private func option(_ label: String, isOn: Binding<Bool>, help: String) -> some View {
         Toggle(isOn: isOn) {
-            Text(label).font(.brand(.metadata))
+            Text(label).bedrockType(.caption)
         }
         .toggleStyle(.button)
         .help(help)
@@ -118,28 +119,28 @@ private struct MatchRow: View {
     let match: LineMatch
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: Space.s2) {
             Text(String(match.line))
-                .font(.brand(.metadata))
-                .foregroundStyle(Color.brand(\.overlay0))
+                .bedrockType(.caption.numeric)
+                .foregroundStyle(Colors.textSubtle)
                 .frame(minWidth: 24, alignment: .trailing)
             Text(highlighted)
-                .brandFont(.chrome)
+                .bedrockType(.callout)
                 .lineLimit(2)
         }
     }
 
     private var highlighted: AttributedString {
         var text = AttributedString(match.preview)
-        text.foregroundColor = Color.brand(\.subtext)
+        text.foregroundColor = Colors.textMuted
         let preview = match.preview as NSString
         guard NSMaxRange(match.previewRange) <= preview.length,
             let range = Range(match.previewRange, in: match.preview),
             let lower = AttributedString.Index(range.lowerBound, within: text),
             let upper = AttributedString.Index(range.upperBound, within: text)
         else { return text }
-        text[lower..<upper].foregroundColor = Color.brand(\.ink)
-        text[lower..<upper].backgroundColor = Color.brand(\.magic).opacity(0.22)
+        text[lower..<upper].foregroundColor = Colors.primaryText
+        text[lower..<upper].backgroundColor = Colors.primarySubtle
         return text
     }
 }
@@ -149,15 +150,15 @@ struct PassageRow: View {
     let hit: PassageHit
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: Space.s1) {
             Text(place)
-                .font(.brand(.metadata))
-                .foregroundStyle(Color.brand(\.overlay1))
+                .bedrockType(.caption)
+                .foregroundStyle(Colors.textMuted)
                 .lineLimit(1)
                 .truncationMode(.head)
             Text(hit.passage.text)
-                .brandFont(.chrome)
-                .foregroundStyle(Color.brand(\.subtext))
+                .bedrockType(.callout)
+                .foregroundStyle(Colors.textMuted)
                 .lineLimit(2)
         }
     }

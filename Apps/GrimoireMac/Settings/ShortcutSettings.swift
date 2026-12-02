@@ -1,4 +1,5 @@
 import AppKit
+import Bedrock
 import GrimoireCore
 import GrimoireEditor
 import SwiftUI
@@ -23,8 +24,8 @@ struct ShortcutSettings: View {
                                     begin: { begin(action) }, finish: { finish(action, with: $0) })
                             } else {
                                 Text(shortcut.keys)
-                                    .font(.brand(.metadata))
-                                    .foregroundStyle(Color.brand(\.subtext))
+                                    .bedrockType(.caption.numeric)
+                                    .foregroundStyle(Colors.textMuted)
                             }
                         }
                     }
@@ -39,7 +40,7 @@ struct ShortcutSettings: View {
                 .disabled(preferences.shortcutOverrides.isEmpty)
             } footer: {
                 Text(problem ?? String(localized: "While recording, Delete removes the shortcut and Escape cancels."))
-                    .foregroundStyle(problem == nil ? Color.secondary : Color.brand(\.error))
+                    .foregroundStyle(problem == nil ? Colors.textMuted : Colors.dangerText)
             }
         }
         .formStyle(.grouped)
@@ -94,16 +95,16 @@ private struct ShortcutRecorder: View {
     var body: some View {
         Button(action: begin) {
             Text(label)
-                .font(.brand(.metadata))
-                .foregroundStyle(isRecording ? Color.brand(\.magic) : Color.brand(\.ink))
+                .bedrockType(.caption.numeric)
+                .foregroundStyle(isRecording ? Colors.primaryText : Colors.text)
                 .frame(minWidth: 72)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
-                .background(Color.brand(\.surface0), in: .rect(cornerRadius: 6))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 6)
-                        .strokeBorder(isRecording ? Color.brand(\.magic) : .clear)
-                )
+                .padding(.horizontal, Space.s2)
+                .padding(.vertical, Space.s1)
+                .background(Colors.bgSubtle, in: .rect(cornerRadius: Radius.sm))
+                .overlay {
+                    RoundedRectangle(cornerRadius: Radius.sm)
+                        .strokeBorder(isRecording ? Colors.primary : Colors.border)
+                }
         }
         .buttonStyle(.plain)
         .help(Text("Click, then press the new shortcut"))

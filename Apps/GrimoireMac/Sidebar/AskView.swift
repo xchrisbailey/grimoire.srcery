@@ -1,3 +1,4 @@
+import Bedrock
 import GrimoireCore
 import GrimoireEditor
 import GrimoireIntelligence
@@ -14,7 +15,7 @@ struct AskView: View {
     var body: some View {
         @Bindable var ask = ask
         VStack(spacing: 0) {
-            HStack(spacing: 6) {
+            HStack(spacing: Space.s2) {
                 TextField("Ask about your pages", text: $ask.question)
                     .textFieldStyle(.roundedBorder)
                     .focused($focused)
@@ -30,33 +31,33 @@ struct AskView: View {
                         .accessibilityLabel(Text("Close"))
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(Color.brand(\.overlay1))
+                .foregroundStyle(Colors.textMuted)
                 .help(Text("Back to files (esc)"))
             }
-            .padding(.horizontal, 10)
-            .padding(.bottom, 6)
+            .padding(.horizontal, Space.s3)
+            .padding(.bottom, Space.s2)
             Text(status)
-                .font(.brand(.metadata))
-                .foregroundStyle(Color.brand(\.overlay1))
+                .bedrockType(.caption)
+                .foregroundStyle(Colors.textMuted)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 12)
-                .padding(.bottom, 8)
+                .padding(.horizontal, Space.s3)
+                .padding(.bottom, Space.s2)
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: Space.s4) {
                     if let error = ask.error {
-                        Text(error).brandFont(.chrome).foregroundStyle(Color.brand(\.error))
+                        Text(error).bedrockType(.callout).foregroundStyle(Colors.dangerText)
                     } else if let answer = ask.answer {
                         answerView(answer)
                     } else if ask.isAnswering {
-                        HStack(spacing: 6) {
+                        HStack(spacing: Space.s2) {
                             ProgressView().controlSize(.small)
-                            Text("Searching your pages…").brandFont(.chrome).foregroundStyle(Color.brand(\.subtext))
+                            Text("Searching your pages…").bedrockType(.callout).foregroundStyle(Colors.textMuted)
                         }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 12)
-                .padding(.bottom, 12)
+                .padding(.horizontal, Space.s3)
+                .padding(.bottom, Space.s3)
             }
         }
         .onChange(of: ask.focusRequest, initial: true) { focused = true }
@@ -73,24 +74,24 @@ struct AskView: View {
     @ViewBuilder
     private func answerView(_ answer: ProjectAnswer) -> some View {
         Text(ask.asked)
-            .brandFont(.chrome)
-            .foregroundStyle(Color.brand(\.subtext))
+            .bedrockType(.callout)
+            .foregroundStyle(Colors.textMuted)
         Text(Self.linked(answer))
-            .brandFont(.chrome)
-            .foregroundStyle(Color.brand(\.ink))
+            .bedrockType(.callout)
+            .foregroundStyle(Colors.text)
             .textSelection(.enabled)
         let cited = answer.citedNumbers
         if !cited.isEmpty && !ask.isAnswering {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: Space.s2) {
                 Text("Sources")
-                    .font(.brand(.metadata))
-                    .foregroundStyle(Color.brand(\.overlay1))
+                    .bedrockType(.caption)
+                    .foregroundStyle(Colors.textMuted)
                 ForEach(cited, id: \.self) { number in
                     let hit = answer.sources[number - 1]
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    HStack(alignment: .firstTextBaseline, spacing: Space.s2) {
                         Text(verbatim: "\(number)")
-                            .font(.brand(.metadata))
-                            .foregroundStyle(Color.brand(\.magic))
+                            .bedrockType(.caption.numeric)
+                            .foregroundStyle(Colors.primaryText)
                         PassageRow(hit: hit)
                     }
                     .contentShape(.rect)
@@ -109,7 +110,7 @@ struct AskView: View {
             var citation = AttributedString(String(rest[match.range]))
             if let number = Int(match.1), (1...answer.sources.count).contains(number) {
                 citation.link = URL(string: "grimoire-source:\(number)")
-                citation.foregroundColor = Color.brand(\.magic)
+                citation.foregroundColor = Colors.primaryText
             }
             result += citation
             rest = rest[match.range.upperBound...]

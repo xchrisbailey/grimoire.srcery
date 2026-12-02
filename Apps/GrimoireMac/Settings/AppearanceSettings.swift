@@ -1,3 +1,4 @@
+import Bedrock
 import GrimoireCore
 import GrimoireEditor
 import SwiftUI
@@ -13,7 +14,7 @@ struct AppearanceSettings: View {
     @State private var removing: Theme?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: Space.s4) {
             Picker("Appearance", selection: Binding(get: { themes.appearance }, set: setAppearance)) {
                 Text("Match System").tag(AppearanceMode.system)
                 Text("Light").tag(AppearanceMode.light)
@@ -26,11 +27,11 @@ struct AppearanceSettings: View {
 
             HStack(alignment: .firstTextBaseline) {
                 Text("Themes")
-                    .font(.title3.weight(.semibold))
+                    .bedrockType(.title3)
                 Spacer()
                 Button("Borrow a look from VS Code…", action: chooseFile)
             }
-            HStack(spacing: 16) {
+            HStack(spacing: Space.s4) {
                 themePicker(
                     String(localized: "Light"), dark: false, selection: themes.lightThemeID, set: themes.setLightTheme)
                 themePicker(
@@ -38,7 +39,7 @@ struct AppearanceSettings: View {
             }
 
             ScrollView {
-                VStack(spacing: 8) {
+                VStack(spacing: Space.s2) {
                     ForEach(themes.themes) { theme in
                         ThemeRow(
                             theme: theme, isLight: theme.id == themes.lightTheme.id,
@@ -57,11 +58,11 @@ struct AppearanceSettings: View {
                 // swiftlint:disable:next line_length
                 "Imported themes bring their editor and syntax colors. Semantic token colors aren't used, and anything a theme leaves out comes from Catppuccin."
             )
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            .bedrockType(.caption)
+            .foregroundStyle(Colors.textMuted)
             .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(20)
+        .padding(Space.s5)
         .alert(
             importError?.title ?? "",
             isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })
@@ -84,15 +85,15 @@ struct AppearanceSettings: View {
 
     /// The prose and code families and sizes, applied to open editors as they change.
     private var fonts: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Space.s3) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Fonts")
-                    .font(.title3.weight(.semibold))
+                    .bedrockType(.title3)
                 Spacer()
                 Button("Restore Default Fonts") { preferences.resetFonts() }
                     .disabled(usesDefaultFonts)
             }
-            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
+            Grid(alignment: .leading, horizontalSpacing: Space.s3, verticalSpacing: Space.s2) {
                 GridRow {
                     Text("Prose")
                         .gridColumnAlignment(.trailing)
@@ -148,23 +149,24 @@ struct AppearanceSettings: View {
     }
 
     private var dropZone: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: Space.s3) {
             Image(systemName: "sparkle")
-                .font(.title3)
-                .foregroundStyle(Color.brand(\.magic))
+                .bedrockType(.title3)
+                .foregroundStyle(Colors.primary)
             Text("Drop a VS Code theme here (.json or .vsix) to borrow its look.")
-                .foregroundStyle(Color.brand(\.subtext))
-            Spacer(minLength: 0)
+                .bedrockType(.callout)
+                .foregroundStyle(Colors.textMuted)
+            Spacer(minLength: Space.s0)
         }
-        .padding(14)
+        .padding(Space.s4)
         .frame(maxWidth: .infinity)
-        .background(isDropTargeted ? Color.brand(\.magic).opacity(0.1) : .clear, in: .rect(cornerRadius: 12))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12)
+        .background(isDropTargeted ? Colors.primarySubtle : .clear, in: .rect(cornerRadius: Radius.lg))
+        .overlay {
+            RoundedRectangle(cornerRadius: Radius.lg)
                 .strokeBorder(
-                    isDropTargeted ? Color.brand(\.magic) : Color.brand(\.surface1),
+                    isDropTargeted ? Colors.primary : Colors.borderStrong,
                     style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
-        )
+        }
         .dropDestination(for: URL.self) { urls, _ in
             for url in urls { importThemes(from: url) }
             return !urls.isEmpty
@@ -214,35 +216,35 @@ private struct ThemeRow: View {
     let remove: () -> Void
 
     var body: some View {
-        HStack(spacing: 14) {
-            HStack(spacing: 0) {
+        HStack(spacing: Space.s3) {
+            HStack(spacing: Space.s0) {
                 ForEach(Array(swatches.enumerated()), id: \.offset) { _, color in
                     Rectangle().fill(Color(color))
                 }
             }
             .frame(width: 110, height: 26)
-            .clipShape(.rect(cornerRadius: 6))
-            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Color.brand(\.surface0)))
+            .clipShape(.rect(cornerRadius: Radius.sm))
+            .overlay { RoundedRectangle(cornerRadius: Radius.sm).strokeBorder(Colors.border) }
 
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: Space.s0) {
                 Text(theme.name)
-                    .brandFont(.chrome)
-                    .foregroundStyle(Color.brand(\.ink))
+                    .bedrockType(.callout)
+                    .foregroundStyle(Colors.text)
                 Text(origin)
-                    .font(.caption)
-                    .foregroundStyle(Color.brand(\.overlay1))
+                    .bedrockType(.caption)
+                    .foregroundStyle(Colors.textMuted)
             }
-            Spacer(minLength: 8)
+            Spacer(minLength: Space.s2)
             pill(String(localized: "Light"), isOn: isLight, action: useForLight)
             pill(String(localized: "Dark"), isOn: isDark, action: useForDark)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(Color.brand(\.page), in: .rect(cornerRadius: 10))
-        .overlay(
-            RoundedRectangle(cornerRadius: 10)
-                .strokeBorder(isLight || isDark ? Color.brand(\.magic) : Color.brand(\.surface0))
-        )
+        .padding(.horizontal, Space.s3)
+        .padding(.vertical, Space.s3)
+        .background(Colors.bgSurface, in: .rect(cornerRadius: Radius.md))
+        .overlay {
+            RoundedRectangle(cornerRadius: Radius.md)
+                .strokeBorder(isLight || isDark ? Colors.primary : Colors.border)
+        }
         .contextMenu {
             Button("Use for Light", action: useForLight)
             Button("Use for Dark", action: useForDark)
@@ -268,12 +270,11 @@ private struct ThemeRow: View {
     private func pill(_ title: String, isOn: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title.uppercased())
-                .font(.brand(.metadata))
-                .fontWeight(.semibold)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .foregroundStyle(isOn ? Color.brand(\.page) : Color.brand(\.subtext))
-                .background(isOn ? Color.brand(\.magic) : Color.brand(\.surface0), in: .capsule)
+                .bedrockType(.caption)
+                .padding(.horizontal, Space.s2)
+                .padding(.vertical, Space.s1)
+                .foregroundStyle(isOn ? Colors.onPrimary : Colors.textMuted)
+                .background(isOn ? Colors.primary : Colors.bgSubtle, in: .capsule)
         }
         .buttonStyle(.plain)
         .help(isOn ? Text("Used in \(title) mode") : Text("Use in \(title) mode"))

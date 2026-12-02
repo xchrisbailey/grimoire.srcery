@@ -1,4 +1,5 @@
 #if os(macOS)
+import Bedrock
 import GrimoireCore
 import SwiftUI
 
@@ -13,8 +14,8 @@ public struct FindBar: View {
     }
 
     public var body: some View {
-        VStack(spacing: 6) {
-            HStack(spacing: 8) {
+        VStack(spacing: Space.s2) {
+            HStack(spacing: Space.s2) {
                 TextField("Find", text: $proxy.findQuery)
                     .textFieldStyle(.roundedBorder)
                     .focused($findFocused)
@@ -26,8 +27,8 @@ public struct FindBar: View {
                 option(".*", isOn: $proxy.regex, help: String(localized: "Regular expression"))
                 option("W", isOn: $proxy.wholeWord, help: String(localized: "Whole words"))
                 Text(status)
-                    .font(.brand(.metadata))
-                    .foregroundStyle(proxy.search.isInvalid ? Color.brand(\.error) : Color.brand(\.overlay1))
+                    .bedrockType(.caption.numeric)
+                    .foregroundStyle(proxy.search.isInvalid ? Colors.dangerText : Colors.textMuted)
                     .frame(minWidth: 70, alignment: .trailing)
                 Button {
                     proxy.findPrevious()
@@ -44,7 +45,7 @@ public struct FindBar: View {
                 Button("Done") { proxy.hideFind() }
             }
             if proxy.showsReplace {
-                HStack(spacing: 8) {
+                HStack(spacing: Space.s2) {
                     TextField("Replace", text: $proxy.replacement)
                         .textFieldStyle(.roundedBorder)
                         .onSubmit { proxy.replaceCurrent() }
@@ -59,9 +60,9 @@ public struct FindBar: View {
         }
         .buttonStyle(.borderless)
         .controlSize(.small)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .background(Color.brand(\.sidebar))
+        .padding(.horizontal, Space.s4)
+        .padding(.vertical, Space.s2)
+        .background(Colors.bgSurface)
         .overlay(alignment: .bottom) { Divider() }
         .onKeyPress(.escape) {
             proxy.hideFind()
@@ -80,7 +81,7 @@ public struct FindBar: View {
 
     private func option(_ label: String, isOn: Binding<Bool>, help: String) -> some View {
         Toggle(isOn: isOn) {
-            Text(label).font(.brand(.metadata))
+            Text(label).bedrockType(.caption)
         }
         .toggleStyle(.button)
         .help(help)

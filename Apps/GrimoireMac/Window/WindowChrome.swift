@@ -1,4 +1,5 @@
 import AppKit
+import Bedrock
 import GrimoireCore
 import GrimoireEditor
 import SwiftUI
@@ -16,17 +17,17 @@ struct DocumentEditedMarker: NSViewRepresentable {
     }
 }
 
-/// The dot in the toolbar: peach while there are unsaved edits, quiet once they're saved.
+/// The dot in the toolbar: accent while there are unsaved edits, subtle once they're saved.
 struct InkDot: View {
     let isWet: Bool
 
     var body: some View {
         Circle()
-            .fill(isWet ? Color.brand(\.caret) : Color.brand(\.overlay0).opacity(0.5))
+            .fill(isWet ? Colors.accent : Colors.textSubtle.opacity(0.5))
             .frame(width: 7, height: 7)
             .help(isWet ? Text("Ink still wet") : Text("Ink dry"))
             .accessibilityLabel(isWet ? Text("Ink still wet") : Text("Ink dry"))
-            .padding(.horizontal, 4)
+            .padding(.horizontal, Space.s1)
     }
 }
 

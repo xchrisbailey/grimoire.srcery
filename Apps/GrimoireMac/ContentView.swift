@@ -1,4 +1,5 @@
 import AppKit
+import Bedrock
 import GrimoireCore
 import GrimoireEditor
 import SwiftUI
@@ -28,7 +29,7 @@ struct ContentView: View {
                 WindowContent(window: window)
                     .background(WindowReader { window.attach(to: $0) })
             } else {
-                Color.brand(\.page)
+                Colors.bg
             }
         }
         .frame(minWidth: 640, minHeight: 400)
@@ -57,7 +58,6 @@ private struct WindowContent: View {
         } detail: {
             EditorArea(window: window)
         }
-        .tint(Color.brand(\.magic))
         .navigationTitle(window.document?.url.lastPathComponent ?? window.project?.name ?? "Grimoire")
         .navigationSubtitle(window.document == nil ? "" : window.project?.name ?? "")
         .toolbar {
@@ -69,7 +69,7 @@ private struct WindowContent: View {
             }
         }
         .overlay(alignment: .top) { paletteOverlay }
-        .toolbar(window.focusMode ? .hidden : .automatic, for: .windowToolbar)
+        .toolbarVisibility(window.focusMode ? .hidden : .automatic, for: .windowToolbar)
         .background(FocusChrome(isFocused: window.focusMode))
         .background(DocumentEditedMarker(isEdited: window.document?.isDirty ?? false))
         .focusedSceneValue(\.windowState, window)
@@ -119,13 +119,14 @@ private struct WindowContent: View {
     @ViewBuilder private var paletteOverlay: some View {
         if let palette = window.palette {
             ZStack(alignment: .top) {
-                Color.black.opacity(0.001)
+                Color.clear
+                    .contentShape(.rect)
                     .onTapGesture { window.palette = nil }
                 PaletteView(palette: palette, items: items(for: palette)) {
                     window.palette = nil
                     DispatchQueue.main.async { window.editor.focusEditor() }
                 }
-                .padding(.top, 60)
+                .padding(.top, Space.s16)
                 .id(palette)
             }
         }

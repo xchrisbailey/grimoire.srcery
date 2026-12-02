@@ -1,3 +1,4 @@
+import Bedrock
 import GrimoireCore
 import GrimoireEditor
 import GrimoireIntelligence
@@ -15,12 +16,12 @@ struct IntelligenceSettings: View {
         Form {
             Section {
                 LabeledContent("Status") {
-                    HStack(spacing: 6) {
+                    HStack(spacing: Space.s2) {
                         Circle()
-                            .fill(service.status(for: nil) == .ready ? Color.brand(\.string) : Color.brand(\.overlay0))
+                            .fill(service.status(for: nil) == .ready ? Colors.success : Colors.textSubtle)
                             .frame(width: 7, height: 7)
                         Text(service.status(for: nil).message ?? String(localized: "Ready, on this Mac"))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Colors.textMuted)
                     }
                 }
                 Toggle("Use Apple Intelligence in Grimoire", isOn: $preferences.intelligenceEnabled)

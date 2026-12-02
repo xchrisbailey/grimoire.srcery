@@ -1,3 +1,4 @@
+import Bedrock
 import GrimoireCore
 import GrimoireEditor
 import SwiftUI
@@ -16,6 +17,7 @@ struct EditorArea: View {
                 DocumentEditor(document: document, window: window)
                     // The title bar proxy icon, so the file can be dragged or ⌘-clicked like any document.
                     .navigationDocument(document.url)
+                    .background(Color.brand(\.page))
             } else if let error = window.openError, let url = window.selectedFile {
                 message(String(localized: "Couldn't open \(url.lastPathComponent). \(error.localizedDescription)"))
             } else if window.workspace?.project?.roots.isEmpty ?? true {
@@ -25,7 +27,7 @@ struct EditorArea: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.brand(\.page))
+        .background(window.document == nil ? Colors.bg : Color.brand(\.page))
         .sheet(item: Bindable(window).imageMarkdown) { draft in ImageMarkdownSheet(draft: draft, window: window) }
         .sheet(isPresented: Bindable(window).showsVersions) {
             if let document = window.document { VersionBrowser(document: document, editor: window.editor) }
@@ -48,10 +50,10 @@ struct EditorArea: View {
 
     private func message(_ text: String) -> some View {
         Text(text)
-            .brandFont(.body)
-            .foregroundStyle(Color.brand(\.overlay1))
+            .bedrockType(.body)
+            .foregroundStyle(Colors.textMuted)
             .multilineTextAlignment(.center)
-            .padding()
+            .padding(Space.s4)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
@@ -117,18 +119,30 @@ private struct WordCountStatus: View {
     }
 
     var body: some View {
-        HStack(spacing: 18) {
+        HStack(spacing: Space.s4) {
             Text("\(words) words")
             Text("\(max(1, Int((Double(words) / max(wordsPerMinute, 1)).rounded()))) min read")
             if inFocusMode { Text("esc to wake") }
         }
-        .font(.brand(.metadata))
-        .foregroundStyle(Color.brand(\.overlay0))
-        .padding(.horizontal, 10)
-        .padding(.vertical, 4)
-        .background(inFocusMode ? .clear : Color.brand(\.page).opacity(0.9), in: .capsule)
-        .padding(.bottom, inFocusMode ? 18 : 10)
+        .bedrockType(.caption.numeric)
+        .foregroundStyle(Colors.textMuted)
+        .padding(.horizontal, Space.s3)
+        .padding(.vertical, Space.s1)
+        .modifier(WordCountSurface(inFocusMode: inFocusMode))
+        .padding(.bottom, inFocusMode ? Space.s5 : Space.s3)
         .allowsHitTesting(false)
+    }
+}
+
+private struct WordCountSurface: ViewModifier {
+    let inFocusMode: Bool
+
+    func body(content: Content) -> some View {
+        if inFocusMode {
+            content
+        } else {
+            content.glassEffect(.regular, in: .capsule)
+        }
     }
 }
 
@@ -149,14 +163,19 @@ private struct DocumentBanners: View {
         if document.conflict != nil {
             banner(
                 String(localized: "\(document.url.lastPathComponent) changed on disk while you were editing."),
-                tint: Color.brand(\.callout)
+                iconTint: Colors.warning,
+                surface: Colors.warningSubtle
             ) {
                 Button("Keep Mine") { document.keepMine() }
                 Button("Load Theirs") { document.loadTheirs() }
             }
         }
         if let error = document.saveError {
-            banner(saveFailureMessage(error, name: document.url.lastPathComponent), tint: Color.brand(\.error)) {
+            banner(
+                saveFailureMessage(error, name: document.url.lastPathComponent),
+                iconTint: Colors.danger,
+                surface: Colors.dangerSubtle
+            ) {
                 if document.conflict == nil {
                     Button("Try Again") { document.save() }
                 }
@@ -164,20 +183,22 @@ private struct DocumentBanners: View {
         }
     }
 
-    private func banner(_ text: String, tint: Color, @ViewBuilder actions: () -> some View) -> some View {
-        HStack(spacing: 10) {
+    private func banner(
+        _ text: String, iconTint: Color, surface: Color, @ViewBuilder actions: () -> some View
+    ) -> some View {
+        HStack(spacing: Space.s2) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(tint)
+                .foregroundStyle(iconTint)
             Text(text)
-                .brandFont(.chrome)
-                .foregroundStyle(Color.brand(\.ink))
+                .bedrockType(.callout)
+                .foregroundStyle(Colors.text)
             Spacer()
             actions()
                 .controlSize(.small)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-        .background(tint.opacity(0.12))
+        .padding(.horizontal, Space.s4)
+        .padding(.vertical, Space.s2)
+        .background(surface)
         .overlay(alignment: .bottom) { Divider() }
     }
 }

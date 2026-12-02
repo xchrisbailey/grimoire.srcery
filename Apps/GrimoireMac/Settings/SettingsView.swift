@@ -28,7 +28,6 @@ struct SettingsView: View {
             }
         }
         .frame(width: 600)
-        .tint(Color.brand(\.magic))
         .alert(
             String(localized: "Project changes couldn’t be saved"),
             isPresented: Binding(get: { library.lastError != nil }, set: { if !$0 { library.lastError = nil } })

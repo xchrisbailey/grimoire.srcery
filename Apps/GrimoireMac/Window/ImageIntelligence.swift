@@ -1,4 +1,5 @@
 import AppKit
+import Bedrock
 import GrimoireCore
 import GrimoireEditor
 import GrimoireIntelligence
@@ -118,12 +119,12 @@ struct AltTextBar: View {
     let window: WindowState
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "photo").foregroundStyle(Color.brand(\.magic))
+        HStack(spacing: Space.s2) {
+            Image(systemName: "photo").foregroundStyle(Colors.primary)
             if let alt = offer.alt {
                 Text("Alt text for \(offer.image.lastPathComponent): “\(alt)”")
-                    .brandFont(.chrome)
-                    .foregroundStyle(Color.brand(\.ink))
+                    .bedrockType(.callout)
+                    .foregroundStyle(Colors.text)
                     .lineLimit(1)
                     .truncationMode(.middle)
                 Spacer()
@@ -131,17 +132,17 @@ struct AltTextBar: View {
                     .keyboardShortcut(.defaultAction)
             } else {
                 Text("Describing \(offer.image.lastPathComponent)…")
-                    .brandFont(.chrome)
-                    .foregroundStyle(Color.brand(\.subtext))
+                    .bedrockType(.callout)
+                    .foregroundStyle(Colors.textMuted)
                 Spacer()
                 ProgressView().controlSize(.small)
             }
             Button("Not now") { window.altTextOffer = nil }
         }
         .controlSize(.small)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 7)
-        .background(Color.brand(\.magic).opacity(0.08))
+        .padding(.horizontal, Space.s4)
+        .padding(.vertical, Space.s2)
+        .background(Colors.primarySubtle)
         .overlay(alignment: .bottom) { Divider() }
     }
 }
@@ -153,20 +154,20 @@ struct ImageMarkdownSheet: View {
     @State private var text = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Image to Markdown").font(.headline)
+        VStack(alignment: .leading, spacing: Space.s3) {
+            Text("Image to Markdown").bedrockType(.title3)
             if draft.markdown == nil {
-                HStack(spacing: 8) {
+                HStack(spacing: Space.s2) {
                     ProgressView().controlSize(.small)
-                    Text("Reading the image…").foregroundStyle(.secondary)
+                    Text("Reading the image…").bedrockType(.callout).foregroundStyle(Colors.textMuted)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 TextEditor(text: $text)
-                    .font(.brand(.raw))
+                    .bedrockType(.code)
                     .scrollContentBackground(.hidden)
-                    .padding(6)
-                    .background(Color.brand(\.surface0), in: RoundedRectangle(cornerRadius: 6))
+                    .padding(Space.s2)
+                    .background(Colors.bgSubtle, in: .rect(cornerRadius: Radius.sm))
             }
             HStack {
                 Spacer()
@@ -177,7 +178,7 @@ struct ImageMarkdownSheet: View {
                     .disabled(draft.markdown == nil)
             }
         }
-        .padding(20)
+        .padding(Space.s5)
         .frame(width: 560, height: 420)
         .onChange(of: draft.markdown, initial: true) { _, markdown in
             if let markdown { text = markdown }

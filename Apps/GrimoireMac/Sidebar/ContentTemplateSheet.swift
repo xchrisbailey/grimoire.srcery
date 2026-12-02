@@ -1,4 +1,5 @@
 import AppKit
+import Bedrock
 import GrimoireCore
 import SwiftUI
 import UniformTypeIdentifiers
@@ -18,26 +19,26 @@ struct ContentTemplateSheet: View {
         string: "https://github.com/xchrisbailey/grimoire.srcery/blob/main/docs/templates.md")!
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Content Template").font(.headline)
+        VStack(alignment: .leading, spacing: Space.s4) {
+            Text("Content Template").bedrockType(.title3)
             LabeledContent("Folder") {
                 Text(folder.path(percentEncoded: false)).textSelection(.enabled)
             }
             localChoice
             effectiveChoice
             Text("This choice applies to this folder and its descendants within this bound root in this project.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-            VStack(alignment: .leading, spacing: 4) {
+                .bedrockType(.callout)
+                .foregroundStyle(Colors.textMuted)
+            VStack(alignment: .leading, spacing: Space.s1) {
                 Text(
                     """
                     Templates can use {title}, {filename}, {date} and {time}. \
                     Add :yaml, as in {title:yaml}, for a quoted frontmatter value.
                     """
                 )
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                Link("Template syntax", destination: Self.syntaxGuide).font(.callout)
+                .bedrockType(.callout)
+                .foregroundStyle(Colors.textMuted)
+                Link("Template syntax", destination: Self.syntaxGuide).bedrockType(.callout)
             }
             HStack {
                 Button("Inherit") { changeChoice { try workspace.inheritTemplate(in: folder) } }
@@ -47,10 +48,12 @@ struct ContentTemplateSheet: View {
                 }
                 Button("No template") { changeChoice { try workspace.disableTemplate(in: folder) } }
                 Spacer()
-                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
+                Button("Done") { dismiss() }
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
             }
         }
-        .padding(24)
+        .padding(Space.s6)
         .frame(width: 560)
         .onAppear(perform: refreshChoices)
         .onChange(of: workspace.project) { refreshChoices() }

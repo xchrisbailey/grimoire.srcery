@@ -1,4 +1,5 @@
 import AppKit
+import Bedrock
 import GrimoireCore
 import GrimoireEditor
 import SwiftUI
@@ -26,13 +27,13 @@ struct VersionBrowser: View {
             HSplitView {
                 List(selection: $selection) {
                     ForEach(entries) { entry in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(entry.title).brandFont(.chrome)
+                        VStack(alignment: .leading, spacing: Space.s1) {
+                            Text(entry.title).bedrockType(.callout)
                             Text(entry.detail)
-                                .font(.brand(.metadata))
-                                .foregroundStyle(Color.brand(\.overlay1))
+                                .bedrockType(.caption)
+                                .foregroundStyle(Colors.textMuted)
                         }
-                        .padding(.vertical, 2)
+                        .padding(.vertical, Space.s1)
                         .tag(entry.id)
                     }
                 }
@@ -40,10 +41,10 @@ struct VersionBrowser: View {
                 .overlay {
                     if entries.isEmpty {
                         Text("No earlier versions yet. They're kept as you write.")
-                            .brandFont(.chrome)
-                            .foregroundStyle(Color.brand(\.overlay1))
+                            .bedrockType(.callout)
+                            .foregroundStyle(Colors.textMuted)
                             .multilineTextAlignment(.center)
-                            .padding()
+                            .padding(Space.s4)
                     }
                 }
                 DiffView(diff: selected.map { LineDiff(from: $0.text, to: document.text) })
@@ -52,8 +53,8 @@ struct VersionBrowser: View {
             Divider()
             HStack {
                 Text("Versions are kept for two weeks in Grimoire's own folder, not next to your files.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .bedrockType(.caption)
+                    .foregroundStyle(Colors.textMuted)
                 Spacer()
                 Button("Copy") { copySelected() }
                     .disabled(selected == nil)
@@ -62,7 +63,7 @@ struct VersionBrowser: View {
                 Button("Done") { dismiss() }
                     .keyboardShortcut(.defaultAction)
             }
-            .padding(12)
+            .padding(Space.s3)
         }
         .frame(minWidth: 720, minHeight: 460)
         .onAppear(perform: load)
@@ -129,26 +130,26 @@ private struct DiffView: View {
 
     var body: some View {
         if let diff {
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: Space.s0) {
                 Text(summary(diff))
-                    .font(.brand(.metadata))
-                    .foregroundStyle(Color.brand(\.overlay1))
-                    .padding(10)
+                    .bedrockType(.caption)
+                    .foregroundStyle(Colors.textMuted)
+                    .padding(Space.s3)
                 Divider()
                 ScrollView([.vertical, .horizontal]) {
-                    LazyVStack(alignment: .leading, spacing: 0) {
+                    LazyVStack(alignment: .leading, spacing: Space.s0) {
                         ForEach(Array(diff.lines.enumerated()), id: \.offset) { _, line in
                             row(line)
                         }
                     }
-                    .padding(.vertical, 6)
+                    .padding(.vertical, Space.s2)
                 }
             }
-            .background(Color.brand(\.page))
+            .background(Colors.bg)
         } else {
             Text("Choose a version to see what's changed since.")
-                .brandFont(.chrome)
-                .foregroundStyle(Color.brand(\.overlay1))
+                .bedrockType(.callout)
+                .foregroundStyle(Colors.textMuted)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
@@ -163,30 +164,38 @@ private struct DiffView: View {
         switch line.kind {
         case .skipped(let count):
             Text("⋯ \(count) unchanged lines")
-                .font(.brand(.metadata))
-                .foregroundStyle(Color.brand(\.overlay0))
-                .padding(.horizontal, 12)
-                .padding(.vertical, 4)
+                .bedrockType(.caption)
+                .foregroundStyle(Colors.textSubtle)
+                .padding(.horizontal, Space.s3)
+                .padding(.vertical, Space.s1)
         case .same, .added, .removed:
-            HStack(spacing: 8) {
+            HStack(spacing: Space.s2) {
                 Text(line.kind == .added ? "+" : line.kind == .removed ? "−" : " ")
                     .foregroundStyle(tint(line.kind))
                 Text(line.text.isEmpty ? " " : line.text)
-                    .foregroundStyle(line.kind == .same ? Color.brand(\.subtext) : Color.brand(\.ink))
+                    .foregroundStyle(line.kind == .same ? Colors.textMuted : Colors.text)
             }
-            .font(.brand(.metadata))
-            .padding(.horizontal, 12)
+            .bedrockType(.code)
+            .padding(.horizontal, Space.s3)
             .padding(.vertical, 1)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(tint(line.kind).opacity(line.kind == .same ? 0 : 0.12))
+            .background(rowBackground(line.kind))
         }
     }
 
     private func tint(_ kind: DiffLine.Kind) -> Color {
         switch kind {
-        case .added: Color.brand(\.string)
-        case .removed: Color.brand(\.error)
-        default: Color.brand(\.overlay0)
+        case .added: Colors.successText
+        case .removed: Colors.dangerText
+        default: Colors.textSubtle
+        }
+    }
+
+    private func rowBackground(_ kind: DiffLine.Kind) -> Color {
+        switch kind {
+        case .added: Colors.successSubtle
+        case .removed: Colors.dangerSubtle
+        default: .clear
         }
     }
 }

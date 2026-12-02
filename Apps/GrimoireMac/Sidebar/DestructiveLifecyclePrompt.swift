@@ -1,3 +1,4 @@
+import Bedrock
 import GrimoireCore
 import SwiftUI
 
@@ -12,13 +13,13 @@ struct DestructiveLifecyclePrompt: ViewModifier {
                 set: { if !$0 { actions.destructivePlan = nil } })
         ) {
             if let plan = actions.destructivePlan {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text(title(plan)).font(.headline)
+                VStack(alignment: .leading, spacing: Space.s4) {
+                    Text(title(plan)).bedrockType(.title3)
                     Text(plan.item.path).textSelection(.enabled)
                     Text(explanation(plan))
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Choices to remove").font(.headline)
+                        VStack(alignment: .leading, spacing: Space.s2) {
+                            Text("Choices to remove").bedrockType(.title3)
                             ForEach(plan.removedChoices, id: \.owner) { assignment in
                                 Text(referencePath(assignment.owner))
                                 switch assignment.choice {
@@ -26,14 +27,14 @@ struct DestructiveLifecyclePrompt: ViewModifier {
                                 case .useSource(let source): Text(referencePath(source))
                                 }
                             }
-                            Text("Remaining assignments with broken sources").font(.headline)
+                            Text("Remaining assignments with broken sources").bedrockType(.title3)
                             ForEach(plan.brokenDependencies, id: \.owner) { assignment in
                                 Text(referencePath(assignment.owner))
                                 if case .useSource(let source) = assignment.choice { Text(referencePath(source)) }
                             }
                         }.frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    if let notice = actions.destructiveNotice { Text(notice).foregroundStyle(.secondary) }
+                    if let notice = actions.destructiveNotice { Text(notice).foregroundStyle(Colors.textMuted) }
                     HStack {
                         Spacer()
                         Button("Cancel", role: .cancel) { actions.destructivePlan = nil }
@@ -41,7 +42,7 @@ struct DestructiveLifecyclePrompt: ViewModifier {
                             if let workspace { actions.confirmDestructiveOperation(workspace: workspace) }
                         }
                     }
-                }.padding(24).frame(width: 560, height: 440)
+                }.padding(Space.s6).frame(width: 560, height: 440)
             }
         }
     }
