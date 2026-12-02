@@ -1,12 +1,14 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-font="geist">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Grimoire is a native markdown editor for Mac. Editable blocks, Spells and plain files in folders you own. Download the beta for macOS 27.">
-  <meta name="theme-color" content="#1e1e2e">
+  <meta name="theme-color" content="#f2f1ec" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1f1e1c" media="(prefers-color-scheme: dark)">
   <title>Grimoire — Native markdown for Mac</title>
-  <link rel="icon" href="assets/mark-dark.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/mark-light.svg" type="image/svg+xml" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="assets/mark-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
   <link rel="preload" href="assets/Geist.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <script src="script.js" defer></script>
@@ -14,7 +16,12 @@
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
   <header class="nav frame">
-    <a href="#top" aria-label="Grimoire home"><img src="assets/wordmark-dark.svg" alt="Grimoire" width="184" height="48"></a>
+    <a href="#top" aria-label="Grimoire home">
+      <picture>
+        <source srcset="assets/wordmark-dark.svg" media="(prefers-color-scheme: dark)">
+        <img src="assets/wordmark-light.svg" alt="Grimoire" width="184" height="48">
+      </picture>
+    </a>
     <nav aria-label="Main navigation">
       <a href="#tools">Tools</a><a href="#files">Files</a><a href="#install">Install</a><a href="https://github.com/xchrisbailey/grimoire.srcery">Source</a>
     </nav>
@@ -103,7 +110,10 @@
     </section>
   </main>
   <footer class="frame">
-    <img class="footer-wordmark" src="assets/wordmark-dark.svg" alt="Grimoire" width="960" height="250" loading="lazy">
+    <picture>
+      <source srcset="assets/wordmark-dark.svg" media="(prefers-color-scheme: dark)">
+      <img class="footer-wordmark" src="assets/wordmark-light.svg" alt="Grimoire" width="960" height="250" loading="lazy">
+    </picture>
     <div class="footer-links"><p>A markdown spellbook for your Mac.</p><a href="https://github.com/xchrisbailey/grimoire.srcery">Source code</a><a href="https://github.com/xchrisbailey/grimoire.srcery/issues">Report an issue</a><a href="#top">Back to top</a></div>
   </footer>
 </body>
