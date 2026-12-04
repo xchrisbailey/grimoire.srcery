@@ -9,9 +9,8 @@ extension Incantations {
         guard window.intelligenceReady else { return [] }
         let wording = Preferences.shared.wording
         var items = Spellbook.intelligence.map { spell in
-            let keywords =
-                spell.aliases.joined(separator: " ")
-                + " " + Phrase.searchTerms(of: { Phrase.runIntelligence(action: spell.title, in: $0) })
+            let keywords = spellKeywords(
+                for: spell, naming: { Phrase.runIntelligence(action: spell.title, in: $0) })
             return PaletteItem(
                 id: "spell." + spell.id, title: Phrase.runIntelligence(action: spell.title, in: wording),
                 subtitle: spell.subtitle, icon: spell.icon, keywords: keywords

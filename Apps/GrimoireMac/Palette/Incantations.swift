@@ -283,14 +283,19 @@ extension Incantations {
         let wording = Preferences.shared.wording
         return Spellbook.standard.map { spell in
             let keywords =
-                spell.aliases.joined(separator: " ")
-                + " " + Phrase.searchTerms(of: { Phrase.insert(block: spell.title, in: $0) })
+                spellKeywords(for: spell, naming: { Phrase.insert(block: spell.title, in: $0) })
                 + " " + Phrase.blockMenuTitle.searchTerms
             return PaletteItem(
                 id: "spell." + spell.id, title: Phrase.insert(block: spell.title, in: wording),
                 subtitle: spell.subtitle, shortcut: spell.hint, icon: spell.icon, keywords: keywords
             ) { window.editor.cast(spell) }
         }
+    }
+
+    /// A spell's keywords in both wordings, so palette search finds it whichever vocabulary
+    /// the user remembers.
+    static func spellKeywords(for spell: Spell, naming name: (Wording) -> String) -> String {
+        spell.aliases.joined(separator: " ") + " " + Phrase.searchTerms(of: name)
     }
 
     /// A palette row. `shortcut` is the default; a command whose shortcut Settings can
@@ -303,8 +308,8 @@ extension Incantations {
         return PaletteItem(id: id, title: title, shortcut: keys, icon: icon, keywords: keywords, perform: perform)
     }
 
-    /// Both vocabularies' names for creating a page and opening one, so palette search
-    /// finds the row whichever wording the user remembers.
+    /// Both vocabularies' names for creating a page, opening one and adding a folder, so
+    /// palette search finds each row whichever wording the user remembers.
     private static let newPageTerms = Phrase.newPage.searchTerms
     private static let openQuicklyTerms = Phrase.openQuicklyTitle.searchTerms
     private static let addFolderTerms = Phrase.addFolder.searchTerms
