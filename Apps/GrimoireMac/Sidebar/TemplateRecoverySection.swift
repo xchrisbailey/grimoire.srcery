@@ -44,7 +44,7 @@ struct TemplateRecoverySection: View {
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
-        panel.message = String(localized: "Choose the owning folder inside an accessible binding in this project.")
+        panel.message = String(localized: "Choose the owning folder inside an accessible project folder.")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         recover(assignment, locating: url)
     }
@@ -62,7 +62,7 @@ struct TemplateRecoverySection: View {
                     Owning folder: \(path(assignment.owner))
                     New choice location: \(newOwner)
                     This changes only this explicit choice and its inherited scope in this project. \
-                    Nearer choices and separate bindings are unchanged. Template source references and files \
+                    Nearer choices and separate project folders are unchanged. Template source references and files \
                     are unchanged; a broken source still needs separate repair.
                     """)
             alert.addButton(withTitle: String(localized: "Confirm"))

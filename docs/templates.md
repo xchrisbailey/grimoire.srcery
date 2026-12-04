@@ -10,7 +10,7 @@ A content template gives new pages in a folder their starting text: frontmatter,
    - **Create Template…** to make a new, empty template file and open it for editing.
 3. Write the template's contents and save.
 
-The template file has to be inside a folder bound to the current project. A `templates` folder in a bound root works well, or bind a separate folder just for templates. Several folders can share one template file.
+The template file has to be inside a project folder. A `templates` folder at the top of a project folder works well, or add a separate folder just for templates. Several folders can share one template file.
 
 To change a template later, open **Content Template…** on any folder that uses it and choose **Edit Template**, or open the file from the sidebar. Saved changes apply to pages you create from then on. Pages you already created keep their text, and unsaved edits to a template are not used.
 
@@ -20,7 +20,7 @@ When the destination folder has a template, **New File** asks for the page's nam
 
 The new page opens with the cursor at the end of its text, so end a template with an empty line where you want to start writing.
 
-Every way of making a page (the File menu, its shortcut, Incantations, or right-clicking a folder) uses the template of the folder the page is created in, not of the page you happen to have open.
+Every way of making a page (the File menu, its shortcut, the command palette, or right-clicking a folder) uses the template of the folder the page is created in, not of the page you happen to have open.
 
 ## Placeholders
 
@@ -83,7 +83,7 @@ Anything that isn't one of the placeholders above is left alone, including `{aut
 
 The nearest folder with a choice wins, so a subfolder can use a different template, or switch templates back on under a **No template** folder. Templates don't combine; the nearer one replaces the outer one. The sheet shows the folder a choice comes from and the template file it uses.
 
-A choice stays inside its bound root and its project. A folder bound on its own starts with no choice even if it sits inside another bound folder, and the same folder in another project has its own setting. Choices are saved in the project, not as files in your folders.
+A choice stays inside its project folder and its project. A folder added on its own starts with no choice even if it sits inside another project folder, and the same folder in another project has its own setting. Choices are saved in the project, not as files in your folders.
 
 ## When something goes wrong
 

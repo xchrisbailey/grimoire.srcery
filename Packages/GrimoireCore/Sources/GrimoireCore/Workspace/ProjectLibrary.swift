@@ -153,7 +153,7 @@ public enum LibraryError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .unknownProject: String(localized: "That project no longer exists.")
-        case .unknownRoot: String(localized: "That bound folder no longer exists in the project.")
+        case .unknownRoot: String(localized: "That project folder no longer exists in the project.")
         case .unknownLooseFile: String(localized: "That loose file no longer exists in the project.")
         case .saveFailed(let error):
             String(localized: "Project changes weren’t saved. Check access to the projects file and try again.")

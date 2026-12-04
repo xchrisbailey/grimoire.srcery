@@ -329,7 +329,7 @@ public enum LifecycleError: Error, LocalizedError, Equatable {
         case .containingFolderUnavailable(let name):
             String(
                 localized: """
-                    The bound folder “\(name)” is unavailable, so this move can't be checked. Nothing changed. \
+                    The project folder “\(name)” is unavailable, so this move can't be checked. Nothing changed. \
                     Grant access to “\(name)” again, then retry.
                     """
             )
@@ -362,7 +362,7 @@ public enum LifecycleError: Error, LocalizedError, Equatable {
         case .unsupportedBoundary:
             String(
                 localized:
-                    "This move crosses an unsupported filesystem or bound-root boundary. Nothing changed."
+                    "This move crosses an unsupported filesystem or project folder boundary. Nothing changed."
             )
         case .invalidRecord:
             String(localized: "Invalid folder move recovery record. Repair the project settings before retrying.")
