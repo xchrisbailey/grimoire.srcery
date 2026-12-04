@@ -124,7 +124,7 @@ final class WindowState {
         panel.canChooseDirectories = true
         panel.canCreateDirectories = true
         panel.allowsMultipleSelection = true
-        panel.prompt = String(localized: "Bind")
+        panel.prompt = Phrase.addFolderConfirmation.text(in: preferences.wording)
         guard panel.runModal() == .OK else { return }
         let existing = Set(project?.roots.map(\.id) ?? [])
         var bound: [FolderRoot] = []

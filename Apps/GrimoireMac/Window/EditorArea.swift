@@ -23,7 +23,7 @@ struct EditorArea: View {
             } else if let error = window.openError, let url = window.selectedFile {
                 message(String(localized: "Couldn't open \(url.lastPathComponent). \(error.localizedDescription)"))
             } else if window.workspace?.project?.roots.isEmpty ?? true {
-                message(String(localized: "This grimoire is empty. Bind a folder to begin."))
+                message(Phrase.emptyProject.text(in: preferences.wording))
             } else {
                 message(Phrase.editorEmptyState.text(in: preferences.wording))
             }

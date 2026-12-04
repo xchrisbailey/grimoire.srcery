@@ -31,11 +31,7 @@ enum Incantations {
                 window.projectPrompt = .new
             })
         if window.project != nil {
-            items.append(
-                item("file.bind", String(localized: "Add Folder…"), "⇧⌘O", icon: "folder.badge.plus", keywords: "bind")
-                {
-                    window.bindFolders()
-                })
+            items.append(addFolderRow(window))
             items.append(
                 item(
                     "file.summon", String(localized: "Open Quickly…"), "⌘P", icon: "magnifyingglass",
@@ -68,6 +64,15 @@ enum Incantations {
                 NSApp.keyWindow?.performClose(nil)
             })
         return items
+    }
+
+    /// The Add Folder… row keeps its plain menu bar title; search finds it by either
+    /// wording of the action.
+    private static func addFolderRow(_ window: WindowState) -> PaletteItem {
+        item(
+            "file.bind", String(localized: "Add Folder…"), "⇧⌘O", icon: "folder.badge.plus",
+            keywords: addFolderTerms
+        ) { window.bindFolders() }
     }
 
     // MARK: - Edit
@@ -302,6 +307,7 @@ extension Incantations {
     /// finds the row whichever wording the user remembers.
     private static let newPageTerms = Phrase.newPage.searchTerms
     private static let openQuicklyTerms = Phrase.openQuicklyTitle.searchTerms
+    private static let addFolderTerms = Phrase.addFolder.searchTerms
 
     /// Rows whose shortcut comes from Settings › Shortcuts.
     private static let shortcutActions: [String: ShortcutAction] = [

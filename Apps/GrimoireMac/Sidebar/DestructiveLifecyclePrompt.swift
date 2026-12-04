@@ -6,6 +6,8 @@ struct DestructiveLifecyclePrompt: ViewModifier {
     @Bindable var actions: FileActions
     let workspace: Workspace?
 
+    @State private var preferences = Preferences.shared
+
     func body(content: Content) -> some View {
         content.sheet(
             isPresented: Binding(
@@ -53,8 +55,8 @@ struct DestructiveLifecyclePrompt: ViewModifier {
 
     private func title(_ plan: DestructiveLifecyclePlan) -> String {
         switch plan.action {
-        case .unbind: String(localized: "Unbind Folder")
-        case .trash: String(localized: "Banish")
+        case .unbind: Phrase.removeFolder.text(in: preferences.wording)
+        case .trash: Phrase.moveToTrashConfirmation.text(in: preferences.wording)
         case .finishTrash: String(localized: "Finish configuration removal…")
         }
     }

@@ -141,6 +141,8 @@ private struct RootHeader: View {
     let actions: FileActions
     let regrant: () -> Void
 
+    @State private var preferences = Preferences.shared
+
     var body: some View {
         HStack(spacing: Space.s2) {
             Text(folder.root.displayName)
@@ -178,7 +180,7 @@ private struct RootHeader: View {
             }
             Divider()
             Button("Grant Access…", action: regrant)
-            Button("Unbind Folder") { actions.unbind(folder, from: workspace) }
+            Button(Phrase.removeFolder.text(in: preferences.wording)) { actions.unbind(folder, from: workspace) }
         }
         .dropDestination(for: URL.self) { urls, _ in
             guard let url = folder.url else { return false }
@@ -351,12 +353,16 @@ private struct ItemMenu: View {
     let workspace: Workspace
     let actions: FileActions
 
+    @State private var preferences = Preferences.shared
+
     var body: some View {
         Button("Rename…") { actions.startRename(url) }
         if !isFolder {
             Button("Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
         }
         Divider()
-        Button("Banish…", role: .destructive) { actions.banish(url, workspace: workspace) }
+        Button(Phrase.moveToTrashItem.text(in: preferences.wording), role: .destructive) {
+            actions.banish(url, workspace: workspace)
+        }
     }
 }

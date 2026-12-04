@@ -4,8 +4,8 @@ import GrimoireEditor
 import GrimoireIntelligence
 import SwiftUI
 
-/// Projects and their files: the project switcher on top, one section per bound folder,
-/// and "Bind a folder" at the foot.
+/// Projects and their files: the project switcher on top, one section per project folder,
+/// and "Add a folder" at the foot.
 struct SidebarView: View {
     let window: WindowState
 
@@ -89,7 +89,7 @@ struct SidebarView: View {
                     .bedrockType(.callout)
                     .foregroundStyle(Colors.textMuted)
             } else {
-                Text("This grimoire is empty. Bind a folder to begin.")
+                Text(Phrase.emptyProject.text(in: preferences.wording))
                     .bedrockType(.callout)
                     .foregroundStyle(Colors.textMuted)
             }
@@ -104,7 +104,7 @@ struct SidebarView: View {
             Button {
                 window.bindFolders()
             } label: {
-                Label("Bind a folder", systemImage: "plus")
+                Label(Phrase.addFolder.text(in: preferences.wording), systemImage: "plus")
                     .bedrockType(.callout)
             }
             .buttonStyle(.plain)
