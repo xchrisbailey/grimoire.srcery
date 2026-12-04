@@ -89,10 +89,9 @@ extension EditorController {
             return closeSpells()
         }
         let model = spellsMenu.model
-        model.wording = wording
+        refreshSpellsWording()
         switch session.mode {
         case .spells:
-            model.title = Phrase.blockMenuTitle.text(in: wording)
             model.items = Spellbook.matching(query, in: availableSpells, recent: recentSpells).map {
                 SpellsMenuModel.Item(id: $0.id, title: $0.title, subtitle: $0.subtitle, icon: $0.icon, hint: $0.hint)
             }
@@ -113,6 +112,15 @@ extension EditorController {
         model.selected = 0
         showSpellsMenu(anchor: session.start)
         spellsMenu.announceSelection()
+    }
+
+    /// Retitles an open menu and its footer after a wording change; what it lists stays put.
+    func refreshSpellsWording() {
+        guard let session = spellSession else { return }
+        spellsMenu.model.wording = wording
+        if session.mode == .spells {
+            spellsMenu.model.title = Phrase.blockMenuTitle.text(in: wording)
+        }
     }
 
     private func showSpellsMenu(anchor: Int) {

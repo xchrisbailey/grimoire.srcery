@@ -76,7 +76,12 @@ public final class EditorController: NSObject {
     /// Whether brackets, quotes and backticks pair themselves and markers wrap a selection.
     public var autoPairs = true
     /// The vocabulary the block menu and its undo names use.
-    public var wording: Wording = .plain
+    public var wording: Wording = .plain {
+        didSet {
+            guard wording != oldValue, spellSession != nil else { return }
+            refreshSpellsWording()
+        }
+    }
     /// What focus mode keeps lit: the caret's block or just its sentence.
     public var focusUnit: FocusUnit = .paragraph {
         didSet {
