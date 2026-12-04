@@ -18,7 +18,7 @@
 
 ---
 
-Grimoire is a Mac app for writing in markdown. You edit in blocks, the way you would in Notion, but every page is an ordinary `.md` or `.mdx` file in a folder you own. There's no database, no account and no sync service: bind a folder and start writing.
+Grimoire is a Mac app for writing in markdown. You edit in blocks, the way you would in Notion, but every page is an ordinary `.md` or `.mdx` file in a folder you own. There's no database, no account and no sync service: add a folder and start writing.
 
 > [!NOTE]
 > Grimoire is in **beta** (v1.0.0-beta). It's ready to write in, but expect rough edges, and keep your folders under git or another backup while it settles.
@@ -29,23 +29,25 @@ Grimoire is a Mac app for writing in markdown. You edit in blocks, the way you w
 
 ## Features
 
-**Cast blocks as you write.** Type `/` to open the Spells menu and turn a line into a heading, list, task, quote, callout, code block, table, divider, image, link, date or frontmatter. Markdown shortcuts like `#`, `-` and `1.` work as you type too.
+**Insert blocks as you write.** Type `/` to open the block menu and turn a line into a heading, list, task, quote, callout, code block, table, divider, image, link, date or frontmatter. Markdown shortcuts like `#`, `-` and `1.` work as you type too.
 
-**Incantations.** Press <kbd>⌘K</kbd> to summon every command in the app by name, from casting a heading to switching themes.
+**Command palette.** Press <kbd>⌘K</kbd> to find every command in the app by name, from inserting a heading to switching themes.
+
+Prefer Spells and Incantations? Turn on magic wording in **Settings > Appearance**.
 
 <p align="center">
-  <img src="docs/images/spells-menu.png" alt="The Spells menu" height="320">
+  <img src="docs/images/spells-menu.png" alt="The block menu" height="320">
   &nbsp;
-  <img src="docs/images/incantations.png" alt="The Incantations palette" height="320">
+  <img src="docs/images/incantations.png" alt="The command palette" height="320">
 </p>
 
-**Preview or Raw.** Pages open in Preview, a live-styled view you edit directly. Press <kbd>⇧⌘R</kbd> to see the raw source, with syntax coloring and Spells still at hand.
+**Preview or Raw.** Pages open in Preview, a live-styled view you edit directly. Press <kbd>⇧⌘R</kbd> to see the raw source, with syntax coloring and the block menu still at hand.
 
 **Tables that behave.** Edit markdown tables as a grid. Tab and Return move between cells, the context menu adds and removes rows and columns, and pasted spreadsheet cells become a table, all without lining up pipes by hand.
 
 **Code blocks in colour.** Fenced code is highlighted with tree-sitter grammars for Swift, JavaScript, TypeScript, Python, Go, Rust, C, C++, Ruby, SQL, Bash, HTML, CSS, JSON, YAML, TOML and markdown.
 
-**Projects and folders.** A project binds one or more folders from anywhere on disk, each with an optional alias in the sidebar. Open any page with <kbd>⌘P</kbd>, search every page with <kbd>⇧⌘E</kbd> and jump between headings with <kbd>⇧⌘J</kbd>.
+**Projects and folders.** A project includes one or more folders from anywhere on disk, each with an optional alias in the sidebar. Open any page with <kbd>⌘P</kbd>, search every page with <kbd>⇧⌘E</kbd> and jump between headings with <kbd>⇧⌘J</kbd>.
 
 **Content templates.** Give a folder a starting template, and new pages in it begin with your frontmatter and structure, with the title, filename, date and time filled in. See [Content templates](docs/templates.md) for the placeholder syntax.
 

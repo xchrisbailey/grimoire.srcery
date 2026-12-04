@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Grimoire is a native markdown editor for Mac. Editable blocks, Spells and plain files in folders you own. Download the beta for macOS 27.">
+  <meta name="description" content="Grimoire is a native markdown editor for Mac. Editable blocks, a command palette and plain files in folders you own. Download the beta for macOS 27.">
   <meta name="theme-color" content="#f2f1ec" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#1f1e1c" media="(prefers-color-scheme: dark)">
   <title>Grimoire — Native markdown for Mac</title>
@@ -41,11 +41,11 @@
     </section>
     <section class="tools frame" id="tools" aria-labelledby="tools-title">
       <div class="tools-index">
-        <h2 id="tools-title" data-enter>Cast a block</h2>
+        <h2 id="tools-title" data-enter>Blocks and commands</h2>
         <div class="picker" role="group" aria-label="Feature previews" hidden>
           <button type="button" aria-pressed="false" aria-controls="preview" data-choice="preview">Preview</button>
-          <button type="button" aria-pressed="true" aria-controls="spells" data-choice="spells">Spells</button>
-          <button type="button" aria-pressed="false" aria-controls="incantations" data-choice="incantations">Incantations</button>
+          <button type="button" aria-pressed="true" aria-controls="blocks" data-choice="blocks">Blocks</button>
+          <button type="button" aria-pressed="false" aria-controls="commands" data-choice="commands">Commands</button>
           <button type="button" aria-pressed="false" aria-controls="raw" data-choice="raw">Raw</button>
         </div>
         <p data-enter>From a thought to a heading, a task or a table. Keep your hands on the keyboard.</p>
@@ -55,17 +55,17 @@
           <img src="assets/mocha-preview.png" alt="Styled markdown blocks in Preview" width="1520" height="1640" loading="lazy">
           <figcaption><strong>Preview.</strong> Edit the styled page directly, with markdown shortcuts as you type.</figcaption>
         </figure>
-        <figure id="spells" class="preview">
-          <img src="assets/spells-menu.png" alt="Spells menu with Table, Text, Heading and list blocks" width="680" height="880" loading="lazy">
-          <figcaption><strong>Spells.</strong> Type <kbd>/</kbd> to turn a line into a heading, list, callout, table and more.</figcaption>
+        <figure id="blocks" class="preview">
+          <img src="assets/spells-menu.png" alt="Blocks menu with Table, Text, Heading and list blocks" width="680" height="880" loading="lazy">
+          <figcaption><strong>Blocks.</strong> Type <kbd>/</kbd> to turn a line into a heading, list, callout, table and more.</figcaption>
         </figure>
-        <figure id="incantations" class="preview">
-          <img src="assets/incantations.png" alt="Incantations palette showing file, search, heading, theme and Raw commands" width="1280" height="1040" loading="lazy">
-          <figcaption><strong>Incantations.</strong> Press <kbd>⌘K</kbd> to find every command by name, including theme changes.</figcaption>
+        <figure id="commands" class="preview">
+          <img src="assets/incantations.png" alt="Command palette showing file, search, heading, theme and Raw commands" width="1280" height="1040" loading="lazy">
+          <figcaption><strong>Command palette.</strong> Press <kbd>⌘K</kbd> to find every command by name, including theme changes.</figcaption>
         </figure>
         <figure id="raw" class="preview">
           <img src="assets/raw-mode.png" alt="Raw markdown and MDX source with syntax coloring in the light theme" width="1600" height="1280" loading="lazy">
-          <figcaption><strong>Raw.</strong> Press <kbd>⇧⌘R</kbd> to edit the source, with syntax coloring and Spells still at hand.</figcaption>
+          <figcaption><strong>Raw.</strong> Press <kbd>⇧⌘R</kbd> to edit the source, with syntax coloring and the block menu still at hand.</figcaption>
         </figure>
       </div>
     </section>
@@ -74,12 +74,12 @@
         <img src="assets/raw-mode.png" alt="An ordinary markdown file, with frontmatter, a task, an MDX component and a fenced code block" width="1600" height="1280" loading="lazy">
         <p>Plain .md and .mdx.<br>On your disk. In your folders.</p>
         <figure class="command-picture">
-          <img src="assets/incantations.png" alt="Incantations brings file, heading, theme and Raw source commands together" width="1280" height="1040" loading="lazy">
+          <img src="assets/incantations.png" alt="The command palette brings file, heading, theme and Raw source commands together" width="1280" height="1040" loading="lazy">
         </figure>
       </div>
       <div>
         <h2 id="files-title" data-enter>Your files,<br>your words</h2>
-        <p class="files-intro" data-enter>No database, no account, no sync service. Bind one or more folders to a project and start writing.</p>
+        <p class="files-intro" data-enter>No database, no account, no sync service. Add one or more folders to a project and start writing.</p>
         <div class="points">
           <div data-enter><h3>Themes</h3><p>Catppuccin, Dracula, Nord and more. Choose light and dark themes, fonts and sizes, or import a VS Code theme.</p></div>
           <div data-enter><h3>Focus</h3><p>Hide the chrome with <kbd>⇧⌘F</kbd>, dim other sentences or cap your line length.</p></div>
@@ -89,6 +89,7 @@
           <div data-enter><h3>Export</h3><p>Export HTML or PDF, print, or copy rich text into mail and documents.</p></div>
           <div data-enter><h3>Project search</h3><p>Open a page with <kbd>⌘P</kbd>, search your project with <kbd>⇧⌘E</kbd>, or jump between headings.</p></div>
           <div data-enter><h3>Intelligence</h3><p>Rewrite, summarize, translate or ask your pages a question using Apple’s on-device model. See requirements below.</p></div>
+          <div data-enter><h3>Magic wording</h3><p>Prefer Spells and Incantations? Turn on magic wording in Settings › Appearance.</p></div>
         </div>
       </div>
     </section>
