@@ -117,10 +117,10 @@ struct FileTreeView: View {
                 alert.informativeText = String(
                     localized:
                         """
-                        Replace binding \(plan.root.displayName) with \(url.path(percentEncoded: false))? \
-                        All owned template choices and all source references into this binding keep their \
+                        Replace project folder \(plan.root.displayName) with \(url.path(percentEncoded: false))? \
+                        All owned template choices and all source references into this project folder keep their \
                         relative paths under the new folder. Inactive choices stay inactive. \
-                        Other bindings and files are unchanged.
+                        Other project folders and files are unchanged.
                         \(choices)
                         """)
                 alert.addButton(withTitle: String(localized: "Carry Configuration"))

@@ -94,11 +94,11 @@ public enum TemplateAssignmentError: Error, LocalizedError {
         case .conflictingChoices:
             String(localized: "Conflicting folder template choices. Repair the project settings and retry.")
         case .unavailableFolder:
-            String(localized: "The owning folder is unavailable. Restore bound-folder access and retry.")
+            String(localized: "The owning folder is unavailable. Restore access to the project folder and retry.")
         case .ineligibleSource:
             String(
                 localized:
-                    "Choose a Markdown file in this project’s accessible bound folders. For links, bind the target.")
+                    "Choose a Markdown file in an accessible project folder. For links, add the target’s folder.")
         case .unsupportedText:
             String(localized: "Use UTF-8 text without NUL bytes. Repair the template source or choose another source.")
         case .sourceUnavailable(let error):

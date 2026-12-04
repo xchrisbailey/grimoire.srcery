@@ -26,7 +26,7 @@ struct ContentTemplateSheet: View {
             }
             localChoice
             effectiveChoice
-            Text("This choice applies to this folder and its descendants within this bound root in this project.")
+            Text("This choice applies to this folder and its descendants within this project folder.")
                 .bedrockType(.callout)
                 .foregroundStyle(Colors.textMuted)
             VStack(alignment: .leading, spacing: Space.s1) {
@@ -155,7 +155,7 @@ struct ContentTemplateSheet: View {
             UTType(filenameExtension: "md") ?? .plainText, UTType(filenameExtension: "mdx") ?? .text,
         ]
         panel.directoryURL = folder
-        panel.message = String(localized: "Choose a Markdown template source inside a folder bound to this project.")
+        panel.message = String(localized: "Choose a Markdown template source inside a project folder.")
         panel.prompt = String(localized: "Use Template")
         guard panel.runModal() == .OK, let source = panel.url else { return }
         do {
@@ -176,7 +176,7 @@ struct ContentTemplateSheet: View {
         panel.message = String(
             localized:
                 """
-                Create an empty Markdown template source inside a folder bound to this project. \
+                Create an empty Markdown template source inside a project folder. \
                 Existing files are never replaced; a numbered name is used instead.
                 """
         )

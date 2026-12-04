@@ -62,8 +62,8 @@ struct DestructiveLifecyclePrompt: ViewModifier {
     private func explanation(_ plan: DestructiveLifecyclePlan) -> String {
         switch plan.action {
         case .unbind:
-            String(localized: "This removes the binding and its owned template assignments and opt-outs.")
-                + "\n" + String(localized: "Files on disk stay unchanged. Rebinding starts unconfigured.")
+            String(localized: "This removes the project folder and its owned template assignments and opt-outs.")
+                + "\n" + String(localized: "Files on disk stay unchanged. Adding the folder again starts unconfigured.")
         case .trash:
             String(localized: "This item goes to the Trash.")
                 + "\n"

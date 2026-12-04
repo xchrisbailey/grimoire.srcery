@@ -50,8 +50,8 @@ struct DocumentCreationSheet: View {
                 Text(
                     """
                     This repairs the owning folder shown above and descendants that inherit its choice \
-                    within this bound root. \
-                    Nearer overrides, opt-outs, and separately bound roots are excluded. \
+                    within this project folder. \
+                    Nearer overrides, opt-outs, and separate project folders are excluded. \
                     Other explicit assignments using the old source are unchanged.
                     """
                 )
@@ -103,7 +103,7 @@ struct DocumentCreationSheet: View {
             UTType(filenameExtension: "md") ?? .plainText, UTType(filenameExtension: "mdx") ?? .text,
         ]
         panel.directoryURL = actions.creationPlan?.destination
-        panel.message = String(localized: "Choose a Markdown template source inside a folder bound to this project.")
+        panel.message = String(localized: "Choose a Markdown template source inside a project folder.")
         panel.prompt = String(localized: "Choose Replacement…")
         guard panel.runModal() == .OK, let source = panel.url else { return }
         replacementSource = source
