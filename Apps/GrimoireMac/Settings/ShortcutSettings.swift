@@ -46,6 +46,8 @@ struct ShortcutSettings: View {
         .formStyle(.grouped)
         .frame(minHeight: 480)
         .onDisappear { recording = nil }
+        // A conflict message names a command in the wording it was found in; drop it on a flip.
+        .onChange(of: preferences.wording) { problem = nil }
     }
 
     private func begin(_ action: ShortcutAction) {
