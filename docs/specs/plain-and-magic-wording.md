@@ -79,6 +79,7 @@ Text that explains or reports errors about project folders always uses plain wor
 | Apple Intelligence item (palette title, undo name) | ‹action› | Cast ‹action› |
 | Sidebar footer / folder context menu / confirmation title | Add a folder / Remove Folder from Project | Bind a folder / Unbind Folder |
 | Open panel confirm button | Add | Bind |
+| Move-to-Trash context menu item / confirmation title | Move to Trash… / Move to Trash | Banish… / Banish |
 | Empty project | This project is empty. Add a folder to begin. | This grimoire is empty. Bind a folder to begin. |
 | About panel line | Grimoire ‹version›, made at srcery.computer | Grimoire ‹version›, bound at srcery.computer |
 
@@ -97,15 +98,17 @@ Text that explains or reports errors about project folders always uses plain wor
 
 ### Module: preferences (GrimoireCore)
 
-- `Preferences.usesMagicWording: Bool`, saved under the key `usesMagicWording`, default `false` for new and existing users.
+- `Preferences.usesMagicWording: Bool`, saved under the key `settings.usesMagicWording` (the existing `settings.` convention), default `false` for new and existing users.
 - A derived `wording: Wording`.
-- This is a new stored key: update the `StoredShapeTests` snapshot, and the release notes say what rolling back loses (the magic wording choice), per `docs/RELEASING.md`.
+- This is a new stored key. `StoredShapeTests` covers `projects.json` and the version index, not preferences, so there's no snapshot to update. The release notes say what rolling back loses (the magic wording choice), per `docs/RELEASING.md`.
 
 ### Live updates
 
 - SwiftUI chrome (sidebar, sheets, empty states, Settings rows) reads `Preferences.shared.wording` in `body`, and Observation redraws it.
 - The menu bar redraws through an `@AppStorage` on the `usesMagicWording` key, the same way it redraws for shortcut changes.
-- The command palette builds its items each time it opens, and the block menu sets its title on every keystroke. Both read the current wording when they build.
+- The command palette builds its items each time it opens and reads `Preferences.shared.wording` when it builds.
+- GrimoireEditor doesn't read `Preferences`. Like its other settings, the editor gets `wording` through a `MarkdownEditor` modifier that `EditorArea` sets from `Preferences.shared.wording`. `EditorController` keeps it in a `wording` property, and the block menu and undo names read that property.
+- Settings › Shortcuts builds its rows from the current wording rather than once, so its titles (and its duplicate-shortcut message) follow a flip.
 - Undo action names are recorded with the wording in effect at the time and are not rewritten.
 
 ### Settings and command palette
@@ -113,6 +116,7 @@ Text that explains or reports errors about project folders always uses plain wor
 - Settings › Appearance gets a new **Wording** section at the bottom with a toggle labelled **"Use magic wording"** and the footer *"Names features in fantasy terms: Incantations for the command palette, Spells for the block menu, Summon to open a page. Only the names change."*
 - The command palette gets an item titled **"Use Magic Wording"** when plain wording is on and **"Use Plain Wording"** when magic wording is on. It flips the preference.
 - Every command palette item with a switchable title carries both vocabularies in its keywords, built from the search-terms helper. The existing magic-only keywords (`conjure page`, `bind`, `summon`) are replaced by the helper's output.
+- The magic wording toggle item also carries the command palette phrase's search terms, so "incantation" finds it. Block items also carry the block menu phrase's search terms, so "spell" and "blocks" find them.
 
 ### iOS
 
@@ -144,17 +148,18 @@ Text that explains or reports errors about project folders always uses plain wor
 
 Tests check behaviour you can observe (the strings a user sees and what search finds), not how phrases are stored. There's no Mac app test target, and this spec doesn't add one. The two seams are:
 
-1. **GrimoireCore: phrases and preferences.** Prior art: `PreferencesTests` (isolated `TestPreferences` defaults) and `StoredShapeTests`.
+1. **GrimoireCore: phrases and preferences.** Prior art: `PreferencesTests` (isolated `TestPreferences` defaults).
    - Every `Phrase` case, and each label function given sample arguments, has a non-empty plain and magic version, and the two differ.
    - `usesMagicWording` defaults to `false`, is saved, and changes `wording`.
    - The search terms for a phrase include both versions.
-   - The `StoredShapeTests` snapshot includes the new key.
 2. **GrimoireEditor: the block menu.** Prior art: `SpellsMenuTests`, which drive a real `EditorController` with fresh, isolated defaults.
+   - Tests set the controller's `wording` directly, never `Preferences.shared`.
    - Typing `/` shows "Blocks" and "↵ insert" in plain wording, and "Spells" and "↵ cast" in magic wording.
    - Choosing a block records the undo action name "Insert Heading 1" in plain wording and "Cast Heading 1" in magic wording.
 
 The command palette's wiring, Settings and the menu bar are thin app code covered by manual QA:
 - Flip the toggle with the command palette, Open Quickly and the block menu open, and check that each label updates.
+- Flip the toggle with Settings › Shortcuts open, and check the rows update.
 - Check the menu bar, the sidebar empty states, the About panel and both palette toggle titles.
 - Search "summon", "cast" and "incantation" in plain wording, and "insert" and "open" in magic wording.
 - Check that existing undo entries keep their wording after a flip.
