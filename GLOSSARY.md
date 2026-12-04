@@ -28,6 +28,18 @@ _Avoid_: Folder automation rule
 An explicit folder choice to use no content template, inherited by descendants unless a nearer folder overrides it.
 _Avoid_: Missing assignment
 
+**Project folder**:
+A folder on disk that a project includes, shown as a root in the sidebar. A project has one or more.
+_Avoid_: Bound root, bound folder, binding
+
+**Command palette**:
+The searchable list of every app command, opened with ⌘K.
+_Avoid_: Incantations (except in magic wording)
+
+**Block menu**:
+The menu opened by typing `/` in a page, which inserts a block such as a heading, list or table, or runs an Apple Intelligence action.
+_Avoid_: Spells, spells menu (except in magic wording)
+
 **Plain wording**:
 The default vocabulary for Grimoire's user-facing feature names, describing each feature in ordinary words.
 _Avoid_: Normal mode, default theme
