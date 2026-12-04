@@ -157,10 +157,11 @@ private struct ShortcutRecorder: View {
 extension ShortcutAction {
     /// The command's name, as its menu item or Settings writes it.
     func title(in wording: Wording) -> String {
-        self == .incantations ? Phrase.commandPaletteItem.text(in: wording) : baseTitle
+        baseTitle ?? Phrase.commandPaletteItem.text(in: wording)
     }
 
-    private var baseTitle: String {
+    /// The name both wordings share; nil for the command palette, whose title changes.
+    private var baseTitle: String? {
         switch self {
         case .newFile: String(localized: "New File")
         case .newWindow: String(localized: "New Window")
@@ -176,7 +177,7 @@ extension ShortcutAction {
         case .rawSource: String(localized: "Raw Source")
         case .focusMode: String(localized: "Focus Mode")
         case .jumpToHeading: String(localized: "Jump to Heading…")
-        case .incantations: Phrase.commandPaletteItem.text(in: .plain)
+        case .incantations: nil
         case .toggleTask: String(localized: "Toggle Task")
         case .duplicateBlock: String(localized: "Duplicate Block")
         case .writingTools: String(localized: "Rewrite, shorten or expand the selection")
