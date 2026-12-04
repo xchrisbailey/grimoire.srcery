@@ -64,7 +64,8 @@ extension WindowState {
         case "expand": String(localized: "Expand")
         case "explain": String(localized: "Explain Code")
         default:
-            Spellbook.intelligence.first { $0.id == command }.map { String(localized: "Cast \($0.title)") }
+            Spellbook.intelligence.first { $0.id == command }
+                .map { Phrase.runIntelligence(action: $0.title, in: Preferences.shared.wording) }
                 ?? String(localized: "Intelligence")
         }
     }

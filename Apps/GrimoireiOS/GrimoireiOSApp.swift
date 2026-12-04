@@ -1,4 +1,5 @@
 import Bedrock
+import GrimoireCore
 import GrimoireEditor
 import SwiftUI
 
@@ -11,7 +12,7 @@ struct GrimoireiOSApp: App {
 
     var body: some Scene {
         WindowGroup {
-            Text("A blank page. Type / to cast a block.")
+            Text(Phrase.blankPagePlaceholder.text(in: .plain))
                 .bedrockType(.body)
                 .foregroundStyle(Colors.textMuted)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

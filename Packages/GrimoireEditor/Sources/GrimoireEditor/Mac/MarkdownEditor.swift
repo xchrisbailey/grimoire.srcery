@@ -16,6 +16,8 @@ public struct MarkdownEditor: NSViewRepresentable {
     var typewriterScrolling = false
     var showsLineNumbers = false
     var autoPairs = true
+    /// The vocabulary the block menu and its undo names use.
+    var wording: Wording = .plain
     var focusUnit: FocusUnit = .paragraph
     var indentsWithTabs = false
     var keyBindings = EditorKeyBindings()
@@ -89,6 +91,13 @@ public struct MarkdownEditor: NSViewRepresentable {
     public func lineNumbers(_ shows: Bool) -> MarkdownEditor {
         var copy = self
         copy.showsLineNumbers = shows
+        return copy
+    }
+
+    /// The vocabulary the block menu and its undo names use, from Settings › Appearance.
+    public func wording(_ wording: Wording) -> MarkdownEditor {
+        var copy = self
+        copy.wording = wording
         return copy
     }
 
@@ -219,6 +228,7 @@ public struct MarkdownEditor: NSViewRepresentable {
         controller.typewriterScrolling = typewriterScrolling
         controller.showsLineNumbers = showsLineNumbers
         controller.autoPairs = autoPairs
+        controller.wording = wording
         controller.focusUnit = focusUnit
         controller.indentsWithTabs = indentsWithTabs
         controller.keyBindings = keyBindings

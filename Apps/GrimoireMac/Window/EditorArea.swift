@@ -68,7 +68,7 @@ private struct DocumentEditor: View {
         MarkdownEditor(
             text: $document.text, fileURL: document.url, mode: window.editorMode,
             theme: ThemeLibrary.shared.editorTheme(preferences),
-            placeholder: String(localized: "A blank page. Type / to cast a block.")
+            placeholder: Phrase.blankPagePlaceholder.text(in: preferences.wording)
         ) { url in
             window.openLinkedFile(url)
         }
@@ -77,6 +77,7 @@ private struct DocumentEditor: View {
         .typewriterScrolling(preferences.typewriterScrolling)
         .focus(on: preferences.focusUnit)
         .autoPairs(preferences.autoPairs)
+        .wording(preferences.wording)
         .lineNumbers(preferences.showsLineNumbers)
         .indentsWithTabs(preferences.indentsWithTabs)
         .keyBindings(
