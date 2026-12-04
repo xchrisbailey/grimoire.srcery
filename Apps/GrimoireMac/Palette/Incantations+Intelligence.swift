@@ -1,3 +1,4 @@
+import GrimoireCore
 import GrimoireEditor
 import GrimoireIntelligence
 import SwiftUI
@@ -6,10 +7,14 @@ extension Incantations {
     /// AI commands, offered only when the model can run for this project.
     static func intelligence(_ window: WindowState) -> [PaletteItem] {
         guard window.intelligenceReady else { return [] }
+        let wording = Preferences.shared.wording
         var items = Spellbook.intelligence.map { spell in
-            PaletteItem(
-                id: "spell." + spell.id, title: String(localized: "Cast \(spell.title)"), subtitle: spell.subtitle,
-                icon: spell.icon, keywords: spell.aliases.joined(separator: " ")
+            let keywords =
+                spell.aliases.joined(separator: " ")
+                + " " + Phrase.searchTerms(of: { Phrase.runIntelligence(action: spell.title, in: $0) })
+            return PaletteItem(
+                id: "spell." + spell.id, title: Phrase.runIntelligence(action: spell.title, in: wording),
+                subtitle: spell.subtitle, icon: spell.icon, keywords: keywords
             ) { window.editor.cast(spell) }
         }
         let actions = [

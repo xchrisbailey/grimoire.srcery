@@ -41,7 +41,7 @@ import Testing
         let controller = editorAtEnd("Intro\n\n")
         controller.type("/")
         #expect(controller.spellSession != nil)
-        #expect(controller.spellsMenu.model.title == "Spells")
+        #expect(controller.spellsMenu.model.title == "Blocks")
         #expect(controller.spellsMenu.model.items.count == Spellbook.standard.count)
         controller.type("h2")
         #expect(controller.spellsMenu.model.selectedItem?.id == "h2")
@@ -49,6 +49,31 @@ import Testing
         #expect(controller.text == "Intro\n\n## ")
         #expect(controller.spellSession == nil)
         #expect(controller.recentSpells == ["h2"])
+    }
+
+    @Test(arguments: Wording.allCases) func blockMenuSpeaksTheWording(wording: Wording) {
+        let controller = editorAtEnd("Intro\n\n")
+        controller.wording = wording
+        controller.type("/")
+        let plain = wording == .plain
+        #expect(controller.spellsMenu.model.title == (plain ? "Blocks" : "Spells"))
+        #expect(controller.spellsMenu.model.returnHint == (plain ? "↵ insert" : "↵ cast"))
+        controller.type("zzz")
+        #expect(controller.spellsMenu.model.items.isEmpty)
+        #expect(controller.spellsMenu.model.emptyState == (plain ? "No blocks match." : "No spells match."))
+    }
+
+    @Test(arguments: Wording.allCases) func castingABlockRecordsTheWordingInUndo(wording: Wording) {
+        let controller = editorAtEnd("Intro\n\n")
+        controller.wording = wording
+        controller.type("/h1")
+        controller.press(#selector(NSResponder.insertNewline(_:)))
+        #expect(controller.text == "Intro\n\n# ")
+        let recorded = wording == .plain ? "Insert Heading 1" : "Cast Heading 1"
+        #expect(controller.undoManager.undoActionName == recorded)
+        // A flip leaves names already recorded alone.
+        controller.wording = wording == .plain ? .magic : .plain
+        #expect(controller.undoManager.undoActionName == recorded)
     }
 
     @Test func castsInRawMode() {

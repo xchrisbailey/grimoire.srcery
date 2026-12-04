@@ -1,6 +1,7 @@
 #if os(macOS)
 import AppKit
 import Bedrock
+import GrimoireCore
 import SwiftUI
 
 /// What the Spells menu shows: spells after `/`, or languages after the Code block spell.
@@ -17,9 +18,13 @@ final class SpellsMenuModel {
     var title = ""
     var items: [Item] = []
     var selected = 0
+    /// The wording the menu's own labels use, set with the title on every keystroke.
+    var wording: Wording = .plain
     var onChoose: ((Int) -> Void)?
 
     var selectedItem: Item? { items.indices.contains(selected) ? items[selected] : nil }
+    var emptyState: String { Phrase.blockMenuEmptyState.text(in: wording) }
+    var returnHint: String { Phrase.blockMenuFooter.text(in: wording) }
 }
 
 /// The floating Spells menu, anchored under the caret. It's a child panel that never takes
@@ -107,7 +112,7 @@ struct SpellsMenuView: View {
                 ScrollView {
                     VStack(spacing: Space.s0) {
                         if model.items.isEmpty {
-                            Text("No spells match.")
+                            Text(model.emptyState)
                                 .bedrockType(.callout)
                                 .foregroundStyle(Colors.textMuted)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -129,7 +134,7 @@ struct SpellsMenuView: View {
             Divider()
             HStack(spacing: Space.s3) {
                 Text("↑↓ choose")
-                Text("↵ cast")
+                Text(model.returnHint)
                 Text("esc close")
             }
             .bedrockType(.caption)

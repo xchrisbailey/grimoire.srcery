@@ -199,18 +199,7 @@ enum Incantations {
         return items
     }
 
-    // MARK: - Spells, themes, app
-
-    /// Every spell, cast at the caret.
-    private static func spells(_ window: WindowState) -> [PaletteItem] {
-        guard window.document != nil else { return [] }
-        return Spellbook.standard.map { spell in
-            PaletteItem(
-                id: "spell." + spell.id, title: String(localized: "Cast \(spell.title)"), subtitle: spell.subtitle,
-                shortcut: spell.hint, icon: spell.icon, keywords: spell.aliases.joined(separator: " ")
-            ) { window.editor.cast(spell) }
-        }
-    }
+    // MARK: - Themes, app
 
     private static func themes() -> [PaletteItem] {
         let library = ThemeLibrary.shared
@@ -282,6 +271,23 @@ enum Incantations {
 }
 
 extension Incantations {
+    /// Every block, inserted at the caret. Search finds either wording, and the block menu's
+    /// own names, whichever setting is on.
+    static func spells(_ window: WindowState) -> [PaletteItem] {
+        guard window.document != nil else { return [] }
+        let wording = Preferences.shared.wording
+        return Spellbook.standard.map { spell in
+            let keywords =
+                spell.aliases.joined(separator: " ")
+                + " " + Phrase.searchTerms(of: { Phrase.insert(block: spell.title, in: $0) })
+                + " " + Phrase.blockMenuTitle.searchTerms
+            return PaletteItem(
+                id: "spell." + spell.id, title: Phrase.insert(block: spell.title, in: wording),
+                subtitle: spell.subtitle, shortcut: spell.hint, icon: spell.icon, keywords: keywords
+            ) { window.editor.cast(spell) }
+        }
+    }
+
     /// A palette row. `shortcut` is the default; a command whose shortcut Settings can
     /// change shows the current one instead.
     static func item(

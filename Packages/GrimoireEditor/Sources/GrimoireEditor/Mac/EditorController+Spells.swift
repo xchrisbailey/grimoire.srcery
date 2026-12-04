@@ -89,9 +89,10 @@ extension EditorController {
             return closeSpells()
         }
         let model = spellsMenu.model
+        model.wording = wording
         switch session.mode {
         case .spells:
-            model.title = String(localized: "Spells")
+            model.title = Phrase.blockMenuTitle.text(in: wording)
             model.items = Spellbook.matching(query, in: availableSpells, recent: recentSpells).map {
                 SpellsMenuModel.Item(id: $0.id, title: $0.title, subtitle: $0.subtitle, icon: $0.icon, hint: $0.hint)
             }
@@ -189,7 +190,7 @@ extension EditorController {
 
     func cast(_ spell: Spell, trigger: Range<Int>) {
         let result = SpellCaster(text: textView.string, trigger: trigger).cast(spell)
-        apply(result.edit, actionName: String(localized: "Cast \(spell.title)"))
+        apply(result.edit, actionName: Phrase.insert(block: spell.title, in: wording))
         recentSpells = [spell.id] + recentSpells.filter { $0 != spell.id }
         switch result.followUp {
         case .none:
