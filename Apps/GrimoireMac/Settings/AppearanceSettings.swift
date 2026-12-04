@@ -61,6 +61,8 @@ struct AppearanceSettings: View {
             .bedrockType(.caption)
             .foregroundStyle(Colors.textMuted)
             .fixedSize(horizontal: false, vertical: true)
+
+            wording
         }
         .padding(Space.s5)
         .alert(
@@ -80,6 +82,22 @@ struct AppearanceSettings: View {
             }
         } message: {
             Text("The theme is removed from Grimoire. The file it came from isn't touched.")
+        }
+    }
+
+    /// The wording toggle, at the foot of Appearance.
+    private var wording: some View {
+        VStack(alignment: .leading, spacing: Space.s2) {
+            Text("Wording")
+                .bedrockType(.title3)
+            Toggle("Use magic wording", isOn: $preferences.usesMagicWording)
+            Text(
+                // swiftlint:disable:next line_length
+                "Names features in fantasy terms: Incantations for the command palette, Spells for the block menu, Summon to open a page. Only the names change."
+            )
+            .bedrockType(.caption)
+            .foregroundStyle(Colors.textMuted)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 

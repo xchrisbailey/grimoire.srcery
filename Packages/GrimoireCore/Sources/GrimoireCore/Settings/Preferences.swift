@@ -71,6 +71,14 @@ public final class Preferences {
         FileListing(sort: fileSort, foldersFirst: foldersFirst, showsHiddenFiles: showsHiddenFiles)
     }
 
+    // MARK: Wording
+
+    /// Whether feature names use the fantasy vocabulary instead of plain wording.
+    public var usesMagicWording: Bool { didSet { save(usesMagicWording, Key.usesMagicWording) } }
+
+    /// The user's chosen vocabulary, derived from `usesMagicWording`.
+    public var wording: Wording { usesMagicWording ? .magic : .plain }
+
     // MARK: Fonts
 
     /// The prose font's family, "Geist" by default.
@@ -148,6 +156,9 @@ public final class Preferences {
         intelligenceEnabled && project?.overrides.intelligenceOff != true
     }
 
+    /// Where the wording choice is saved, for views that redraw when it changes.
+    public static let usesMagicWordingKey = Key.usesMagicWording
+
     public static let defaultExtensions = ["md", "mdx"]
     public static let defaultProseFont = "Geist"
     public static let defaultCodeFont = "Geist Mono"
@@ -196,6 +207,7 @@ public final class Preferences {
         static let intelligenceEnabled = "settings.intelligenceEnabled"
         static let allowsPrivateCloud = "settings.allowsPrivateCloud"
         static let altText = "settings.altText"
+        static let usesMagicWording = "settings.usesMagicWording"
     }
 
     /// The system's own Keyboard settings, which the substitutions start from.
@@ -256,6 +268,7 @@ public final class Preferences {
         intelligenceEnabled = defaults.object(forKey: Key.intelligenceEnabled) as? Bool ?? true
         allowsPrivateCloud = defaults.object(forKey: Key.allowsPrivateCloud) as? Bool ?? false
         altText = defaults.string(forKey: Key.altText).flatMap(AltTextMode.init) ?? .ask
+        usesMagicWording = defaults.object(forKey: Key.usesMagicWording) as? Bool ?? false
     }
 
     /// Puts the fonts and sizes back to Geist and Geist Mono at the brand sizes.

@@ -27,6 +27,20 @@ import Testing
         #expect(!preferences.showsMarkers)
         #expect(!preferences.typewriterScrolling)
         #expect(preferences.focusDimming)
+        #expect(!preferences.usesMagicWording)
+        #expect(preferences.wording == .plain)
+    }
+
+    @Test func magicWordingDefaultsOffAndSaves() {
+        defer { fixture.cleanUp() }
+        let defaults = makeDefaults()
+        let preferences = Preferences(defaults: defaults)
+        #expect(!preferences.usesMagicWording)
+        #expect(preferences.wording == .plain)
+        preferences.usesMagicWording = true
+        #expect(preferences.wording == .magic)
+        #expect(defaults.object(forKey: "settings.usesMagicWording") as? Bool == true)
+        #expect(Preferences(defaults: defaults).wording == .magic)
     }
 
     @Test func savesEveryChange() {

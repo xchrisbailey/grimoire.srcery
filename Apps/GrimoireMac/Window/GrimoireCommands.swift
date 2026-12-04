@@ -11,6 +11,10 @@ struct GrimoireCommands: Commands {
     @Environment(\.openWindow) private var openWindow
     /// Redraws the menus when a shortcut changes.
     @AppStorage(Preferences.shortcutsKey) private var shortcutOverrides = Data()
+    /// Redraws the menus when the wording changes.
+    @AppStorage(Preferences.usesMagicWordingKey) private var usesMagicWording = false
+
+    private var wording: Wording { usesMagicWording ? .magic : .plain }
 
     private func shortcut(_ action: ShortcutAction) -> KeyboardShortcut? {
         Preferences.shared.shortcut(for: action)?.keyboardShortcut
@@ -91,7 +95,7 @@ struct GrimoireCommands: Commands {
             Button("Jump to Heading…") { window?.showPalette(.headings) }
                 .keyboardShortcut(shortcut(.jumpToHeading))
                 .disabled(window?.document == nil)
-            Button("Incantations…") { window?.showPalette(.incantations) }
+            Button(Phrase.commandPaletteItem.text(in: wording)) { window?.showPalette(.incantations) }
                 .keyboardShortcut(shortcut(.incantations))
                 .disabled(window == nil)
         }
