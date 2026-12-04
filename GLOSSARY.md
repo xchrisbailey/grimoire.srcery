@@ -28,6 +28,14 @@ _Avoid_: Folder automation rule
 An explicit folder choice to use no content template, inherited by descendants unless a nearer folder overrides it.
 _Avoid_: Missing assignment
 
+**Plain wording**:
+The default vocabulary for Grimoire's user-facing feature names, describing each feature in ordinary words.
+_Avoid_: Normal mode, default theme
+
+**Magic wording**:
+An optional, user-chosen vocabulary that names the same features in fantasy terms (spells, incantations, summoning). It changes names only, never behaviour.
+_Avoid_: Magic mode, magic theme, spellbook mode
+
 **Unresolved folder template assignment**:
 A folder's inactive template choice or opt-out whose folder can no longer be located and which awaits explicit relinking or removal.
 _Avoid_: No template, missing assignment
