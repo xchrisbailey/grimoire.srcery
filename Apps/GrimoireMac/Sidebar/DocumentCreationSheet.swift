@@ -9,6 +9,7 @@ struct DocumentCreationSheet: View {
     let workspace: Workspace
     @FocusState private var nameFocused: Bool
     @State private var replacementSource: URL?
+    @State private var preferences = Preferences.shared
 
     private var validation: String? {
         guard actions.creationNameEdited else { return nil }
@@ -20,7 +21,7 @@ struct DocumentCreationSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s4) {
-            Text("Conjure a page").bedrockType(.title3)
+            Text(Phrase.newPage.text(in: preferences.wording)).bedrockType(.title3)
             if let plan = actions.creationPlan {
                 LabeledContent("Destination", value: plan.destination.path)
                 LabeledContent("Template source", value: sourcePath(plan))

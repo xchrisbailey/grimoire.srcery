@@ -39,6 +39,22 @@ struct WordingTests {
         #expect(insertTerms.contains("Cast Heading 1"))
     }
 
+    @Test func openingAndCreatingPagesSpeakBothWordings() {
+        #expect(Phrase.openQuicklyTitle.text(in: .plain) == "Open Quickly")
+        #expect(Phrase.openQuicklyTitle.text(in: .magic) == "Summon a page")
+        #expect(Phrase.openQuicklyFooter.text(in: .plain) == "↵ open")
+        #expect(Phrase.openQuicklyFooter.text(in: .magic) == "↵ summon")
+        #expect(Phrase.openPage.text(in: .plain) == "Open a page")
+        #expect(Phrase.openPage.text(in: .magic) == "Summon a page")
+        #expect(Phrase.newPage.text(in: .plain) == "New Page")
+        #expect(Phrase.newPage.text(in: .magic) == "Conjure a page")
+        #expect(Phrase.editorEmptyState.text(in: .plain) == "Choose a page in the sidebar, or create a new one.")
+        #expect(Phrase.editorEmptyState.text(in: .magic) == "Choose a page in the sidebar, or conjure a new one.")
+        #expect(Phrase.frontmatterSuggestion.text(in: .plain) == "This page has no frontmatter. Add a title and tags?")
+        #expect(
+            Phrase.frontmatterSuggestion.text(in: .magic) == "This page has no frontmatter. Conjure a title and tags?")
+    }
+
     @Test func commandPaletteSpeaksBothWordings() {
         #expect(Phrase.commandPaletteItem.text(in: .plain) == "Command Palette…")
         #expect(Phrase.commandPaletteItem.text(in: .magic) == "Incantations…")

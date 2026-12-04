@@ -21,8 +21,10 @@ enum Incantations {
         var items: [PaletteItem] = []
         if window.folderForNewFiles != nil {
             items.append(
-                item("file.new", String(localized: "New File"), "⌘N", icon: "doc.badge.plus", keywords: "conjure page")
-                {
+                item(
+                    "file.new", String(localized: "New File"), "⌘N", icon: "doc.badge.plus",
+                    keywords: Phrase.newPage.searchTerms
+                ) {
                     window.newFile()
                 })
         }
@@ -39,7 +41,8 @@ enum Incantations {
                 })
             items.append(
                 item(
-                    "file.summon", String(localized: "Open Quickly…"), "⌘P", icon: "magnifyingglass", keywords: "summon"
+                    "file.summon", String(localized: "Open Quickly…"), "⌘P", icon: "magnifyingglass",
+                    keywords: Phrase.openQuicklyTitle.searchTerms
                 ) {
                     window.showPalette(.summon)
                 })

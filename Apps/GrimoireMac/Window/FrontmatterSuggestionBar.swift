@@ -4,7 +4,7 @@ import GrimoireEditor
 import GrimoireIntelligence
 import SwiftUI
 
-/// Above a page with no frontmatter: an offer to conjure a title, tags and summary. It
+/// Above a page with no frontmatter: an offer to add a title, tags and summary. It
 /// never writes anything until "Add" is chosen, and "Not now" hides it for that page.
 struct FrontmatterSuggestionBar: View {
     let document: OpenDocument
@@ -12,6 +12,7 @@ struct FrontmatterSuggestionBar: View {
 
     @State private var suggestion: FrontmatterSuggestion?
     @State private var isWorking = false
+    @State private var preferences = Preferences.shared
     @AppStorage("grimoire.dismissedFrontmatter") private var dismissed = ""
 
     private var dismissedPaths: Set<String> { Set(dismissed.split(separator: "\n").map(String.init)) }
@@ -39,7 +40,7 @@ struct FrontmatterSuggestionBar: View {
                     Button("Add") { add(suggestion) }
                     Button("Dismiss") { dismiss() }
                 } else {
-                    Text("This page has no frontmatter. Conjure a title and tags?")
+                    Text(Phrase.frontmatterSuggestion.text(in: preferences.wording))
                         .bedrockType(.callout)
                         .foregroundStyle(Colors.textMuted)
                     Spacer()

@@ -3,7 +3,7 @@ import GrimoireCore
 import GrimoireEditor
 import SwiftUI
 
-/// One row in a palette: a page to summon, an incantation, a heading.
+/// One row in a palette: a page to open, a command, a heading.
 struct PaletteItem: Identifiable {
     var id: String
     var title: String
@@ -18,8 +18,8 @@ struct PaletteItem: Identifiable {
     var perform: () -> Void
 }
 
-/// The palettes that float over the window: Summon a page (⌘P), Incantations (⌘K) and the
-/// heading outline (⇧⌘J).
+/// The palettes that float over the window: Open Quickly (⌘P), the command palette (⌘K) and
+/// the heading outline (⇧⌘J).
 enum Palette: Equatable {
     case summon
     case incantations
@@ -35,7 +35,7 @@ enum Palette: Equatable {
 
     func title(in wording: Wording) -> String {
         switch self {
-        case .summon: String(localized: "Summon a page")
+        case .summon: Phrase.openQuicklyTitle.text(in: wording)
         case .incantations: Phrase.commandPaletteTitle.text(in: wording)
         case .headings: String(localized: "Jump to a heading")
         }
@@ -44,7 +44,7 @@ enum Palette: Equatable {
     /// What ↵ does, for the footer.
     func returnHint(in wording: Wording) -> String {
         switch self {
-        case .summon: String(localized: "↵ summon")
+        case .summon: Phrase.openQuicklyFooter.text(in: wording)
         case .incantations: Phrase.commandPaletteFooter.text(in: wording)
         case .headings: String(localized: "↵ jump")
         }
