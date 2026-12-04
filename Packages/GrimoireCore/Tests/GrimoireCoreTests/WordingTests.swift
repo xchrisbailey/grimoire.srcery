@@ -55,6 +55,23 @@ struct WordingTests {
             Phrase.frontmatterSuggestion.text(in: .magic) == "This page has no frontmatter. Conjure a title and tags?")
     }
 
+    @Test func folderActionsAndTheAboutLineSpeakBothWordings() {
+        #expect(Phrase.addFolder.text(in: .plain) == "Add a folder")
+        #expect(Phrase.addFolder.text(in: .magic) == "Bind a folder")
+        #expect(Phrase.removeFolder.text(in: .plain) == "Remove Folder from Project")
+        #expect(Phrase.removeFolder.text(in: .magic) == "Unbind Folder")
+        #expect(Phrase.addFolderConfirmation.text(in: .plain) == "Add")
+        #expect(Phrase.addFolderConfirmation.text(in: .magic) == "Bind")
+        #expect(Phrase.moveToTrashItem.text(in: .plain) == "Move to Trash…")
+        #expect(Phrase.moveToTrashItem.text(in: .magic) == "Banish…")
+        #expect(Phrase.moveToTrashConfirmation.text(in: .plain) == "Move to Trash")
+        #expect(Phrase.moveToTrashConfirmation.text(in: .magic) == "Banish")
+        #expect(Phrase.emptyProject.text(in: .plain) == "This project is empty. Add a folder to begin.")
+        #expect(Phrase.emptyProject.text(in: .magic) == "This grimoire is empty. Bind a folder to begin.")
+        #expect(Phrase.aboutLine(version: "1.0", in: .plain) == "Grimoire 1.0, made at srcery.computer")
+        #expect(Phrase.aboutLine(version: "1.0", in: .magic) == "Grimoire 1.0, bound at srcery.computer")
+    }
+
     @Test func commandPaletteSpeaksBothWordings() {
         #expect(Phrase.commandPaletteItem.text(in: .plain) == "Command Palette…")
         #expect(Phrase.commandPaletteItem.text(in: .magic) == "Incantations…")

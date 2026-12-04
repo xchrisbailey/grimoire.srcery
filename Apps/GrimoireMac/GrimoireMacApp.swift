@@ -52,7 +52,7 @@ struct GrimoireMacApp: App {
 enum AboutPanel {
     static func show() {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-        let line = String(localized: "Grimoire \(version), bound at srcery.computer")
+        let line = Phrase.aboutLine(version: version, in: Preferences.shared.wording)
         NSApplication.shared.orderFrontStandardAboutPanel(options: [
             .credits: NSAttributedString(
                 string: line,
