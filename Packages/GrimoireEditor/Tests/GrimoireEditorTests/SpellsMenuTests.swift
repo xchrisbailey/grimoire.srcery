@@ -63,6 +63,24 @@ import Testing
         #expect(controller.spellsMenu.model.emptyState == (plain ? "No blocks match." : "No spells match."))
     }
 
+    @Test func anOpenMenuFollowsAWordingFlip() {
+        let controller = editorAtEnd("Intro\n\n")
+        controller.type("/")
+        #expect(controller.spellsMenu.model.title == "Blocks")
+        #expect(controller.spellsMenu.model.returnHint == "↵ insert")
+        #expect(controller.spellsMenu.model.emptyState == "No blocks match.")
+
+        controller.wording = .magic
+        #expect(controller.spellsMenu.model.title == "Spells")
+        #expect(controller.spellsMenu.model.returnHint == "↵ cast")
+        #expect(controller.spellsMenu.model.emptyState == "No spells match.")
+
+        controller.wording = .plain
+        #expect(controller.spellsMenu.model.title == "Blocks")
+        #expect(controller.spellsMenu.model.returnHint == "↵ insert")
+        #expect(controller.spellsMenu.model.emptyState == "No blocks match.")
+    }
+
     @Test(arguments: Wording.allCases) func castingABlockRecordsTheWordingInUndo(wording: Wording) {
         let controller = editorAtEnd("Intro\n\n")
         controller.wording = wording
