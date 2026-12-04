@@ -7,6 +7,8 @@ import SwiftUI
 struct EditorArea: View {
     let window: WindowState
 
+    @State private var preferences = Preferences.shared
+
     var body: some View {
         VStack(spacing: 0) {
             if let document = window.document {
@@ -23,7 +25,7 @@ struct EditorArea: View {
             } else if window.workspace?.project?.roots.isEmpty ?? true {
                 message(String(localized: "This grimoire is empty. Bind a folder to begin."))
             } else {
-                message(String(localized: "Choose a page in the sidebar, or conjure a new one."))
+                message(Phrase.editorEmptyState.text(in: preferences.wording))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -9,6 +9,8 @@ import SwiftUI
 struct SidebarView: View {
     let window: WindowState
 
+    @State private var preferences = Preferences.shared
+
     var body: some View {
         VStack(spacing: 0) {
             ProjectSwitcher(window: window)
@@ -41,14 +43,14 @@ struct SidebarView: View {
         .fileActionPrompts(window.actions, workspace: window.workspace, select: { window.select($0) })
     }
 
-    /// Looks like a search field, as in the brand mockup; opens Summon a page.
+    /// Looks like a search field, as in the brand mockup; opens Open Quickly.
     private var summonField: some View {
         Button {
             window.showPalette(.summon)
         } label: {
             HStack(spacing: Space.s2) {
                 Image(systemName: "magnifyingglass")
-                Text("Summon a page")
+                Text(Phrase.openPage.text(in: preferences.wording))
                 Spacer()
                 Text(verbatim: "⌘P").bedrockType(.caption)
             }
