@@ -36,9 +36,9 @@ Grimoire is a Mac app for writing in markdown. You edit in blocks, the way you w
 Prefer Spells and Incantations? Turn on magic wording in **Settings › Appearance**.
 
 <p align="center">
-  <img src="docs/images/spells-menu.png" alt="The block menu" height="320">
+  <img src="docs/images/block-menu.png" alt="The block menu" height="320">
   &nbsp;
-  <img src="docs/images/incantations.png" alt="The command palette" height="320">
+  <img src="docs/images/command-palette.png" alt="The command palette" height="320">
 </p>
 
 **Preview or Raw.** Pages open in Preview, a live-styled view you edit directly. Press <kbd>⇧⌘R</kbd> to see the raw source, with syntax coloring and the block menu still at hand.

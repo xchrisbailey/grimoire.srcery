@@ -1,6 +1,6 @@
 # Plain and magic wording
 
-Status: implemented on `wording/integration`, pending manual QA and screenshot reshoots; not yet merged to `main`.
+Status: implemented on `wording/integration`, with screenshots reshot and manual QA done; not yet merged to `main`.
 
 Published as [Spec: Plain and magic wording](https://github.com/xchrisbailey/grimoire.srcery/issues/127), labeled `ready-for-agent`.
 
