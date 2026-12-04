@@ -21,10 +21,7 @@ enum Incantations {
         var items: [PaletteItem] = []
         if window.folderForNewFiles != nil {
             items.append(
-                item(
-                    "file.new", String(localized: "New File"), "⌘N", icon: "doc.badge.plus",
-                    keywords: Phrase.newPage.searchTerms
-                ) {
+                item("file.new", String(localized: "New File"), "⌘N", icon: "doc.badge.plus", keywords: newPageTerms) {
                     window.newFile()
                 })
         }
@@ -42,7 +39,7 @@ enum Incantations {
             items.append(
                 item(
                     "file.summon", String(localized: "Open Quickly…"), "⌘P", icon: "magnifyingglass",
-                    keywords: Phrase.openQuicklyTitle.searchTerms
+                    keywords: openQuicklyTerms
                 ) {
                     window.showPalette(.summon)
                 })
@@ -294,6 +291,11 @@ extension Incantations {
         let keys = shortcutActions[id].map { Preferences.shared.shortcut(for: $0)?.display ?? "" } ?? shortcut
         return PaletteItem(id: id, title: title, shortcut: keys, icon: icon, keywords: keywords, perform: perform)
     }
+
+    /// Both vocabularies' names for creating a page and opening one, so palette search
+    /// finds the row whichever wording the user remembers.
+    private static let newPageTerms = Phrase.newPage.searchTerms
+    private static let openQuicklyTerms = Phrase.openQuicklyTitle.searchTerms
 
     /// Rows whose shortcut comes from Settings › Shortcuts.
     private static let shortcutActions: [String: ShortcutAction] = [
