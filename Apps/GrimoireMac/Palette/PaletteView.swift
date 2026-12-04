@@ -25,14 +25,6 @@ enum Palette: Equatable {
     case incantations
     case headings
 
-    var title: String {
-        switch self {
-        case .summon: String(localized: "Summon a page")
-        case .incantations: String(localized: "Incantations")
-        case .headings: String(localized: "Jump to a heading")
-        }
-    }
-
     var prompt: String {
         switch self {
         case .summon: String(localized: "Type part of a file name")
@@ -41,19 +33,27 @@ enum Palette: Equatable {
         }
     }
 
+    func title(in wording: Wording) -> String {
+        switch self {
+        case .summon: String(localized: "Summon a page")
+        case .incantations: Phrase.commandPaletteTitle.text(in: wording)
+        case .headings: String(localized: "Jump to a heading")
+        }
+    }
+
     /// What ↵ does, for the footer.
-    var returnHint: String {
+    func returnHint(in wording: Wording) -> String {
         switch self {
         case .summon: String(localized: "↵ summon")
-        case .incantations: String(localized: "↵ cast")
+        case .incantations: Phrase.commandPaletteFooter.text(in: wording)
         case .headings: String(localized: "↵ jump")
         }
     }
 
-    var emptyMessage: String {
+    func emptyMessage(in wording: Wording) -> String {
         switch self {
         case .summon: String(localized: "No pages match.")
-        case .incantations: String(localized: "No incantations match.")
+        case .incantations: Phrase.commandPaletteEmptyState.text(in: wording)
         case .headings: String(localized: "No headings match.")
         }
     }
@@ -67,6 +67,7 @@ struct PaletteView: View {
 
     @State private var query = ""
     @State private var selected = 0
+    @State private var preferences = Preferences.shared
     @FocusState private var focused: Bool
 
     private var filtered: [PaletteItem] {
@@ -75,8 +76,9 @@ struct PaletteView: View {
 
     var body: some View {
         let results = Array(filtered.prefix(200))
+        let wording = preferences.wording
         VStack(alignment: .leading, spacing: Space.s0) {
-            Text(palette.title.uppercased())
+            Text(palette.title(in: wording).uppercased())
                 .bedrockType(.caption)
                 .foregroundStyle(Colors.textMuted)
                 .padding(.horizontal, Space.s4)
@@ -106,7 +108,7 @@ struct PaletteView: View {
                 ScrollView {
                     LazyVStack(spacing: Space.s0) {
                         if results.isEmpty {
-                            Text(palette.emptyMessage)
+                            Text(palette.emptyMessage(in: wording))
                                 .bedrockType(.callout)
                                 .foregroundStyle(Colors.textMuted)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -132,7 +134,7 @@ struct PaletteView: View {
             Divider()
             HStack(spacing: Space.s3) {
                 Text("↑↓ choose")
-                Text(palette.returnHint)
+                Text(palette.returnHint(in: wording))
                 Text("esc close")
             }
             .bedrockType(.caption)
@@ -147,7 +149,7 @@ struct PaletteView: View {
         .onAppear { focused = true }
         .onChange(of: query) { selected = 0 }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(palette.title))
+        .accessibilityLabel(Text(palette.title(in: wording)))
     }
 
     private func move(_ step: Int, count: Int) {

@@ -241,8 +241,15 @@ enum Incantations {
     }
 
     private static func app(openSettings: @escaping () -> Void) -> [PaletteItem] {
-        [
+        let preferences = Preferences.shared
+        let wordingTitle =
+            preferences.usesMagicWording
+            ? String(localized: "Use Plain Wording") : String(localized: "Use Magic Wording")
+        return [
             item("app.settings", String(localized: "Settings…"), "⌘,", icon: "gearshape") { openSettings() },
+            item(
+                "app.wording", wordingTitle, "", icon: "wand.and.stars", keywords: Phrase.commandPaletteItem.searchTerms
+            ) { preferences.usesMagicWording.toggle() },
             item("app.about", String(localized: "About Grimoire"), "", icon: "info.circle") { AboutPanel.show() },
             item("window.minimize", String(localized: "Minimize"), "⌘M", icon: nil) {
                 NSApp.keyWindow?.performMiniaturize(nil)

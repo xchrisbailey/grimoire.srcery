@@ -13,13 +13,13 @@ struct ShortcutSettings: View {
 
     var body: some View {
         Form {
-            ForEach(Shortcut.groups, id: \.title) { group in
+            ForEach(Shortcut.groups(in: preferences.wording), id: \.title) { group in
                 Section(group.title) {
                     ForEach(group.shortcuts, id: \.title) { shortcut in
                         LabeledContent(shortcut.title) {
                             if let action = shortcut.action {
                                 ShortcutRecorder(
-                                    action: action, combo: preferences.shortcut(for: action),
+                                    action: action, title: shortcut.title, combo: preferences.shortcut(for: action),
                                     isRecording: recording == action,
                                     begin: { begin(action) }, finish: { finish(action, with: $0) })
                             } else {
@@ -67,8 +67,9 @@ struct ShortcutSettings: View {
             if !combo.isMenuShortcut {
                 problem = String(localized: "Shortcuts need ⌘ or ⌃, so typing never sets them off.")
             } else if let other = preferences.action(using: combo, except: action) {
-                problem = String(localized: "\(combo.display) is already used for \(other.title).")
-            } else if let fixed = Shortcut.fixedTitle(for: combo) {
+                problem = String(
+                    localized: "\(combo.display) is already used for \(other.title(in: preferences.wording)).")
+            } else if let fixed = Shortcut.fixedTitle(for: combo, in: preferences.wording) {
                 problem = String(localized: "\(combo.display) is already used for \(fixed).")
             } else {
                 problem = nil
@@ -86,6 +87,7 @@ private struct ShortcutRecorder: View {
     }
 
     let action: ShortcutAction
+    let title: String
     let combo: KeyCombo?
     let isRecording: Bool
     let begin: () -> Void
@@ -108,7 +110,7 @@ private struct ShortcutRecorder: View {
         }
         .buttonStyle(.plain)
         .help(Text("Click, then press the new shortcut"))
-        .accessibilityLabel(Text("\(action.title) shortcut"))
+        .accessibilityLabel(Text("\(title) shortcut"))
         .accessibilityValue(Text(combo?.display ?? String(localized: "None")))
         .onChange(of: isRecording, initial: true) { _, isOn in isOn ? startMonitoring() : stopMonitoring() }
         .onDisappear(perform: stopMonitoring)
@@ -152,7 +154,11 @@ private struct ShortcutRecorder: View {
 
 extension ShortcutAction {
     /// The command's name, as its menu item or Settings writes it.
-    var title: String {
+    func title(in wording: Wording) -> String {
+        self == .incantations ? Phrase.commandPaletteItem.text(in: wording) : baseTitle
+    }
+
+    private var baseTitle: String {
         switch self {
         case .newFile: String(localized: "New File")
         case .newWindow: String(localized: "New Window")
@@ -168,7 +174,7 @@ extension ShortcutAction {
         case .rawSource: String(localized: "Raw Source")
         case .focusMode: String(localized: "Focus Mode")
         case .jumpToHeading: String(localized: "Jump to Heading…")
-        case .incantations: String(localized: "Incantations…")
+        case .incantations: Phrase.commandPaletteItem.text(in: .plain)
         case .toggleTask: String(localized: "Toggle Task")
         case .duplicateBlock: String(localized: "Duplicate Block")
         case .writingTools: String(localized: "Rewrite, shorten or expand the selection")
@@ -193,14 +199,14 @@ struct Shortcut {
         self.keys = keys
     }
 
-    init(_ action: ShortcutAction) {
-        self.title = action.title
+    init(_ action: ShortcutAction, in wording: Wording) {
+        self.title = action.title(in: wording)
         self.keys = action.defaultCombo.display
         self.action = action
     }
 
     /// Fixed shortcuts a recorded one mustn't take, with what they do.
-    static func fixedTitle(for combo: KeyCombo) -> String? {
+    static func fixedTitle(for combo: KeyCombo, in wording: Wording) -> String? {
         let reserved: [(KeyCombo, String)] = [
             (KeyCombo("q"), String(localized: "Quit Grimoire")), (KeyCombo("h"), String(localized: "Hide Grimoire")),
             (KeyCombo("m"), String(localized: "Minimize")), (KeyCombo(","), String(localized: "Settings…")),
@@ -210,30 +216,44 @@ struct Shortcut {
             (KeyCombo("s", [.control, .command]), String(localized: "Toggle Sidebar")),
         ]
         if let match = reserved.first(where: { $0.0 == combo }) { return match.1 }
-        return groups.flatMap(\.shortcuts).first { $0.action == nil && $0.keys == combo.display }?.title
+        return groups(in: wording).flatMap(\.shortcuts).first { $0.action == nil && $0.keys == combo.display }?.title
     }
 
-    static let groups: [Group] = [
+    /// The rows in the current wording, built each time so a flip updates the list.
+    static func groups(in wording: Wording) -> [Group] {
+        [
+            fileGroup(in: wording), viewGroup(in: wording), findAndGoGroup(in: wording),
+            intelligenceGroup(in: wording), blocksGroup(in: wording), tablesGroup(in: wording),
+        ]
+    }
+
+    private static func fileGroup(in wording: Wording) -> Group {
         Group(
             title: String(localized: "File"),
             shortcuts: [
-                Shortcut(.newFile),
-                Shortcut(.newWindow),
-                Shortcut(.newProject),
-                Shortcut(.addFolder),
-                Shortcut(.save),
-                Shortcut(.close),
-                Shortcut(.print),
-                Shortcut(.copyRichText),
-            ]),
+                Shortcut(.newFile, in: wording),
+                Shortcut(.newWindow, in: wording),
+                Shortcut(.newProject, in: wording),
+                Shortcut(.addFolder, in: wording),
+                Shortcut(.save, in: wording),
+                Shortcut(.close, in: wording),
+                Shortcut(.print, in: wording),
+                Shortcut(.copyRichText, in: wording),
+            ])
+    }
+
+    private static func viewGroup(in wording: Wording) -> Group {
         Group(
             title: String(localized: "View"),
             shortcuts: [
                 Shortcut(String(localized: "Toggle Sidebar"), "⌃⌘S"),
-                Shortcut(.rawSource),
-                Shortcut(.focusMode),
+                Shortcut(.rawSource, in: wording),
+                Shortcut(.focusMode, in: wording),
                 Shortcut(String(localized: "Settings…"), "⌘,"),
-            ]),
+            ])
+    }
+
+    private static func findAndGoGroup(in wording: Wording) -> Group {
         Group(
             title: String(localized: "Find and go"),
             shortcuts: [
@@ -242,37 +262,46 @@ struct Shortcut {
                 Shortcut(String(localized: "Find Next"), "⌘G"),
                 Shortcut(String(localized: "Find Previous"), "⇧⌘G"),
                 Shortcut(String(localized: "Use Selection for Find"), "⌘E"),
-                Shortcut(.findInProject),
-                Shortcut(.openQuickly),
-                Shortcut(.jumpToHeading),
-                Shortcut(.incantations),
-            ]),
+                Shortcut(.findInProject, in: wording),
+                Shortcut(.openQuickly, in: wording),
+                Shortcut(.jumpToHeading, in: wording),
+                Shortcut(.incantations, in: wording),
+            ])
+    }
+
+    private static func intelligenceGroup(in wording: Wording) -> Group {
         Group(
             title: String(localized: "Intelligence"),
             shortcuts: [
-                Shortcut(.askProject),
-                Shortcut(.writingTools),
+                Shortcut(.askProject, in: wording),
+                Shortcut(.writingTools, in: wording),
                 Shortcut(String(localized: "Keep a response"), "↩"),
                 Shortcut(String(localized: "Stop or discard a response"), "esc"),
-            ]),
+            ])
+    }
+
+    private static func blocksGroup(in wording: Wording) -> Group {
         Group(
             title: String(localized: "Blocks"),
             shortcuts: [
-                Shortcut(String(localized: "Spells"), "/"),
+                Shortcut(Phrase.blockMenuShortcut.text(in: wording), "/"),
                 Shortcut(String(localized: "Line break in a block"), "⇧↩"),
                 Shortcut(String(localized: "Indent or outdent a list item"), "⇥  ⇧⇥"),
                 Shortcut(String(localized: "Move Block"), "⌥⇧↑  ⌥⇧↓"),
-                Shortcut(.duplicateBlock),
-                Shortcut(.toggleTask),
+                Shortcut(.duplicateBlock, in: wording),
+                Shortcut(.toggleTask, in: wording),
                 Shortcut(String(localized: "Select the block"), "esc"),
                 Shortcut(String(localized: "Open a link"), "⌘-click"),
-            ]),
+            ])
+    }
+
+    private static func tablesGroup(in wording: Wording) -> Group {
         Group(
             title: String(localized: "Tables"),
             shortcuts: [
                 Shortcut(String(localized: "Next Cell"), "⇥"),
                 Shortcut(String(localized: "Previous Cell"), "⇧⇥"),
                 Shortcut(String(localized: "Next Row"), "↩"),
-            ]),
-    ]
+            ])
+    }
 }
