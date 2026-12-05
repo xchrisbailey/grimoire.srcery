@@ -73,3 +73,15 @@ custom_rules:
     excluded_match_kinds: [comment, doccomment, string]
     message: "Use Bedrock's Radius tokens in app chrome, not a literal corner radius."
     severity: error
+
+  # Timing assertions stretch with GRIMOIRE_PERF_BUDGET_SCALE so they hold on slower machines.
+  # Line-level: an #expect/#require that compares against a bare Duration literal. Polling
+  # deadlines and sleeps aren't assertions, so they don't match.
+  timing_budget_scaled:
+    name: "Timing budgets scale"
+    included:
+      - "/Packages/[^/]+/Tests/"
+    regex: '#(?:expect|require)\((?=[^\n]*(?:<|>))[^\n]*?(?<!budget\()(?<![\w.])(?:Duration)?\.(?:milli|micro|nano)?seconds\('
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Wrap a timing budget in budget(...) from the test target's TimingBudget.swift so GRIMOIRE_PERF_BUDGET_SCALE stretches it."
+    severity: error

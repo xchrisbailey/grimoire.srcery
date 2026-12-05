@@ -131,7 +131,7 @@ struct ProjectAnswerEvaluations {
         let elapsed = ContinuousClock.now - asking
         let result = try #require(answer)
         print("EVAL answer in \(elapsed):\n\(result.text)\nSOURCES: \(result.sources.map(\.passage.path))")
-        #expect(elapsed < .seconds(10))
+        #expect(elapsed < budget(.seconds(10)))
         let cited = result.citedNumbers.map { result.sources[$0 - 1].passage.path }
         #expect(cited.contains("work/shipping.md"))
         #expect(result.text.lowercased().contains("changelog") || result.text.lowercased().contains("tag"))

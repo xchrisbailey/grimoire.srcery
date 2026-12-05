@@ -109,7 +109,7 @@ import Testing
         #expect(results.map(\.document.name) == ["needle"])
         let quickOpen = clock.measure { _ = FuzzyMatch.rank(index.documents, by: "f3pg99") { $0.path } }
         print("Searching 2,001 files took \(elapsed); ranking them for quick open took \(quickOpen)")
-        #expect(elapsed < .milliseconds(200))
-        #expect(quickOpen < .milliseconds(100))
+        #expect(elapsed < budget(.milliseconds(200)))
+        #expect(quickOpen < budget(.milliseconds(100)))
     }
 }

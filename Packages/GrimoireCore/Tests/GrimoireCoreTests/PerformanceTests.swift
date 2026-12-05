@@ -15,18 +15,11 @@ import Testing
     }()
 
     #if DEBUG
-    static let budget = Duration.milliseconds(500) * budgetScale
+    static let parseBudget = budget(.milliseconds(500))
     #else
     /// The target from #3: a 1 MB parse in about 50 ms on Apple silicon.
-    static let budget = Duration.milliseconds(50) * budgetScale
+    static let parseBudget = budget(.milliseconds(50))
     #endif
-
-    /// Slower machines, like virtualized ones, set `GRIMOIRE_PERF_BUDGET_SCALE`
-    /// to stretch every budget here instead of failing on hardware alone.
-    static let budgetScale: Int = {
-        let value = ProcessInfo.processInfo.environment["GRIMOIRE_PERF_BUDGET_SCALE"]
-        return value.flatMap { Int($0) }.map { max($0, 1) } ?? 1
-    }()
 
     @Test func parseOneMegabyte() {
         let text = Self.megabyte
@@ -34,7 +27,7 @@ import Testing
         let clock = ContinuousClock()
         let elapsed = (0..<5).map { _ in clock.measure { _ = Document(parsing: text) } }.min()!
         print("Parsed \(text.utf8.count) bytes in \(elapsed)")
-        #expect(elapsed < Self.budget)
+        #expect(elapsed < Self.parseBudget)
     }
 
     @Test func editedBlockReparsesQuickly() {
@@ -44,7 +37,7 @@ import Testing
         let elapsed = clock.measure {
             document.replaceSource(at: index, with: "An edited paragraph.")
         }
-        #expect(elapsed < Duration.milliseconds(5) * Self.budgetScale)
+        #expect(elapsed < budget(.milliseconds(5)))
     }
 
     /// Typing a character in the middle of a 1 MB document re-parses only nearby blocks.
@@ -58,6 +51,6 @@ import Testing
             index.replace(middle..<middle, replacementLength: 1, in: edited)
         }
         #expect(index.document.markdown == edited)
-        #expect(elapsed < Duration.milliseconds(5) * Self.budgetScale)
+        #expect(elapsed < budget(.milliseconds(5)))
     }
 }

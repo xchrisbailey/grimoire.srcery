@@ -1,7 +1,8 @@
 import Foundation
 
 /// A timing budget, stretched on slower machines. Virtualized machines set
-/// `GRIMOIRE_PERF_BUDGET_SCALE` so keystroke budgets fail on regressions, not on hardware.
+/// `GRIMOIRE_PERF_BUDGET_SCALE` so timing budgets fail on regressions, not on hardware.
+/// Each package's test target keeps an identical copy, since packages can't share test code.
 func budget(_ duration: Duration) -> Duration {
     duration * budgetScale
 }
