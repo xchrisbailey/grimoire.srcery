@@ -119,6 +119,9 @@ failed=0
 
 common_dir=$(cd "$(git rev-parse --git-common-dir)" && pwd -P)
 stamp="$common_dir/grimoire-check-passed"
+# Package checkouts for the app builds, shared by every worktree, so a fresh worktree doesn't
+# clone the tree-sitter grammars again.
+source_packages="$common_dir/grimoire-source-packages"
 
 marker="$logdir/.started"
 : > "$marker"
@@ -257,10 +260,25 @@ intelligence_results="$logdir/.results-intelligence"
 ( results=$intelligence_results; package_step test-intelligence GrimoireIntelligence ) &
 intelligence_pid=$!
 
+# The release build for perf-core is the slowest part of a fresh worktree. Building it during the
+# app builds, before any timed test runs, takes it off the end. perf-core still runs the tests
+# alone, and builds anything this left out.
+perf_build_pid=
+if want perf-core; then
+  ( cd "$root/Packages/GrimoireCore" &&
+    swift test list -c release --scratch-path .build/perf ) > "$logdir/perf-core-build.log" 2>&1 &
+  perf_build_pid=$!
+fi
+
 build_step build-mac xcodebuild build -project Grimoire.xcodeproj -scheme GrimoireMac \
-  -destination "$mac_dest" -derivedDataPath build/DerivedData ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
+  -destination "$mac_dest" -derivedDataPath build/DerivedData \
+  -clonedSourcePackagesDirPath "$source_packages" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
 build_step build-ios xcodebuild build -project Grimoire.xcodeproj -scheme GrimoireiOS \
-  -destination "$ios_dest" -derivedDataPath build/DerivedData ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
+  -destination "$ios_dest" -derivedDataPath build/DerivedData \
+  -clonedSourcePackagesDirPath "$source_packages" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
+# Timed tests start next, so nothing else may be building. `swift test list` builds exactly what
+# `swift test` will run (testable imports included) without running anything.
+if [ -n "$perf_build_pid" ]; then wait "$perf_build_pid"; fi
 core_step
 package_step test-editor GrimoireEditor
 
