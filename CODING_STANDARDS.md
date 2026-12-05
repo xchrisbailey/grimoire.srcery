@@ -8,14 +8,13 @@ Names, comments, test names, and on-screen text use the terms in `GLOSSARY.md` o
 
 ## Package boundaries
 
-- `GrimoireCore` imports no AppKit, UIKit, SwiftUI, or `Bedrock`. Anything that needs a view or a platform type belongs in `GrimoireEditor` or an app.
+- Anything that needs a view or a platform type belongs in `GrimoireEditor` or an app; SwiftLint (`core_ui_free`) stops `GrimoireCore` and `GrimoireIntelligence` importing UI frameworks.
 - Platform code in `GrimoireEditor` sits behind `#if os(macOS)` or `#if os(iOS)`, so both apps keep compiling. Code under `Mac/` is macOS only.
 - Logic that can be tested without a window goes in a package, where `swift test` reaches it. The apps hold views and wiring.
 
 ## Bedrock & themes
 
-- SwiftUI app chrome (`Apps/GrimoireMac`, `Apps/GrimoireiOS`, and SwiftUI overlays in `GrimoireEditor`) uses Bedrock tokens (`Colors.*`, `Space.*`, `Radius.*`, `.bedrockType(...)`, Liquid Glass) with no raw colors, hardcoded font sizes, or magic-number spacing/radii.
-- The markdown document editor canvas, syntax highlighting, theme swatches, and HTML/PDF export use `Theme`, `BrandPalette`, and `BrandFont.ctFont(...)` so built-in and imported VS Code themes continue working.
+- SwiftLint's `chrome_*` rules catch raw colours, font sizes, padding and radii in app chrome. What they can't see: pick the semantic token for the role (B1 in `AGENTS.md`), and keep the editor canvas, highlighting and export on `Theme`, `BrandPalette` and `BrandFont` so imported themes keep working.
 
 ## Text and offsets
 
@@ -25,8 +24,7 @@ Names, comments, test names, and on-screen text use the terms in `GLOSSARY.md` o
 
 ## Localized strings
 
-- On-screen text goes through the String Catalog in `Resources/Localizable.xcstrings`.
-- A `String(localized:)` key used inside a package is entered in the catalog by hand with `"extractionState" : "manual"`. Xcode extracts strings from the app targets only and deletes package keys that aren't marked.
+- On-screen text goes through the String Catalog in `Resources/Localizable.xcstrings`. The `package-strings` check enforces it for package code.
 
 ## Timing budgets
 

@@ -4,22 +4,9 @@ Grimoire is a native markdown editor for macOS with an iOS companion. It require
 
 ## Checks
 
-Checks run locally. `.github/workflows/release.yml` is the only workflow, and it only packages a release (see `docs/RELEASING.md`).
+Checks run locally; no workflow runs them.
 
-Run `scripts/check.sh` from the root of the checkout or worktree, at a clean tree, before a branch is reviewed or merged. It runs every step and reports all of them, in this order:
-
-- `xcodegen generate` (`Grimoire.xcodeproj` is generated and not checked in, so a fresh worktree has none until this runs);
-- the Mac and iOS app builds;
-- `swift test` in `GrimoireCore`, `GrimoireEditor` and `GrimoireIntelligence`;
-- the release-mode parse speed tests in `GrimoireCore`;
-- `swift-format` and SwiftLint, both strict;
-- the DMG layout writer test.
-
-It takes a long time. Run it in the foreground with a long timeout, so the result arrives with the run. `--core-runs N` repeats `GrimoireCore`'s debug `swift test` N times, and every run counts; `--only` runs chosen steps while you work on a failure, and a partial run never counts as a check.
-
-Read the result in `build/check-logs/<sha>/summary.txt`, which the script also prints. It holds the head SHA, PASS or FAIL for each step, each build's `** BUILD SUCCEEDED **` or `** BUILD FAILED **` line, each package's `Test run with … passed` or `… failed` line, the `GrimoireCore` tally, and an overall result. Full per-step logs sit beside it. A dirty tree reports `dirty` and fails. A new `swiftpm-testing-helper-*.ips` crash report under `~/Library/Logs/DiagnosticReports` during the run fails it too, and the summary names the file.
-
-A pass at a clean head also records that commit in `grimoire-check-passed` in the git common directory, which every worktree shares. The `pre-push` hook (`scripts/install-hooks.sh`, once per clone) lints every push and refuses `main` and `v*` tags for a commit without that record.
+Run `scripts/check.sh` from the root of the checkout or worktree, at a clean tree, before a branch is reviewed or merged. `scripts/check.sh --help` lists its steps and options. It takes a long time, so run it in the foreground with a long timeout. Read the result in `build/check-logs/<sha>/summary.txt`, which the script also prints; full per-step logs sit beside it. The `pre-push` hook (`scripts/install-hooks.sh`, once per clone) refuses `main` and `v*` tags for a commit without a recorded pass.
 
 The suites in `GrimoireIntelligence` gated on `modelIsReady` run the real on-device model, so they only run on a Mac that has it, and its output varies from run to run. `WritingEvaluations` fails now and then on unchanged code. When a failure sits only in those suites, the script reruns the package once; a pass on the rerun counts, and the summary shows both result lines and the name of the test that failed. Any other failure is real until it has a ticket or a measured cause, and a failure that repeats is real regardless. Never call a non-model failure a flake without one of those.
 
@@ -33,4 +20,5 @@ Native QA notes for folder content templates are in [docs/qa/folder-content-temp
 
 ## Workflows
 
-`.github/workflows/release.yml` packages a DMG when a `v*` tag is pushed; see `docs/RELEASING.md`. No other workflow exists.
+- `release.yml` packages a DMG when a `v*` tag is pushed; see `docs/RELEASING.md`.
+- `pages.yml` deploys `site/` with the newest release's `appcast.xml` when `site/`, `scripts/assemble-pages.sh` or the workflow changes on `main`.
