@@ -28,5 +28,5 @@ Names, comments, test names, and on-screen text use the terms in `GLOSSARY.md` o
 
 ## Timing budgets
 
-- A timing test takes its budget through the `GRIMOIRE_PERF_BUDGET_SCALE` helper, so it holds on slower machines.
+- SwiftLint (`timing_budget_scaled`) catches a bare budget in a one-line `#expect`. It can't see a budget kept in a constant or an assertion split over lines; those still go through `budget(...)`.
 - Raising a budget to make a test pass is a finding unless the diff says why the work got slower and why that is acceptable.
