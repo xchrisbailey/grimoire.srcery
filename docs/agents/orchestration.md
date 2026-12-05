@@ -8,7 +8,7 @@
   - `reviewer` (Sonnet 5.5, high) gives each coder's branch a first-pass review;
   - `shepherd` (Haiku 5.5) reruns the local checks on a coder's branch and cleans up after merges;
   - `scout` (Haiku 5.5) is a read-only lookup subagent for gathering what a brief needs. It works in either mode.
-- **Fable 5.1** (`claude-fable-5-1`) runs the `adversary` subagent, which tries to break a ticket breakdown or a risky branch. Opus calls it; it is never a teammate.
+- **Fable 5.2** (`claude-fable-5-2`) runs the `adversary` subagent, which tries to break a ticket breakdown or a risky branch. Opus calls it; it is never a teammate.
 - Opus fixes trivial review nits itself. Anything larger goes back to a coder.
 - When a spec or ticket records execution assignments, it uses these roles unless the user names others for that work.
 
