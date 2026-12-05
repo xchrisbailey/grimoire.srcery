@@ -105,7 +105,7 @@ Commit and push completed changes to the GitHub remote. Before pushing, check th
 
 ### Orchestration
 
-The main session (Opus 5.5) plans, delegates, reviews, and merges; all coding and test writing goes to the `coder` agent. A session spawned as a `coder`, `reviewer`, `shepherd`, `scout`, or `adversary` follows its own file in `.claude/agents/` instead. When delegating a ticket, starting an agent team, reviewing a coder's branch, or running a skill that writes code, read `docs/agents/orchestration.md`.
+Opus codes directly by default; see `docs/agents/orchestration.md` for when to hand work to the `coder` agent and when a branch needs the `adversary`. A session spawned as a `coder` or `adversary` follows its own file in `.claude/agents/` instead.
 
 ### Coding standards
 

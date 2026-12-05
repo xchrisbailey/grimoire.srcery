@@ -1,6 +1,6 @@
 # Coding standards
 
-Rules a reviewer applies to a diff. Each one is a judgement call that no build step checks. The coder instructions in `.claude/agents/coder.md` cover how to work; this file covers what the result should look like.
+Rules applied when reviewing a diff. Each one is a judgement call that no build step checks. The coder instructions in `.claude/agents/coder.md` cover how to work; this file covers what the result should look like.
 
 ## Domain language
 
