@@ -248,18 +248,33 @@ mac_dest='platform=macOS'
 ios_dest='generic/platform=iOS Simulator'
 
 plain_step xcodegen "$root" xcodegen generate
+
+# GrimoireIntelligence's tests spend most of their time waiting on the on-device model, not
+# the CPU, so they run alongside the builds and the other packages instead of after them. They
+# build in their own .build, and record into their own results file so lines don't interleave.
+intelligence_results="$logdir/.results-intelligence"
+: > "$intelligence_results"
+( results=$intelligence_results; package_step test-intelligence GrimoireIntelligence ) &
+intelligence_pid=$!
+
 build_step build-mac xcodebuild build -project Grimoire.xcodeproj -scheme GrimoireMac \
   -destination "$mac_dest" -derivedDataPath build/DerivedData ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
 build_step build-ios xcodebuild build -project Grimoire.xcodeproj -scheme GrimoireiOS \
   -destination "$ios_dest" -derivedDataPath build/DerivedData ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
 core_step
 package_step test-editor GrimoireEditor
-package_step test-intelligence GrimoireIntelligence
 
-# Release-mode parse speed. CI used to run it only on main; it is part of every local check now.
+wait "$intelligence_pid"
+cat "$intelligence_results" >> "$results"
+if grep -q "$(printf '\tFAIL\t')" "$intelligence_results"; then failed=1; fi
+
+# Release-mode parse speed, run alone so nothing competes with its timings. It builds in its own
+# scratch path: sharing .build with the debug runs above made every check rebuild the release
+# configuration from scratch.
 if want perf-core; then
   progress "-> perf-core"
-  swift_test_run "$logdir/perf-core.log" GrimoireCore swift test -c release --filter PerformanceTests
+  swift_test_run "$logdir/perf-core.log" GrimoireCore swift test -c release --scratch-path .build/perf \
+    --filter PerformanceTests
   if [ "$run_ok" -eq 1 ]; then record perf-core PASS ""; else record perf-core FAIL "see perf-core.log"; fi
   report_test_lines perf-core "$logdir/perf-core.log"
 fi
