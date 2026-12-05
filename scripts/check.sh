@@ -8,8 +8,8 @@
 #                   so a test that fails now and then fails the check.
 #   --only STEPS    Run just these steps: xcodegen, build-mac, build-ios, test-core,
 #                   test-editor, test-intelligence, perf-core, swift-format, swiftlint,
-#                   dmg-layout. A partial run never writes the stamp; it exists for working on
-#                   a failure.
+#                   package-strings, dmg-layout. A partial run never writes the stamp; it
+#                   exists for working on a failure.
 #
 # Every step runs even after a failure, so one run reports everything. Full logs go to
 # build/check-logs/<sha>/, with summary.txt beside them. A passing, clean, full run records
@@ -265,7 +265,21 @@ if want perf-core; then
 fi
 
 plain_step swift-format "$root" xcrun swift-format lint --strict --recursive Apps Packages
-plain_step swiftlint "$root" swiftlint --strict
+# SwiftLint only warns about a rule it can't parse and then skips it, so a typo in
+# .swiftlint.yml would silently turn a custom rule off. Treat that warning as a failure.
+swiftlint_strict() {
+  local out rc
+  out=$(swiftlint --strict 2>&1)
+  rc=$?
+  printf '%s\n' "$out"
+  if printf '%s\n' "$out" | grep -q 'Invalid configuration'; then
+    echo "SwiftLint ignored part of .swiftlint.yml; fix the rule it named." >&2
+    return 1
+  fi
+  return "$rc"
+}
+plain_step swiftlint "$root" swiftlint_strict
+plain_step package-strings "$root" python3 -I scripts/check-package-strings.py
 plain_step dmg-layout "$root" python3 scripts/test-dmg-layout.py
 
 # --- Verdict ----------------------------------------------------------------------------
