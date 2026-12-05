@@ -12,3 +12,64 @@ line_length:
   error: 160
 identifier_name:
   excluded: [id, x, y, i, to, lf, cr, c, go]
+
+# Mechanical forms of AGENTS.md's Project rules. Custom rules match regexes against the full
+# file path, so `included`/`excluded` below are path regexes, not globs.
+custom_rules:
+  core_ui_free:
+    name: "Core packages are UI-free"
+    included:
+      - "/Packages/GrimoireCore/Sources/"
+      - "/Packages/GrimoireIntelligence/Sources/"
+    regex: '^\s*(?:@\w+(?:\([^)]*\))?\s+)*import\s+(?:(?:class|struct|enum|protocol|func|var|let|typealias)\s+)?(?:AppKit|UIKit|SwiftUI|Bedrock)\b'
+    excluded_match_kinds: [comment, doccomment]
+    message: "GrimoireCore and GrimoireIntelligence stay free of UI frameworks and Bedrock."
+    severity: error
+
+  # App chrome uses Bedrock tokens. GrimoireEditor's Brand, Engine and Export folders hold the
+  # editor canvas, syntax highlighting and HTML/PDF export, which use Theme, BrandPalette and
+  # BrandFont on purpose, so they are left out. The patterns are SwiftUI-only, so the AppKit
+  # canvas code elsewhere in GrimoireEditor (NSColor attributes) doesn't match them.
+  chrome_named_color:
+    name: "Chrome colours come from Bedrock"
+    included: &chrome_paths
+      - "/Apps/"
+      - "/Packages/GrimoireEditor/Sources/"
+    excluded: &canvas_paths
+      - "/Packages/GrimoireEditor/Sources/GrimoireEditor/(?:Brand|Engine|Export)/"
+    regex: '\bColor\.(?:red|orange|yellow|green|mint|teal|cyan|blue|indigo|purple|pink|brown|white|black|gray|grey)\b|\.(?:foregroundStyle|foregroundColor|background|tint|fill|stroke|border|shadow|overlay|listRowBackground)\(\s*\.(?:red|orange|yellow|green|mint|teal|cyan|blue|indigo|purple|pink|brown|white|black|gray)\b'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use Bedrock's Colors tokens in app chrome, not SwiftUI named colours."
+    severity: error
+  chrome_literal_color:
+    name: "Chrome colours come from Bedrock"
+    included: *chrome_paths
+    excluded: *canvas_paths
+    regex: '\bColor\(\s*(?:red|white|hue|\.sRGB|\.sRGBLinear|\.displayP3)\b'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use Bedrock's Colors tokens in app chrome, not literal colour values."
+    severity: error
+  chrome_system_font_size:
+    name: "Chrome type comes from Bedrock"
+    included: *chrome_paths
+    excluded: *canvas_paths
+    regex: '(?:\.font\(\s*\.|\bFont\.)system\(\s*size:'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use .bedrockType(...) in app chrome, not a literal system font size; Dynamic Type has to work."
+    severity: error
+  chrome_literal_padding:
+    name: "Chrome spacing comes from Bedrock"
+    included: *chrome_paths
+    excluded: *canvas_paths
+    regex: '\.padding\(\s*(?:\.\w+|\[[^\]]*\])?\s*,?\s*-?[0-9]'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use Bedrock's Space tokens for padding in app chrome, not a literal number."
+    severity: error
+  chrome_literal_radius:
+    name: "Chrome radii come from Bedrock"
+    included: *chrome_paths
+    excluded: *canvas_paths
+    regex: '\bcornerRadius(?::\s*|\(\s*)-?[0-9]'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use Bedrock's Radius tokens in app chrome, not a literal corner radius."
+    severity: error

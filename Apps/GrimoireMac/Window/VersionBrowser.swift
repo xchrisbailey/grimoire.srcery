@@ -177,6 +177,8 @@ private struct DiffView: View {
             }
             .bedrockType(.code)
             .padding(.horizontal, Space.s3)
+            // The 1pt row gap sits below the Space grid; kept until a token decision is made.
+            // swiftlint:disable:next chrome_literal_padding
             .padding(.vertical, 1)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(rowBackground(line.kind))
