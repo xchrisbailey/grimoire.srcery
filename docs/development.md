@@ -10,7 +10,7 @@ Run `scripts/check.sh` from the root of the checkout or worktree, at a clean tre
 
 The suites in `GrimoireIntelligence` gated on `modelIsReady` run the real on-device model, so they only run on a Mac that has it, and its output varies from run to run. `WritingEvaluations` fails now and then on unchanged code. When a failure sits only in those suites, the script reruns the package once; a pass on the rerun counts, and the summary shows both result lines and the name of the test that failed. Any other failure is real until it has a ticket or a measured cause, and a failure that repeats is real regardless. Never call a non-model failure a flake without one of those.
 
-Derived data (`build/DerivedData`) and each package's `.build` sit inside the checkout, so runs in separate worktrees don't share a build. The first build in a worktree fetches and compiles the tree-sitter grammars, which takes a few minutes and needs a network connection.
+Derived data (`build/DerivedData`) and each package's `.build` sit inside the checkout, so runs in separate worktrees don't share a build; the app builds' package checkouts are shared through `grimoire-source-packages` in the git common directory. The first check in a fresh worktree takes about two minutes, and the very first one on a machine needs a network connection to fetch the packages.
 
 The timing tests assume a local Apple silicon Mac. On a slower machine, set `GRIMOIRE_PERF_BUDGET_SCALE` to stretch their budgets.
 
