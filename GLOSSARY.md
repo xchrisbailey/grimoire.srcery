@@ -32,6 +32,10 @@ _Avoid_: Missing assignment
 A folder on disk that a project includes, shown as a root in the sidebar. A project has one or more.
 _Avoid_: Bound root, bound folder, binding
 
+**Project sync**:
+Keeping each project's shared settings and the app's settings the same on every device the user signs in to. The pages themselves move through whichever service holds their folder, never through project sync.
+_Avoid_: File sync, iCloud sync (for pages)
+
 **Command palette**:
 The searchable list of every app command, opened with ⌘K.
 _Avoid_: Incantations (except in magic wording)
