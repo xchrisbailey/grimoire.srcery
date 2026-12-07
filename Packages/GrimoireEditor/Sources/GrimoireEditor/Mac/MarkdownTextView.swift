@@ -103,7 +103,7 @@ public final class MarkdownTextView: NSTextView {
         didSet { updateInsets() }
     }
     /// Extra room below the text, so typewriter scrolling can center the last line.
-    var bottomOverscroll: CGFloat = 0 {
+    public var bottomOverscroll: CGFloat = 0 {
         didSet {
             guard bottomOverscroll != oldValue else { return }
             setFrameSize(NSSize(width: frame.width, height: frame.height - oldValue))
@@ -343,30 +343,6 @@ extension MarkdownTextView {
     public override func toggleAutomaticTextReplacement(_ sender: Any?) {
         super.toggleAutomaticTextReplacement(sender)
         onTextCheckingToggle?()
-    }
-}
-
-extension MarkdownTextView: EditorTextView {
-    public var editorText: String {
-        get { string }
-        set { string = newValue }
-    }
-
-    public var editorSelection: NSRange {
-        get { selectedRange() }
-        set { setSelectedRange(newValue) }
-    }
-
-    public var editorStorage: NSMutableAttributedString? {
-        textStorage
-    }
-
-    public func replaceStorageCharacters(in range: NSRange, with replacement: String) {
-        textStorage?.replaceCharacters(in: range, with: replacement)
-    }
-
-    public func boundingRect(forCharacterRange range: NSRange) -> CGRect {
-        firstRect(forCharacterRange: range, actualRange: nil)
     }
 }
 #endif

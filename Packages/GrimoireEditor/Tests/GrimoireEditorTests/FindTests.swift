@@ -21,7 +21,7 @@ import Testing
         let controller = makeEditor(text, height: 600)
         let proxy = EditorProxy()
         controller.proxy = proxy
-        proxy.controller = controller
+        proxy.core = controller.core
         return (controller, proxy)
     }
 

@@ -175,7 +175,7 @@ final class BlockHandle: NSObject {
         (String(localized: "Code Block"), .codeBlock(language: nil)),
     ]
 
-    private func item(_ title: String, action: @escaping () -> Void) -> NSMenuItem {
+    private func item(_ title: String, action: @escaping @MainActor () -> Void) -> NSMenuItem {
         MenuClosure.item(title, action)
     }
 

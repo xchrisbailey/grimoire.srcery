@@ -23,9 +23,9 @@ extension EditorController: NSTextViewDelegate {
     }
 
     public func textView(_ view: NSTextView, menu: NSMenu, for event: NSEvent, at charIndex: Int) -> NSMenu? {
-        var items = spellingMenuItems(at: charIndex) + tableMenuItems(at: charIndex)
-        let intelligence = intelligenceMenuItems() + imageMenuItems(at: charIndex)
-        if !intelligence.isEmpty { items += intelligence + [.separator()] }
+        let misspelled =
+            (onLearnWord != nil && textView.isContinuousSpellCheckingEnabled) ? misspelledWord(at: charIndex) : nil
+        let items = menuItems(from: core.editMenuItems(at: charIndex, misspelledWord: misspelled))
         for (position, item) in items.enumerated() { menu.insertItem(item, at: position) }
         return menu
     }
@@ -33,13 +33,7 @@ extension EditorController: NSTextViewDelegate {
     public func textDidChange(_ notification: Notification) {
         blockHandle.hide()
         codeChrome.update()
-        if dimsAroundCaret {
-            litRange = nil
-            updateDimming()
-        }
         core.didChangeText()
-        if proxy?.isFindVisible == true { updateFindMatches() }
-        centerCaret()
     }
 
     public func textView(
@@ -73,23 +67,8 @@ extension EditorController: NSTextViewDelegate {
         keepStreamedTextOnClick()
         // Arrow keys keep the line centered; clicks leave the page where it is.
         if typewriterScrolling, NSApp.currentEvent?.type == .keyDown { centerCaret() }
-        if dimsAroundCaret { updateDimming() }
-        if mode == .preview {
-            formatTableIfLeft(for: caretBlock())
-        }
         core.didChangeSelection()
         codeChrome.update()
-    }
-}
-
-extension EditorController {
-    /// Leaving a table tidies its pipes, once the selection change has finished.
-    private func formatTableIfLeft(for block: Int?) {
-        guard let previous = revealed, previous != block, previous < index.blocks.count,
-            index.blocks[previous].kind == .table, !isApplying
-        else { return }
-        let table = index.blocks[previous].id
-        DispatchQueue.main.async { [weak self] in self?.formatTable(id: table) }
     }
 }
 
