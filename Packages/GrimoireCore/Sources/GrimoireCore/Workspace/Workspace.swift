@@ -241,15 +241,7 @@ public final class Workspace {
             return folder
         }
         if accessing { accessed[root.id] = url }
-        if resolved.isStale {
-            do {
-                try library.replaceBookmark(of: root.id, in: projectID, with: url)
-                lastError = nil
-            } catch {
-                lastError = error
-            }
-            folder.root = project?.root(root.id) ?? root
-        }
+        refreshRootBookmarkIfNeeded(for: &folder, resolved: resolved)
         folder.url = url
         templateRootIdentities[root.id] = try? LifecycleIdentity(url.resolvingSymlinksInPath())
         folder.status = .loading
@@ -322,6 +314,21 @@ public final class Workspace {
 // MARK: - Tree state
 
 extension Workspace {
+    private func refreshRootBookmarkIfNeeded(for folder: inout BoundFolder, resolved: FolderBookmark.Resolved) {
+        let resolvedPath = resolved.url.standardizedFileURL.path(percentEncoded: false)
+        let needsUpdate =
+            resolved.isStale
+            || (resolvedPath != folder.root.lastKnownPath && project?.pendingLifecycleOperations.isEmpty == true)
+        guard needsUpdate else { return }
+        do {
+            try library.replaceBookmark(of: folder.id, in: projectID, with: resolved.url)
+            lastError = nil
+        } catch {
+            lastError = error
+        }
+        folder.root = project?.root(folder.id) ?? folder.root
+    }
+
     public func isExpanded(_ url: URL) -> Bool {
         guard let reference = reference(for: url) else { return false }
         return project?.expandedFolders.contains(reference) ?? false
