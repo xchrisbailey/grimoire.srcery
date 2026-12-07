@@ -51,7 +51,7 @@ extension AssignedDocumentCreationTests {
         #expect(plan.suggestedStem == "Draft")
         let bytes = Data("\u{feff}# 🧙\r\n  {title}\rLast  \n\n".utf8)
         try bytes.write(to: source)
-        let buffer = try OpenDocument(url: source, autosaveDelay: .seconds(3600))
+        let buffer = try await OpenDocument.open(url: source, autosaveDelay: .seconds(3600))
         buffer.text = "unsaved"
         defer { buffer.discard() }
         guard case .published(let created) = workspace.createDocument(plan, naming: .edited("Élan!")) else {

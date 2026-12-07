@@ -11,17 +11,17 @@ private enum PendingSaveAttempt: CaseIterable, Sendable { case manual, autosave,
         let fixture = try await PendingSaveFixture(
             rename: false, subtree: true, separateProject: separateProject, crossRoot: true)
         defer { fixture.cleanup() }
-        #expect(!fixture.document.save())
-        #expect(!fixture.otherDocument.save())
-        #expect(!fixture.document.close())
-        #expect(!fixture.otherDocument.close())
+        #expect(await !fixture.document.save())
+        #expect(await !fixture.otherDocument.save())
+        #expect(await !fixture.document.close())
+        #expect(await !fixture.otherDocument.close())
         try fixture.assertBlocked()
         #expect(fixture.otherDocument.isDirty && fixture.otherDocument.savedText == "original")
         #expect(fixture.otherDocument.text == "other buffer")
         try fixture.restoreSettingsAccess()
         fixture.workspace.reconcileLifecycleOperations()
         #expect(!fixture.workspace.hasPendingLifecycleOperations)
-        #expect(fixture.document.save())
+        #expect(await fixture.document.save())
         #expect(try String(contentsOf: fixture.moved, encoding: .utf8) == "dirty buffer")
         #expect(
             ProjectLibrary(store: ProjectStore(fileURL: fixture.library.storageURL)).projects
@@ -33,15 +33,16 @@ private enum PendingSaveAttempt: CaseIterable, Sendable { case manual, autosave,
         let (workspace, library) = try await scratch.workspace(files: ["page.md": "original"])
         defer { workspace.deactivate() }
         let file = scratch.url.appending(path: "notes/page.md")
-        let document = try OpenDocument(
+        let document = try await OpenDocument.open(
             url: file, autosaveDelay: .seconds(3600),
             authorizeWrite: { try workspace.authorizeDocumentSave(at: $0) })
         defer { document.discard() }
-        #expect(document.save())
+        #expect(await document.save())
         try library.deleteProject(workspace.projectID)
         let identity = try LifecycleIdentity(file)
         document.text = "orphan buffer"
-        #expect(!document.save() && !document.close())
+        #expect(await !document.save())
+        #expect(await !document.close())
         #expect(document.isDirty && document.savedText == "original")
         #expect(try LifecycleIdentity(file) == identity)
         #expect(try String(contentsOf: file, encoding: .utf8) == "original")
@@ -53,7 +54,7 @@ private enum PendingSaveAttempt: CaseIterable, Sendable { case manual, autosave,
     {
         let fixture = try await PendingSaveFixture(rename: rename, separateProject: true)
         defer { fixture.cleanup() }
-        let requester = try OpenDocument(
+        let requester = try await OpenDocument.open(
             url: fixture.moved, autosaveDelay: .seconds(3600),
             authorizeWrite: { try fixture.otherWorkspace.authorizeDocumentSave(at: $0) })
         defer { requester.discard() }
@@ -61,17 +62,17 @@ private enum PendingSaveAttempt: CaseIterable, Sendable { case manual, autosave,
         requester.text = "project B buffer"
         if attempt == .keepMine {
             try Data("external".utf8).write(to: fixture.moved)
-            requester.checkDisk()
-            #expect(!requester.keepMine())
+            await requester.checkDisk()
+            #expect(await !requester.keepMine())
             #expect(requester.conflict == "external")
         } else if attempt == .autosave {
             requester.autosaveDelay = .milliseconds(1)
             requester.text = "project B autosave buffer"
             try await until { requester.saveError != nil }
         } else {
-            #expect(!requester.save())
+            #expect(await !requester.save())
         }
-        #expect(!requester.close())
+        #expect(await !requester.close())
         #expect(requester.saveError != nil)
         #expect(requester.isDirty && requester.savedText == "original")
         #expect(requester.versions?.versions(of: fixture.moved).isEmpty == true)
@@ -79,11 +80,11 @@ private enum PendingSaveAttempt: CaseIterable, Sendable { case manual, autosave,
         #expect(
             try String(contentsOf: fixture.moved, encoding: .utf8) == (attempt == .keepMine ? "external" : "original"))
         let independent = try fixture.scratch.file("notes/independent.md", "unchanged")
-        let unrelated = try OpenDocument(
+        let unrelated = try await OpenDocument.open(
             url: independent,
             authorizeWrite: { try fixture.otherWorkspace.authorizeDocumentSave(at: $0) })
         unrelated.text = "independent buffer"
-        #expect(unrelated.close())
+        #expect(await unrelated.close())
         fixture.workspace.deactivate()
         #expect(throws: (any Error).self) { try fixture.otherWorkspace.authorizeDocumentSave(at: fixture.moved) }
         fixture.workspace.activate()
@@ -91,7 +92,7 @@ private enum PendingSaveAttempt: CaseIterable, Sendable { case manual, autosave,
         #expect(throws: (any Error).self) { try fixture.otherWorkspace.authorizeDocumentSave(at: fixture.moved) }
         fixture.workspace.reconcileLifecycleOperations()
         #expect(!fixture.workspace.hasPendingLifecycleOperations)
-        if attempt == .keepMine { #expect(requester.keepMine()) } else { #expect(requester.save()) }
+        if attempt == .keepMine { #expect(await requester.keepMine()) } else { #expect(await requester.save()) }
         #expect(try String(contentsOf: fixture.moved, encoding: .utf8) == requester.text)
         let restarted = ProjectLibrary(store: ProjectStore(fileURL: fixture.library.storageURL))
         #expect(restarted.project(fixture.workspace.projectID)?.pendingLifecycleOperations.isEmpty == true)
@@ -132,13 +133,13 @@ private enum PendingSaveAttempt: CaseIterable, Sendable { case manual, autosave,
         let fixture = try await PendingSaveFixture(rename: rename)
         defer { fixture.cleanup() }
         let document = fixture.document
-        #expect(!document.save())
-        #expect(!document.close())
+        #expect(await !document.save())
+        #expect(await !document.close())
         try fixture.assertBlocked()
         try fixture.restoreSettingsAccess()
-        #expect(document.save())
+        #expect(await document.save())
         #expect(!fixture.workspace.hasPendingLifecycleOperations)
-        #expect(document.close())
+        #expect(await document.close())
         #expect(try String(contentsOf: fixture.moved, encoding: .utf8) == "dirty buffer")
         let restarted = ProjectLibrary(store: ProjectStore(fileURL: fixture.library.storageURL))
         #expect(restarted.project(fixture.workspace.projectID)?.pendingLifecycleOperations.isEmpty == true)
@@ -163,10 +164,10 @@ private enum PendingSaveAttempt: CaseIterable, Sendable { case manual, autosave,
         if attempt == .keepMine {
             // An external non-atomic editor can change bytes without replacing recovery's inode.
             try Data("external edit".utf8).write(to: fixture.moved)
-            fixture.document.checkDisk()
-            other.checkDisk()
-            #expect(!fixture.document.keepMine())
-            #expect(!other.keepMine())
+            await fixture.document.checkDisk()
+            await other.checkDisk()
+            #expect(await !fixture.document.keepMine())
+            #expect(await !other.keepMine())
             #expect(fixture.document.conflict == "external edit")
             #expect(other.conflict == "external edit")
         } else if attempt == .autosave {
@@ -176,29 +177,33 @@ private enum PendingSaveAttempt: CaseIterable, Sendable { case manual, autosave,
             other.text = "other autosave buffer"
             try await until { fixture.document.saveError != nil && other.saveError != nil }
         } else {
-            #expect(!fixture.document.save())
-            #expect(!other.save())
+            #expect(await !fixture.document.save())
+            #expect(await !other.save())
         }
         try fixture.assertBlocked(expectedDisk: attempt == .keepMine ? "external edit" : "original")
         #expect(other.saveError != nil)
         #expect(other.isDirty)
         #expect(other.savedText == "original")
-        #expect(!other.close())
+        #expect(await !other.close())
         let unrelated = try fixture.scratch.file("notes/unrelated.md", "unchanged")
-        let independent = try OpenDocument(
+        let independent = try await OpenDocument.open(
             url: unrelated,
             authorizeWrite: { try fixture.otherWorkspace.authorizeDocumentSave(at: $0) })
         independent.text = "unrelated save"
-        #expect(independent.close())
+        #expect(await independent.close())
         #expect(fixture.workspace.hasPendingLifecycleOperations)
         try fixture.restoreSettingsAccess()
         fixture.workspace.reconcileLifecycleOperations()
         #expect(!fixture.workspace.hasPendingLifecycleOperations)
-        if attempt == .keepMine { #expect(fixture.document.keepMine()) } else { #expect(fixture.document.save()) }
+        if attempt == .keepMine {
+            #expect(await fixture.document.keepMine())
+        } else {
+            #expect(await fixture.document.save())
+        }
         #expect(try String(contentsOf: fixture.moved, encoding: .utf8) == fixture.document.text)
         #expect(other.savedText == "original")
-        other.checkDisk()
-        #expect(other.keepMine())
+        await other.checkDisk()
+        #expect(await other.keepMine())
         #expect(try String(contentsOf: fixture.moved, encoding: .utf8) == other.text)
         let restarted = ProjectLibrary(store: ProjectStore(fileURL: fixture.library.storageURL))
         #expect(restarted.project(fixture.workspace.projectID)?.pendingLifecycleOperations.isEmpty == true)
@@ -236,10 +241,10 @@ private enum PendingSaveAttempt: CaseIterable, Sendable { case manual, autosave,
         otherWorkspace.activate()
         let context = workspace
         let otherContext = otherWorkspace
-        document = try OpenDocument(
+        document = try await OpenDocument.open(
             url: source, autosaveDelay: .seconds(3600),
             authorizeWrite: { try context.authorizeDocumentSave(at: $0) })
-        otherDocument = try OpenDocument(
+        otherDocument = try await OpenDocument.open(
             url: source, autosaveDelay: .seconds(3600),
             authorizeWrite: { try otherContext.authorizeDocumentSave(at: $0) })
         document.versions = VersionStore(folder: scratch.url.appending(path: "versions"))

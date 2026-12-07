@@ -35,6 +35,7 @@ import Testing
         let match = try #require(hit.matches.first)
 
         window.open(hit.document.url, revealing: match.range)
+        await window.waitForOpen()
         #expect(
             window.selectedFile?.standardizedFileURL
                 == projectFixture.root.appending(path: "a.md").standardizedFileURL)

@@ -33,28 +33,28 @@ private struct AliasSaveCase: Sendable {
         if scenario.attempt == .keepMine {
             // This external writer changes bytes without replacing the identity recovery still needs.
             try Data("external".utf8).write(to: fixture.actualURL)
-            document.checkDisk()
-            #expect(!document.keepMine())
+            await document.checkDisk()
+            #expect(await !document.keepMine())
             #expect(document.conflict == "external")
         } else if scenario.attempt == .autosave {
             document.autosaveDelay = .milliseconds(1)
             document.text = "autosave through alias"
             try await until { document.saveError != nil }
         } else {
-            #expect(!document.save())
+            #expect(await !document.save())
         }
-        #expect(!document.close())
+        #expect(await !document.close())
         try fixture.assertBlocked(disk: scenario.attempt == .keepMine ? "external" : "original")
         try fixture.restoreSettingsAccess()
         fixture.workspace.reconcileLifecycleOperations()
         #expect(fixture.workspace.hasPendingLifecycleOperations)
         #expect(fixture.workspace.lastError != nil)
         try fixture.assertBlocked(disk: scenario.attempt == .keepMine ? "external" : "original")
-        try fixture.saveUnrelatedDocument()
+        try await fixture.saveUnrelatedDocument()
         try fixture.repairParent()
         fixture.workspace.reconcileLifecycleOperations()
         #expect(!fixture.workspace.hasPendingLifecycleOperations)
-        if scenario.attempt == .keepMine { #expect(document.keepMine()) } else { #expect(document.save()) }
+        if scenario.attempt == .keepMine { #expect(await document.keepMine()) } else { #expect(await document.save()) }
         #expect(try String(contentsOf: document.url, encoding: .utf8) == document.text)
         let restarted = ProjectLibrary(store: ProjectStore(fileURL: fixture.library.storageURL))
         #expect(restarted.project(fixture.workspace.projectID)?.pendingLifecycleOperations.isEmpty == true)
@@ -108,11 +108,12 @@ private struct AliasSaveCase: Sendable {
         try FileManager.default.createSymbolicLink(at: fixture.target, withDestinationURL: replacement)
         #expect(try LifecycleIdentity(file) != fixture.identity)
         for url in [fixture.lexicalURL, file] {
-            let document = try OpenDocument(
+            let document = try await OpenDocument.open(
                 url: url, autosaveDelay: .seconds(3600),
                 authorizeWrite: { try fixture.requester.authorizeDocumentSave(at: $0) })
             document.text = "must not replace"
-            #expect(!document.save() && !document.close())
+            #expect(await !document.save())
+            #expect(await !document.close())
             #expect(document.isDirty && document.savedText == "unrelated")
             document.discard()
         }
@@ -128,12 +129,13 @@ private struct AliasSaveCase: Sendable {
         defer { fixture.cleanup() }
         let link = fixture.scratch.url.appending(path: "notes/hardlink.md")
         try FileManager.default.linkItem(at: fixture.actualURL, to: link)
-        let document = try OpenDocument(
+        let document = try await OpenDocument.open(
             url: link, autosaveDelay: .seconds(3600),
             authorizeWrite: { try fixture.requester.authorizeDocumentSave(at: $0) })
         defer { document.discard() }
         document.text = "hardlink buffer"
-        #expect(!document.save() && !document.close())
+        #expect(await !document.save())
+        #expect(await !document.close())
         #expect(document.isDirty && document.savedText == "original")
         #expect(try LifecycleIdentity(link) == fixture.identity)
         #expect(try String(contentsOf: link, encoding: .utf8) == "original")
@@ -142,7 +144,7 @@ private struct AliasSaveCase: Sendable {
         try fixture.repairParent()
         fixture.workspace.reconcileLifecycleOperations()
         #expect(!fixture.workspace.hasPendingLifecycleOperations)
-        #expect(document.save())
+        #expect(await document.save())
     }
 }
 
@@ -192,7 +194,7 @@ private struct AliasSaveCase: Sendable {
         #expect(result.error != nil)
         lexicalURL = subtree ? moved.appending(path: relative) : moved
         let context = requester
-        document = try OpenDocument(
+        document = try await OpenDocument.open(
             url: lexicalURL, autosaveDelay: .seconds(3600),
             authorizeWrite: { try context.authorizeDocumentSave(at: $0) })
         document.versions = VersionStore(folder: root.appending(path: "history"))
@@ -238,11 +240,12 @@ private struct AliasSaveCase: Sendable {
         #expect(try Data(contentsOf: library.storageURL) == settingsBytes)
     }
 
-    func saveUnrelatedDocument() throws {
+    func saveUnrelatedDocument() async throws {
         let file = try scratch.file("notes/unrelated.md", "independent")
-        let other = try OpenDocument(url: file, authorizeWrite: { try requester.authorizeDocumentSave(at: $0) })
+        let other = try await OpenDocument.open(
+            url: file, authorizeWrite: { try requester.authorizeDocumentSave(at: $0) })
         other.text = "unrelated save"
-        #expect(other.close())
+        #expect(await other.close())
         #expect(workspace.hasPendingLifecycleOperations)
     }
 

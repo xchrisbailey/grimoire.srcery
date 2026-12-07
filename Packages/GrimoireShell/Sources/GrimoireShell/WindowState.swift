@@ -94,8 +94,11 @@ public final class WindowState {
     }
     public var columnVisibility: NavigationSplitViewVisibility = .all
     private var visibilityBeforeFocus: NavigationSplitViewVisibility = .all
-    @ObservationIgnored let fileModesDefaults: UserDefaults
+    @ObservationIgnored var fileModesDefaults: UserDefaults
     @ObservationIgnored let versions: VersionStore
+    @ObservationIgnored var openTask: Task<Void, Never>?
+    @ObservationIgnored var openGeneration: UInt64 = 0
+    @ObservationIgnored var pendingReveal: (url: URL, range: NSRange)?
 
     // MARK: - Platform and multi-window hooks
 
@@ -171,6 +174,7 @@ public final class WindowState {
     public func selectProject(_ id: Project.ID?, openLastFile: Bool = true) -> Bool {
         guard id != projectID else { return true }
         guard prepareForRelease(offeringDiscard: true), closeDocument() else { return false }
+        cancelPendingOpen()
         workspace?.deactivate()
         projectID = id
         selectedFile = nil

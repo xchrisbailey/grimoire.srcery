@@ -43,7 +43,7 @@ public extension WindowState {
     func prepareProjectDeletion() -> Bool {
         // Publication handoffs are resolved separately, without changing selection during a staged deletion.
         guard deferredDocuments.isEmpty else { return false }
-        guard document?.save() ?? true else {
+        guard document?.saveSync() ?? true else {
             if let error = document?.saveError { actions.error = error }
             bringToFront()
             return false
@@ -139,7 +139,7 @@ public extension WindowState {
                     throw CreatedDocumentOpenError(url: pending.url)
                 }
                 guard select(pending.url, initialEditorMode: pending.publication.editorCaretUTF16 == nil ? nil : .raw),
-                    document?.url == pending.url
+                    selectedFile?.standardizedFileURL == pending.url.standardizedFileURL
                 else { return }
                 deferredDocuments.removeFirst()
                 if let caret = pending.publication.editorCaretUTF16 {

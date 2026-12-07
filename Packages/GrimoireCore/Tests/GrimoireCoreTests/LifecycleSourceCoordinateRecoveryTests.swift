@@ -107,7 +107,7 @@ import Testing
         let other = Workspace(projectID: otherID, library: fixture.library)
         other.activate()
         defer { other.deactivate() }
-        let document = try OpenDocument(
+        let document = try await OpenDocument.open(
             url: fixture.source, autosaveDelay: .seconds(3600),
             authorizeWrite: { try other.authorizeDocumentSave(at: $0) })
         defer { document.discard() }
@@ -123,15 +123,16 @@ import Testing
         let moved = try #require(result.movedURL)
         let identity = try LifecycleIdentity(moved)
         document.moved(to: moved)
-        #expect(!document.save() && !document.close())
+        #expect(await !document.save())
+        #expect(await !document.close())
         #expect(document.isDirty && document.text == "foreign dirty buffer" && document.savedText == "original {title}")
         #expect(try LifecycleIdentity(moved) == identity)
         #expect(try String(contentsOf: moved, encoding: .utf8) == "original {title}")
         try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
-        #expect(!document.save())
+        #expect(await !document.save())
         fixture.workspace.reconcileLifecycleOperations()
         #expect(!fixture.workspace.hasPendingLifecycleOperations)
-        #expect(document.save())
+        #expect(await document.save())
         #expect(try String(contentsOf: moved, encoding: .utf8) == "foreign dirty buffer")
         #expect(other.project?.templateAssignments.isEmpty == true)
     }

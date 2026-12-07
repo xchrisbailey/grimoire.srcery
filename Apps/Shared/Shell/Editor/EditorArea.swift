@@ -181,7 +181,7 @@ private struct DocumentBanners: View {
                 iconTint: Colors.warning,
                 surface: Colors.warningSubtle
             ) {
-                Button("Keep Mine") { document.keepMine() }
+                Button("Keep Mine") { Task { await document.keepMine() } }
                 Button("Load Theirs") { document.loadTheirs() }
             }
         }
@@ -192,7 +192,7 @@ private struct DocumentBanners: View {
                 surface: Colors.dangerSubtle
             ) {
                 if document.conflict == nil {
-                    Button("Try Again") { document.save() }
+                    Button("Try Again") { Task { await document.save() } }
                 }
             }
         }
