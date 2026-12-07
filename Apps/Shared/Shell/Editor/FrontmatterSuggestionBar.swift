@@ -28,18 +28,20 @@ struct FrontmatterSuggestionBar: View {
     var body: some View {
         if isOffered {
             HStack(spacing: Space.s2) {
-                Image(systemName: "sparkle").foregroundStyle(Colors.primary)
+                Image(systemName: "sparkle")
+                    .foregroundStyle(Colors.primary)
+                    .accessibilityHidden(true)
                 if let suggestion {
                     VStack(alignment: .leading, spacing: Space.s1) {
                         Text(suggestion.title).bedrockType(.callout).foregroundStyle(Colors.text)
-                        Text(suggestion.tags.joined(separator: " · ") + " — " + suggestion.summary)
+                        Text("\(suggestion.tags.joined(separator: " · ")) — \(suggestion.summary)")
                             .bedrockType(.caption)
                             .foregroundStyle(Colors.textMuted)
                             .lineLimit(1)
                     }
                     Spacer()
                     Button("Add") { add(suggestion) }
-                    Button("Dismiss") { dismiss() }
+                    Button("Dismiss", action: dismiss)
                 } else {
                     Text(Phrase.frontmatterSuggestion.text(in: preferences.wording))
                         .bedrockType(.callout)
@@ -48,9 +50,9 @@ struct FrontmatterSuggestionBar: View {
                     if isWorking {
                         ProgressView().controlSize(.small)
                     } else {
-                        Button("Suggest") { suggest() }
+                        Button("Suggest", action: suggest)
                     }
-                    Button("Not now") { dismiss() }
+                    Button("Not now", action: dismiss)
                 }
             }
             .controlSize(.small)

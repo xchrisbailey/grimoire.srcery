@@ -20,9 +20,7 @@ public extension WindowState {
             onStreamIntoSelection(stream, actionName, onError)
             return
         }
-        #if os(macOS)
         editor.streamIntoSelection(stream, actionName: actionName, onError: onError)
-        #endif
     }
 
     /// Streams the response to `request` in place of `range`.
@@ -33,9 +31,7 @@ public extension WindowState {
             onStreamReplacing(stream, range, actionName, onError)
             return
         }
-        #if os(macOS)
         editor.stream(stream, replacing: range, actionName: actionName, onError: onError)
-        #endif
     }
 
     /// Runs an AI spell or selection action the editor planned, streaming the result in.
@@ -61,9 +57,7 @@ public extension WindowState {
             onStreamReplacing(wrapped, cast.range, actionName, onError)
             return
         }
-        #if os(macOS)
         editor.stream(wrapped, replacing: cast.range, actionName: actionName, onError: onError)
-        #endif
     }
 
     private static let writingCommands: [String: WritingCommand] = [

@@ -1,3 +1,4 @@
+import Bedrock
 import GrimoireCore
 import GrimoireEditor
 import SwiftUI
@@ -15,7 +16,7 @@ struct SyntaxHighlightSettings: View {
             if preferences.highlightsSyntax {
                 ForEach(PartOfSpeech.allCases, id: \.self) { part in
                     Toggle(isOn: binding(for: part)) {
-                        HStack(spacing: 8) {
+                        HStack(spacing: Space.s2) {
                             Circle()
                                 .fill(Color(swatch(for: part)))
                                 .frame(width: 10, height: 10)

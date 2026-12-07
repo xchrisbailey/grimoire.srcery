@@ -1,5 +1,6 @@
 import GrimoireCore
 import GrimoireEditor
+import GrimoireShell
 import SwiftUI
 
 /// Settings › Spelling: the checks and substitutions (the same switches as Edit › Spelling
@@ -9,6 +10,7 @@ struct SpellingSettings: View {
     @Environment(ProjectLibrary.self) private var library
     @State private var project: Project.ID?
     @State private var newWord = ""
+    private let capabilities = PlatformSettingsCapabilities.current
 
     var body: some View {
         Form {
@@ -26,7 +28,9 @@ struct SpellingSettings: View {
                 Toggle("Smart dashes", isOn: $preferences.smartDashes)
                 Toggle("Text replacement", isOn: $preferences.textReplacement)
             }
-            if !library.projects.isEmpty { dictionarySection }
+            if capabilities.showsProjectDictionary && !library.projects.isEmpty {
+                dictionarySection
+            }
         }
         .formStyle(.grouped)
         .onAppear { project = project ?? library.projects.first?.id }
@@ -79,37 +83,5 @@ struct SpellingSettings: View {
         } catch {
             library.lastError = error
         }
-    }
-}
-
-extension ProjectLibrary {
-    /// Adds `word` to the project's dictionary, once.
-    func learnWord(_ word: String, in id: Project.ID) throws {
-        try update(id) { project in
-            guard !project.dictionary.contains(where: { $0.caseInsensitiveCompare(word) == .orderedSame }) else {
-                return
-            }
-            project.dictionary.append(word)
-            project.dictionary.sort { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
-        }
-    }
-}
-
-extension Preferences {
-    /// The checks as the editor takes them.
-    var textChecking: TextChecking {
-        TextChecking(
-            spelling: checksSpelling, grammar: checksSpelling && checksGrammar, correction: correctsSpelling,
-            smartQuotes: smartQuotes, smartDashes: smartDashes, textReplacement: textReplacement)
-    }
-
-    /// Takes a change made from the Edit menu.
-    func update(from checking: TextChecking) {
-        checksSpelling = checking.spelling
-        if checking.spelling { checksGrammar = checking.grammar }
-        correctsSpelling = checking.correction
-        smartQuotes = checking.smartQuotes
-        smartDashes = checking.smartDashes
-        textReplacement = checking.textReplacement
     }
 }

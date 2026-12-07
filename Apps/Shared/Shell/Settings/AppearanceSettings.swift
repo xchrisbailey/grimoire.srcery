@@ -1,8 +1,13 @@
 import Bedrock
 import GrimoireCore
 import GrimoireEditor
+import GrimoireShell
 import SwiftUI
 import UniformTypeIdentifiers
+
+#if os(macOS)
+import AppKit
+#endif
 
 /// Settings › Appearance: light or dark, the fonts, the theme for each appearance, and
 /// themes borrowed from VS Code.
@@ -12,9 +17,39 @@ struct AppearanceSettings: View {
     @State private var isDropTargeted = false
     @State private var importError: ImportFailure?
     @State private var removing: Theme?
+    private let capabilities = PlatformSettingsCapabilities.current
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.s4) {
+        #if os(macOS)
+        content
+            .alert(
+                importError?.title ?? "",
+                isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })
+            ) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(importError?.message ?? "")
+            }
+            .confirmationDialog(
+                String(localized: "Remove “\(removing?.name ?? "")”?"),
+                isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })
+            ) {
+                Button("Remove Theme", role: .destructive) {
+                    if let removing { themes.remove(removing.id) }
+                }
+            } message: {
+                Text("The theme is removed from Grimoire. The file it came from isn't touched.")
+            }
+        #else
+        ScrollView {
+            content
+        }
+        #endif
+    }
+
+    private var content: some View {
+        let effectiveThemes = ShellSettings.effectiveThemeIDs(in: themes)
+        return VStack(alignment: .leading, spacing: Space.s4) {
             Picker("Appearance", selection: Binding(get: { themes.appearance }, set: setAppearance)) {
                 Text("Match System").tag(AppearanceMode.system)
                 Text("Light").tag(AppearanceMode.light)
@@ -23,65 +58,79 @@ struct AppearanceSettings: View {
             .pickerStyle(.segmented)
             .fixedSize()
 
-            fonts
+            #if os(macOS)
+            if capabilities.showsFontAndTextSize {
+                fonts
+            }
+            #endif
 
             HStack(alignment: .firstTextBaseline) {
                 Text("Themes")
                     .bedrockType(.title3)
                 Spacer()
-                Button("Borrow a look from VS Code…", action: chooseFile)
+                #if os(macOS)
+                if capabilities.showsThemeImport {
+                    Button("Borrow a look from VS Code…", action: chooseFile)
+                }
+                #endif
             }
-            HStack(spacing: Space.s4) {
-                themePicker(
-                    String(localized: "Light"), dark: false, selection: themes.lightThemeID, set: themes.setLightTheme)
-                themePicker(
-                    String(localized: "Dark"), dark: true, selection: themes.darkThemeID, set: themes.setDarkTheme)
-            }
-
-            ScrollView {
-                VStack(spacing: Space.s2) {
-                    ForEach(themes.themes) { theme in
-                        ThemeRow(
-                            theme: theme, isLight: theme.id == themes.lightTheme.id,
-                            isDark: theme.id == themes.darkTheme.id,
-                            useForLight: { themes.setLightTheme(theme.id) },
-                            useForDark: { themes.setDarkTheme(theme.id) },
-                            remove: { removing = theme })
-                    }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Space.s4) {
+                    themePicker(
+                        String(localized: "Light"), dark: false, selection: effectiveThemes.light,
+                        set: themes.setLightTheme)
+                    themePicker(
+                        String(localized: "Dark"), dark: true, selection: effectiveThemes.dark,
+                        set: themes.setDarkTheme)
+                }
+                VStack(alignment: .leading, spacing: Space.s2) {
+                    themePicker(
+                        String(localized: "Light"), dark: false, selection: effectiveThemes.light,
+                        set: themes.setLightTheme)
+                    themePicker(
+                        String(localized: "Dark"), dark: true, selection: effectiveThemes.dark,
+                        set: themes.setDarkTheme)
                 }
             }
+
+            #if os(macOS)
+            ScrollView {
+                themeList
+            }
             .frame(minHeight: 200, maxHeight: 280)
+            #else
+            themeList
+            #endif
 
-            dropZone
+            #if os(macOS)
+            if capabilities.showsThemeImport {
+                dropZone
 
-            Text(
-                // swiftlint:disable:next line_length
-                "Imported themes bring their editor and syntax colors. Semantic token colors aren't used, and anything a theme leaves out comes from Bedrock."
-            )
-            .bedrockType(.caption)
-            .foregroundStyle(Colors.textMuted)
-            .fixedSize(horizontal: false, vertical: true)
+                Text(
+                    // swiftlint:disable:next line_length
+                    "Imported themes bring their editor and syntax colors. Semantic token colors aren't used, and anything a theme leaves out comes from Bedrock."
+                )
+                .bedrockType(.caption)
+                .foregroundStyle(Colors.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            #endif
 
             wording
         }
         .padding(Space.s5)
-        .alert(
-            importError?.title ?? "",
-            isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })
-        ) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(importError?.message ?? "")
-        }
-        .confirmationDialog(
-            String(localized: "Remove “\(removing?.name ?? "")”?"),
-            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })
-        ) {
-            Button("Remove Theme", role: .destructive) {
-                if let removing { themes.remove(removing.id) }
+    }
+
+    private var themeList: some View {
+        VStack(spacing: Space.s2) {
+            ForEach(themes.themes) { theme in
+                ThemeRow(
+                    theme: theme, isLight: theme.id == themes.lightTheme.id,
+                    isDark: theme.id == themes.darkTheme.id,
+                    useForLight: { themes.setLightTheme(theme.id) },
+                    useForDark: { themes.setDarkTheme(theme.id) },
+                    remove: { removing = theme })
             }
-        } message: {
-            Text("The theme is removed from Grimoire. The file it came from isn't touched.")
         }
     }
 
@@ -101,6 +150,7 @@ struct AppearanceSettings: View {
         }
     }
 
+    #if os(macOS)
     /// The prose and code families and sizes, applied to open editors as they change.
     private var fonts: some View {
         VStack(alignment: .leading, spacing: Space.s3) {
@@ -149,6 +199,7 @@ struct AppearanceSettings: View {
         .accessibilityLabel(title)
         .fixedSize()
     }
+    #endif
 
     /// Themes made for this appearance first, then the rest.
     private func themePicker(
@@ -166,11 +217,13 @@ struct AppearanceSettings: View {
         .fixedSize()
     }
 
+    #if os(macOS)
     private var dropZone: some View {
         HStack(spacing: Space.s3) {
             Image(systemName: "sparkle")
                 .bedrockType(.title3)
                 .foregroundStyle(Colors.primary)
+                .accessibilityHidden(true)
             Text("Drop a VS Code theme here (.json or .vsix) to borrow its look.")
                 .bedrockType(.callout)
                 .foregroundStyle(Colors.textMuted)
@@ -192,12 +245,16 @@ struct AppearanceSettings: View {
             isDropTargeted = $0
         }
     }
+    #endif
 
     private func setAppearance(_ mode: AppearanceMode) {
         themes.setAppearance(mode)
+        #if os(macOS)
         themes.applyAppearance()
+        #endif
     }
 
+    #if os(macOS)
     private func chooseFile() {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.json] + ["vsix", "tmTheme"].compactMap { UTType(filenameExtension: $0) }
@@ -216,6 +273,7 @@ struct AppearanceSettings: View {
                 message: error.localizedDescription)
         }
     }
+    #endif
 
     private struct ImportFailure {
         var title: String
@@ -293,6 +351,10 @@ private struct ThemeRow: View {
                 .padding(.vertical, Space.s1)
                 .foregroundStyle(isOn ? Colors.onPrimary : Colors.textMuted)
                 .background(isOn ? Colors.primary : Colors.bgSubtle, in: .capsule)
+                #if os(iOS)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(.rect)
+                #endif
         }
         .buttonStyle(.plain)
         .help(isOn ? Text("Used in \(title) mode") : Text("Use in \(title) mode"))

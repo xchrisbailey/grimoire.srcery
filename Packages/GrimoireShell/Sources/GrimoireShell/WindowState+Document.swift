@@ -89,21 +89,17 @@ extension WindowState {
             onRevealRange(range)
             return
         }
-        #if os(macOS)
         // The editor takes the new text on its next update.
         DispatchQueue.main.async { [editor] in
             DispatchQueue.main.async { editor.reveal(range) }
         }
-        #endif
     }
 
     /// The open document's headings, in order.
     public var headings: [DocumentHeading] {
-        #if os(macOS)
         if editor.hasEditor {
             return editor.headings.map { DocumentHeading(title: $0.title, level: $0.level, offset: $0.offset) }
         }
-        #endif
         guard let document else { return [] }
         let flavor = DocumentFlavor(pathExtension: document.url.pathExtension) ?? .markdown
         return DocumentHeading.extract(from: document.text, flavor: flavor)
@@ -115,9 +111,7 @@ extension WindowState {
             onRevealRange(range)
             return
         }
-        #if os(macOS)
         editor.reveal(range)
-        #endif
     }
 
     public func newFile() {
@@ -132,9 +126,7 @@ extension WindowState {
 
     func closeDocument() -> Bool {
         guard document?.close() ?? true else { return false }
-        #if os(macOS)
         editor.cancelPendingReveal()
-        #endif
         document = nil
         openError = nil
         return true
@@ -170,9 +162,7 @@ extension WindowState {
 
     /// Lets go of a document whose edits the user chose to discard. Nothing is written to its file.
     public func releaseDiscardedDocument() {
-        #if os(macOS)
         editor.cancelPendingReveal()
-        #endif
         document = nil
         openError = nil
         selectedFile = nil
