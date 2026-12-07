@@ -2,6 +2,7 @@ import AppKit
 import Bedrock
 import GrimoireCore
 import GrimoireEditor
+import GrimoireShell
 import SwiftUI
 
 /// One window: the project sidebar and the editor.
@@ -34,7 +35,7 @@ struct ContentView: View {
         }
         .frame(minWidth: 640, minHeight: 400)
         .onAppear {
-            if window == nil { window = ExternalOpens.shared.reclaimBlocked() ?? WindowState(library: library) }
+            if window == nil { window = ExternalOpens.shared.reclaimBlocked() ?? ExternalOpens.shared.makeWindow() }
             ThemeLibrary.shared.applyAppearance()
         }
     }
@@ -132,7 +133,7 @@ private struct WindowContent: View {
         }
     }
 
-    private func items(for palette: Palette) -> [PaletteItem] {
+    private func items(for palette: GrimoireShell.Palette) -> [PaletteItem] {
         switch palette {
         case .summon:
             window.index.documents.map { document in

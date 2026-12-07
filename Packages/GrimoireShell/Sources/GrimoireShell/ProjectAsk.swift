@@ -1,34 +1,37 @@
+import Foundation
 import GrimoireCore
 import GrimoireIntelligence
-import SwiftUI
+import Observation
 
 /// Ask your project: a question about the project's pages, answered on the device from the
 /// passages that match it, with each source cited.
 @MainActor @Observable
-final class ProjectAsk {
-    var isActive = false
-    var question = ""
-    private(set) var asked = ""
-    private(set) var answer: ProjectAnswer?
-    private(set) var isAnswering = false
-    private(set) var error: String?
+public final class ProjectAsk {
+    public var isActive = false
+    public var question = ""
+    public private(set) var asked = ""
+    public private(set) var answer: ProjectAnswer?
+    public private(set) var isAnswering = false
+    public private(set) var error: String?
     /// Bumped to ask the question field to take focus.
-    private(set) var focusRequest = 0
+    public private(set) var focusRequest = 0
 
     @ObservationIgnored private var task: Task<Void, Never>?
 
-    func begin() {
+    public init() {}
+
+    public func begin() {
         isActive = true
         focusRequest += 1
     }
 
-    func end() {
+    public func end() {
         isActive = false
         task?.cancel()
         isAnswering = false
     }
 
-    func ask(_ index: SemanticIndex) {
+    public func ask(_ index: SemanticIndex) {
         let question = question.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty else { return }
         task?.cancel()
@@ -51,7 +54,7 @@ final class ProjectAsk {
 }
 
 @MainActor
-extension WindowState {
+public extension WindowState {
     /// The semantic index for this project, made when intelligence is on for it.
     func currentSemanticIndex() -> SemanticIndex? {
         guard let projectID, intelligenceAllowed, SemanticIndex.isAvailable else {
@@ -76,7 +79,7 @@ extension WindowState {
 
     /// Whether AI may run for this project (the model itself may still be missing).
     private var intelligenceAllowed: Bool {
-        Preferences.shared.intelligenceEnabled(for: project)
+        preferences.intelligenceEnabled(for: project)
     }
 
     func askProject() {

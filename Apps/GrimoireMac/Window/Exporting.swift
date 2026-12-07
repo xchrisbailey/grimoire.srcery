@@ -2,6 +2,7 @@ import AppKit
 import CoreTransferable
 import GrimoireCore
 import GrimoireEditor
+import GrimoireShell
 import SwiftUI
 import UniformTypeIdentifiers
 

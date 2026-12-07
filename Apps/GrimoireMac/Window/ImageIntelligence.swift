@@ -3,23 +3,9 @@ import Bedrock
 import GrimoireCore
 import GrimoireEditor
 import GrimoireIntelligence
+import GrimoireShell
 import ImageIO
 import SwiftUI
-
-/// Alt text offered for an image: still being written while `alt` is nil.
-struct AltTextOffer: Equatable {
-    var image: URL
-    var alt: String?
-}
-
-/// An image read as markdown, waiting in a sheet to be checked and put in.
-struct ImageMarkdownDraft: Identifiable, Equatable {
-    let id = UUID()
-    /// Nil while the image is still being read.
-    var markdown: String?
-    /// The image's link, to put the markdown after; nil for the caret.
-    var after: NSRange?
-}
 
 /// Alt text and image to markdown (#20): runs the model on an image and offers the result.
 @MainActor

@@ -2,6 +2,7 @@ import Bedrock
 import GrimoireCore
 import GrimoireEditor
 import GrimoireIntelligence
+import GrimoireShell
 import SwiftUI
 
 /// Find in Project, in the sidebar: the query and its options, then matches grouped by

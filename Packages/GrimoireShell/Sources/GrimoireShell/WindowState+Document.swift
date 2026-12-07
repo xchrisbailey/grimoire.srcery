@@ -1,0 +1,197 @@
+import Foundation
+import GrimoireCore
+import GrimoireEditor
+import Observation
+
+extension WindowState {
+    // MARK: - Document
+
+    /// Opens `url` in this window, saving and closing whatever was open.
+    @discardableResult
+    public func select(_ url: URL?, initialEditorMode: EditorMode? = nil) -> Bool {
+        if url?.standardizedFileURL == selectedFile?.standardizedFileURL, document != nil || url == nil {
+            return true
+        }
+        guard closeDocument() || resolveRefusedClose() else { return false }
+        selectedFile = url
+        selectedLooseFile = url.flatMap { workspace?.looseFile(at: $0)?.id }
+        guard let url else { return true }
+        editorMode =
+            initialEditorMode
+            ?? FileModes.mode(for: url, default: preferences.opensInRaw ? .raw : .preview, defaults: fileModesDefaults)
+        do {
+            let context = workspace
+            document = try OpenDocument(
+                url: url, autosaveDelay: .seconds(preferences.autosaveDelay),
+                authorizeWrite: { url in try context?.authorizeDocumentSave(at: url) })
+            document?.versions = versions
+            document?.didSave = { [weak self] url in
+                guard let self else { return }
+                workspace?.didSave(url, fileID: selectedLooseFile)
+                reportWorkspaceError()
+                onDidSave?()
+            }
+            openError = nil
+            rememberLastOpenedFile(url)
+        } catch {
+            openError = error
+        }
+        return document != nil
+    }
+
+    /// Opens a markdown file a link pointed at: in this window when it's inside the
+    /// project, otherwise with the platform's external handler.
+    public func openLinkedFile(_ url: URL) {
+        guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else {
+            openError = CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: url.path(percentEncoded: false)])
+            return
+        }
+        if workspace?.reference(for: url) != nil {
+            select(url)
+        } else {
+            openExternalURL?(url)
+        }
+    }
+
+    /// The folder new files go in, as Settings › General says: beside the open file, at
+    /// the top of the first bound folder, or in a named folder inside it (which may not
+    /// exist yet).
+    public var folderForNewFiles: URL? {
+        let first = workspace?.folders.first { $0.status == .available }?.url
+        switch preferences.newFileLocation {
+        case .besideSelection:
+            if let selectedFile, workspace?.reference(for: selectedFile) != nil {
+                return selectedFile.deletingLastPathComponent()
+            }
+            return first
+        case .firstFolder:
+            return first
+        case .subfolder:
+            return FileNaming.folderComponents(preferences.newFileFolder).reduce(first) {
+                $0?.appending(path: $1, directoryHint: .isDirectory)
+            }
+        }
+    }
+
+    /// Where images pasted into `url` are saved, when Settings puts them at the top of the
+    /// bound folder. Nil keeps the editor's default, `assets/` next to the page.
+    public func imageFolder(for url: URL) -> URL? {
+        guard preferences.imageLocation(for: project) == .projectFolder,
+            let root = workspace?.folder(containing: url)?.url
+        else { return nil }
+        return root.appending(path: "assets", directoryHint: .isDirectory)
+    }
+
+    /// Opens `url` and selects `range` in it, for a search result.
+    public func open(_ url: URL, revealing range: NSRange) {
+        guard select(url) else { return }
+        #if os(macOS)
+        // The editor takes the new text on its next update.
+        DispatchQueue.main.async { [editor] in
+            DispatchQueue.main.async { editor.reveal(range) }
+        }
+        #endif
+    }
+
+    public func newFile() {
+        guard let workspace, let folder = folderForNewFiles else { return }
+        actions.createDocument(in: folder, workspace: workspace)
+    }
+
+    func openCreatedDocument(_ created: PublishedDocument) {
+        deferPublishedDocument(created)
+        resumePublishedDocuments()
+    }
+
+    func closeDocument() -> Bool {
+        guard document?.close() ?? true else { return false }
+        #if os(macOS)
+        editor.cancelPendingReveal()
+        #endif
+        document = nil
+        openError = nil
+        return true
+    }
+
+    public func itemMoved(from: URL, to: URL) {
+        moveDeferredDocuments(from: from, to: to)
+        guard let current = selectedFile else { return }
+        let fromPath = from.standardizedFileURL.path(percentEncoded: false)
+        let currentPath = current.standardizedFileURL.path(percentEncoded: false)
+        let newURL: URL
+        if currentPath == fromPath {
+            newURL = to
+        } else if currentPath.hasPrefix(fromPath.hasSuffix("/") ? fromPath : fromPath + "/") {
+            let rest = currentPath.dropFirst(fromPath.count).trimmingPrefix("/")
+            newURL = to.appending(path: String(rest))
+        } else {
+            return
+        }
+        selectedFile = newURL
+        FileModes.remember(editorMode, for: newURL, defaults: fileModesDefaults)
+        document?.moved(to: newURL)
+        rememberLastOpenedFile(newURL)
+    }
+
+    public func itemTrashed(_ url: URL) {
+        guard let current = selectedFile else { return }
+        guard (try? DestructiveLifecyclePlan.affects(url, document: current)) == true else { return }
+        document?.discard()
+        document = nil
+        selectedFile = nil
+    }
+
+    /// Lets go of a document whose edits the user chose to discard. Nothing is written to its file.
+    public func releaseDiscardedDocument() {
+        #if os(macOS)
+        editor.cancelPendingReveal()
+        #endif
+        document = nil
+        openError = nil
+        selectedFile = nil
+        selectedLooseFile = nil
+    }
+
+    /// Settings changed which files are listed, or how long edits wait to save.
+    public func preferencesChanged() {
+        workspace?.setExtensions(Set(preferences.fileExtensions(for: project)))
+        workspace?.setListing(preferences.fileListing)
+        document?.autosaveDelay = .seconds(preferences.autosaveDelay)
+    }
+
+    @discardableResult
+    public func save() -> Bool {
+        guard document?.save() ?? true else { return false }
+        resumePublishedDocuments()
+        return true
+    }
+
+    /// Root changes must not release access while this window still needs it to save.
+    public func projectRootsChanged() {
+        guard prepareForRelease() else { return }
+        workspace?.sync()
+        reportWorkspaceError()
+        let listed = selectedLooseFile.map { workspace?.isListed($0) ?? false } ?? false
+        if let url = selectedFile, workspace?.reference(for: url) == nil, !listed { select(nil) }
+    }
+
+    @discardableResult
+    public func close() -> Bool {
+        guard prepareForRelease(offeringDiscard: true), closeDocument() else {
+            onCloseBlocked?()
+            return false
+        }
+        workspace?.deactivate()
+        onClosed?()
+        return true
+    }
+
+    private func rememberLastOpenedFile(_ url: URL) {
+        guard let projectID, let reference = workspace?.reference(for: url) else { return }
+        do {
+            try library.update(projectID) { $0.lastOpenedFile = reference }
+        } catch {
+            actions.error = error
+        }
+    }
+}

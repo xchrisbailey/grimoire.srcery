@@ -1,67 +1,12 @@
 import Bedrock
 import GrimoireCore
 import GrimoireEditor
+import GrimoireShell
 import SwiftUI
-
-/// One row in a palette: a page to open, a command, a heading.
-struct PaletteItem: Identifiable {
-    var id: String
-    var title: String
-    var subtitle: String = ""
-    /// The keyboard shortcut, shown at the row's end.
-    var shortcut: String = ""
-    var icon: String?
-    /// Extra text the filter matches, such as a file's path.
-    var keywords: String = ""
-    /// Heading level, for indenting the outline.
-    var indent: Int = 0
-    var perform: () -> Void
-}
-
-/// The palettes that float over the window: Open Quickly (⌘P), the command palette (⌘K) and
-/// the heading outline (⇧⌘J).
-enum Palette: Equatable {
-    case summon
-    case incantations
-    case headings
-
-    var prompt: String {
-        switch self {
-        case .summon: String(localized: "Type part of a file name")
-        case .incantations: String(localized: "Type a command")
-        case .headings: String(localized: "Type part of a heading")
-        }
-    }
-
-    func title(in wording: Wording) -> String {
-        switch self {
-        case .summon: Phrase.openQuicklyTitle.text(in: wording)
-        case .incantations: Phrase.commandPaletteTitle.text(in: wording)
-        case .headings: String(localized: "Jump to a heading")
-        }
-    }
-
-    /// What ↵ does, for the footer.
-    func returnHint(in wording: Wording) -> String {
-        switch self {
-        case .summon: Phrase.openQuicklyFooter.text(in: wording)
-        case .incantations: Phrase.commandPaletteFooter.text(in: wording)
-        case .headings: String(localized: "↵ jump")
-        }
-    }
-
-    func emptyMessage(in wording: Wording) -> String {
-        switch self {
-        case .summon: String(localized: "No pages match.")
-        case .incantations: Phrase.commandPaletteEmptyState.text(in: wording)
-        case .headings: String(localized: "No headings match.")
-        }
-    }
-}
 
 /// A search field over a ranked list: type to filter, ↑↓ to choose, ↵ to run, esc to close.
 struct PaletteView: View {
-    let palette: Palette
+    let palette: GrimoireShell.Palette
     let items: [PaletteItem]
     let close: () -> Void
 

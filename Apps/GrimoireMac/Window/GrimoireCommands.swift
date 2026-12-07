@@ -2,6 +2,7 @@ import AppKit
 import GrimoireCore
 import GrimoireEditor
 import GrimoireIntelligence
+import GrimoireShell
 import SwiftUI
 
 /// The File and View menu commands. Menu bar titles stay plain, per the brand voice.

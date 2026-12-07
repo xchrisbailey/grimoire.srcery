@@ -1,6 +1,7 @@
 import GrimoireCore
 import GrimoireEditor
 import GrimoireIntelligence
+import GrimoireShell
 import SwiftUI
 
 /// Running AI requests from the window: into the editor, with failures shown plainly.

@@ -2,6 +2,7 @@ import Bedrock
 import GrimoireCore
 import GrimoireEditor
 import GrimoireIntelligence
+import GrimoireShell
 import SwiftUI
 
 /// Above a page with no frontmatter: an offer to add a title, tags and summary. It

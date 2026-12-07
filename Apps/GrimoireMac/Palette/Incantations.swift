@@ -2,6 +2,7 @@ import AppKit
 import GrimoireCore
 import GrimoireEditor
 import GrimoireIntelligence
+import GrimoireShell
 import SwiftUI
 
 /// Every command in the app as a palette row: the menu bar's commands, spells, themes and
