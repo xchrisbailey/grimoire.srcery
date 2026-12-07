@@ -4,11 +4,12 @@ import GrimoireEditor
 import GrimoireIntelligence
 import GrimoireShell
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Projects and their files: the project switcher on top, one section per project folder,
 /// and "Add a folder" at the foot.
 struct SidebarView: View {
-    let window: WindowState
+    @Bindable var window: WindowState
 
     @State private var preferences = Preferences.shared
 
@@ -42,6 +43,18 @@ struct SidebarView: View {
             }
         }
         .fileActionPrompts(window.actions, workspace: window.workspace, select: { window.select($0) })
+        .fileImporter(
+            isPresented: $window.isAddingFolders,
+            allowedContentTypes: [.folder],
+            allowsMultipleSelection: true
+        ) { result in
+            switch result {
+            case .success(let urls):
+                window.bindFolders(urls)
+            case .failure(let error):
+                window.actions.error = error
+            }
+        }
     }
 
     /// Looks like a search field, as in the brand mockup; opens Open Quickly.
@@ -103,7 +116,7 @@ struct SidebarView: View {
     private var footer: some View {
         HStack {
             Button {
-                window.bindFolders()
+                window.requestBindFolders()
             } label: {
                 Label(Phrase.addFolder.text(in: preferences.wording), systemImage: "plus")
                     .bedrockType(.callout)
@@ -111,6 +124,7 @@ struct SidebarView: View {
             .buttonStyle(.plain)
             .foregroundStyle(Colors.textMuted)
             Spacer()
+            #if os(macOS)
             SettingsLink {
                 Image(systemName: "gearshape")
                     .accessibilityLabel(Text("Settings"))
@@ -118,6 +132,15 @@ struct SidebarView: View {
             .buttonStyle(.plain)
             .foregroundStyle(Colors.textMuted)
             .help(Text("Settings"))
+            #else
+            Button("Settings", systemImage: "gearshape") {
+                window.showsSettings = true
+            }
+            .labelStyle(.iconOnly)
+            .buttonStyle(.plain)
+            .foregroundStyle(Colors.textMuted)
+            .help(Text("Settings"))
+            #endif
         }
         .padding(.horizontal, Space.s3)
         .padding(.vertical, Space.s2)

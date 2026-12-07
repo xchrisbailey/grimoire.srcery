@@ -109,7 +109,7 @@ struct ProjectSwitcher: View {
     private func deleteCurrent() {
         guard let current else { return }
         do {
-            try ExternalOpens.shared.deleteProject(current.id, in: library)
+            try window.deleteProject(current.id)
         } catch {
             window.actions.error = error
         }

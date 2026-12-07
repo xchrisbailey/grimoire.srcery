@@ -44,6 +44,13 @@ final class ExternalOpens {
         window.confirmDiscardLoss = { name in
             DiscardPrompt.confirmLoss(name: name) == .discard
         }
+        window.onBindFolders = { [weak window] in
+            window?.bindFolders()
+        }
+        window.onDeleteProject = { [weak self, weak window] id in
+            guard let self, let window else { return false }
+            return try deleteProject(id, in: window.library)
+        }
         window.openExternalURL = { NSWorkspace.shared.open($0) }
         window.onImageCommand = { [weak window] cast in
             window?.runImageCommand(cast) ?? false

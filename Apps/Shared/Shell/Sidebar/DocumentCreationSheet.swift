@@ -1,16 +1,23 @@
-import AppKit
 import Bedrock
 import GrimoireCore
 import GrimoireShell
 import SwiftUI
 import UniformTypeIdentifiers
+#if os(macOS)
+import AppKit
+#endif
 
 struct DocumentCreationSheet: View {
     @Bindable var actions: FileActions
     let workspace: Workspace
     @FocusState private var nameFocused: Bool
     @State private var replacementSource: URL?
+    @State private var isChoosingReplacement = false
     @State private var preferences = Preferences.shared
+
+    private static let markdownTypes: [UTType] = [
+        UTType(filenameExtension: "md") ?? .plainText, UTType(filenameExtension: "mdx") ?? .text,
+    ]
 
     private var validation: String? {
         guard actions.creationNameEdited else { return nil }
@@ -63,6 +70,8 @@ struct DocumentCreationSheet: View {
                     Spacer()
                     Button("Confirm Replacement") {
                         replacementSource = nil
+                        let accessing = source.startAccessingSecurityScopedResource()
+                        defer { if accessing { source.stopAccessingSecurityScopedResource() } }
                         actions.replaceCreationSource(source, workspace: workspace)
                     }
                 }
@@ -88,8 +97,24 @@ struct DocumentCreationSheet: View {
             }
         }
         .padding(Space.s6)
+        #if os(macOS)
         .frame(width: 520)
+        #else
+        .frame(maxWidth: 520)
+        #endif
         .onAppear { nameFocused = true }
+        .fileImporter(
+            isPresented: $isChoosingReplacement,
+            allowedContentTypes: Self.markdownTypes,
+            allowsMultipleSelection: false
+        ) { result in
+            switch result {
+            case .success(let urls):
+                replacementSource = urls.first
+            case .failure(let error):
+                actions.error = error
+            }
+        }
     }
 
     private func confirm() {
@@ -98,17 +123,19 @@ struct DocumentCreationSheet: View {
     }
 
     private func chooseReplacement() {
+        #if os(macOS)
         let panel = NSOpenPanel()
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
-        panel.allowedContentTypes = [
-            UTType(filenameExtension: "md") ?? .plainText, UTType(filenameExtension: "mdx") ?? .text,
-        ]
+        panel.allowedContentTypes = Self.markdownTypes
         panel.directoryURL = actions.creationPlan?.destination
         panel.message = String(localized: "Choose a Markdown template source inside a project folder.")
         panel.prompt = String(localized: "Choose Replacement…")
         guard panel.runModal() == .OK, let source = panel.url else { return }
         replacementSource = source
+        #else
+        isChoosingReplacement = true
+        #endif
     }
 
     private func ownerPath(_ owner: FileReference) -> String {

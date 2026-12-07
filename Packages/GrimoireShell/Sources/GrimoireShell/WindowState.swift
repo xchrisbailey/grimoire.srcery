@@ -78,6 +78,8 @@ public final class WindowState {
     /// Why the selected file couldn't be opened.
     public var openError: Error?
     public var projectPrompt: ProjectPrompt?
+    public var isAddingFolders = false
+    public var showsSettings = false
     public var focusMode = false
     /// Preview or Raw for the open file. Each file remembers its own.
     public var editorMode: EditorMode = .preview {
@@ -96,6 +98,8 @@ public final class WindowState {
 
     @ObservationIgnored public var confirmDiscard: ((ReleaseRefusal, String) -> Bool)?
     @ObservationIgnored public var confirmDiscardLoss: ((String) -> Bool)?
+    @ObservationIgnored public var onBindFolders: (() -> Void)?
+    @ObservationIgnored public var onDeleteProject: ((Project.ID) throws -> Bool)?
     @ObservationIgnored public var openExternalURL: ((URL) -> Void)?
     @ObservationIgnored public var onRevealRange: ((NSRange) -> Void)?
     @ObservationIgnored public var onCheckIntelligenceAvailable: ((Project?) -> Bool)?
@@ -185,6 +189,33 @@ public final class WindowState {
         self.workspace = workspace
         if openLastFile, let reference = project?.lastOpenedFile, let url = workspace.url(for: reference) {
             select(url)
+        }
+        return true
+    }
+
+    /// Asks the platform folder picker (or SwiftUI `fileImporter` via `isAddingFolders`) to
+    /// choose folders for this window's project.
+    public func requestBindFolders() {
+        guard projectID != nil else { return }
+        if let onBindFolders {
+            onBindFolders()
+        } else {
+            isAddingFolders = true
+        }
+    }
+
+    /// Deletes `id`, coordinating multi-window projects through `onDeleteProject` when set.
+    @discardableResult
+    public func deleteProject(_ id: Project.ID) throws -> Bool {
+        if let onDeleteProject {
+            return try onDeleteProject(id)
+        }
+        guard prepareProjectDeletion() else { return false }
+        try library.deleteProject(id)
+        if projectID == id {
+            let fallback = library.projects.first?.id
+            let transitioned = selectProject(fallback, openLastFile: false)
+            precondition(transitioned, "A prepared project deletion must retire its saved documents")
         }
         return true
     }

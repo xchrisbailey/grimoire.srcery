@@ -97,6 +97,38 @@ public extension FileActions {
         }
     }
 
+    func startRegrant(_ folderID: FolderRoot.ID) {
+        regrantingFolder = folderID
+    }
+
+    func finishRegrantPick(for folderID: FolderRoot.ID, url: URL, workspace: Workspace) {
+        regrantingFolder = nil
+        do {
+            let plan = try workspace.prepareRootAccess(to: folderID, with: url)
+            if plan.requiresConfirmation {
+                pendingRootAccessPlan = plan
+            } else {
+                try workspace.confirmRootAccess(plan)
+            }
+        } catch {
+            self.error = error
+        }
+    }
+
+    func confirmPendingRootAccess(workspace: Workspace) {
+        guard let plan = pendingRootAccessPlan else { return }
+        pendingRootAccessPlan = nil
+        do {
+            try workspace.confirmRootAccess(plan)
+        } catch {
+            self.error = error
+        }
+    }
+
+    func cancelPendingRootAccess() {
+        pendingRootAccessPlan = nil
+    }
+
     private func perform(_ workspace: Workspace, near url: URL, _ operation: () throws -> Void) {
         do {
             try operation()

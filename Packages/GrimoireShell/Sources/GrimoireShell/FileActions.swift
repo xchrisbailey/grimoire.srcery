@@ -26,6 +26,8 @@ public final class FileActions {
     public var newAlias = ""
     public var destructivePlan: DestructiveLifecyclePlan?
     public var destructiveNotice: String?
+    public var regrantingFolder: FolderRoot.ID?
+    public var pendingRootAccessPlan: RootAccessPlan?
     public var error: Error?
     public var configuringTemplate: URL?
     public var creationPlan: DocumentCreationPlan?

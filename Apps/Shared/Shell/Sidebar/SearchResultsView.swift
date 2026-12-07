@@ -53,9 +53,14 @@ struct SearchResultsView: View {
                 ForEach(search.results) { file in
                     Section {
                         ForEach(file.matches, id: \.range) { match in
-                            MatchRow(match: match)
-                                .contentShape(.rect)
-                                .onTapGesture { window.open(file.document.url, revealing: match.range) }
+                            Button {
+                                window.open(file.document.url, revealing: match.range)
+                            } label: {
+                                MatchRow(match: match)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
                         }
                     } header: {
                         HStack(spacing: Space.s2) {
@@ -77,12 +82,15 @@ struct SearchResultsView: View {
                 if !search.related.isEmpty {
                     Section {
                         ForEach(search.related) { hit in
-                            PassageRow(hit: hit)
-                                .contentShape(.rect)
-                                .onTapGesture {
-                                    window.open(
-                                        hit.passage.url, revealing: NSRange(location: hit.passage.location, length: 0))
-                                }
+                            Button {
+                                window.open(
+                                    hit.passage.url, revealing: NSRange(location: hit.passage.location, length: 0))
+                            } label: {
+                                PassageRow(hit: hit)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
                         }
                     } header: {
                         Label("Related passages", systemImage: "sparkles")
@@ -143,28 +151,5 @@ private struct MatchRow: View {
         text[lower..<upper].foregroundColor = Colors.primaryText
         text[lower..<upper].backgroundColor = Colors.primarySubtle
         return text
-    }
-}
-
-/// A passage found by meaning: where it is, and its first lines.
-struct PassageRow: View {
-    let hit: PassageHit
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Space.s1) {
-            Text(place)
-                .bedrockType(.caption)
-                .foregroundStyle(Colors.textMuted)
-                .lineLimit(1)
-                .truncationMode(.head)
-            Text(hit.passage.text)
-                .bedrockType(.callout)
-                .foregroundStyle(Colors.textMuted)
-                .lineLimit(2)
-        }
-    }
-
-    private var place: String {
-        [hit.passage.path, hit.passage.heading].compactMap { $0 }.joined(separator: " › ")
     }
 }

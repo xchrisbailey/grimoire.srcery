@@ -257,4 +257,48 @@ import Testing
         #expect(!window.focusMode)
         #expect(window.columnVisibility == .doubleColumn)
     }
+
+    @Test func requestBindFoldersTogglesImporterOrDelegatesToPlatformHook() async throws {
+        let scratch = try Scratch()
+        let fixture = try await scratch.makeWindow()
+        let window = fixture.window
+        defer { window.close() }
+
+        #expect(!window.isAddingFolders)
+        window.requestBindFolders()
+        #expect(window.isAddingFolders)
+
+        window.isAddingFolders = false
+        var platformRequests = 0
+        window.onBindFolders = { platformRequests += 1 }
+        window.requestBindFolders()
+        #expect(!window.isAddingFolders)
+        #expect(platformRequests == 1)
+
+        #expect(window.selectProject(nil))
+        window.requestBindFolders()
+        #expect(!window.isAddingFolders)
+        #expect(platformRequests == 1)
+    }
+
+    @Test func deletesProjectSelectsFallbackAndDelegatesWhenHooked() async throws {
+        let scratch = try Scratch()
+        let fixture = try await scratch.makeWindow(files: ["note.md": "Body"])
+        let window = fixture.window
+        defer { window.close() }
+
+        let second = try fixture.library.createProject(named: "Second")
+        let deleted = try window.deleteProject(fixture.project.id)
+        #expect(deleted)
+        #expect(fixture.library.project(fixture.project.id) == nil)
+        #expect(window.projectID == second.id)
+
+        var hookedID: Project.ID?
+        window.onDeleteProject = { id in
+            hookedID = id
+            return true
+        }
+        #expect(try window.deleteProject(second.id))
+        #expect(hookedID == second.id)
+    }
 }

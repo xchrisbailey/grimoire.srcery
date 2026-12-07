@@ -92,4 +92,43 @@ import Testing
         window.actions.finishAlias(workspace: workspace)
         #expect(window.project?.roots.first { $0.name == "extra-one" }?.displayName == "Grimoire Notes")
     }
+
+    @Test func regrantsFolderDirectlyOrPausesForTemplateConfirmation() async throws {
+        let scratch = try Scratch()
+        let fixture = try await scratch.makeWindow(files: ["template.md": "# Template\n"])
+        let window = fixture.window
+        let workspace = try #require(window.workspace)
+        defer { window.close() }
+
+        let rootFolder = try #require(workspace.folders.first)
+        let plainReplacement = try scratch.folder("notes-moved")
+
+        window.actions.startRegrant(rootFolder.id)
+        #expect(window.actions.regrantingFolder == rootFolder.id)
+
+        window.actions.finishRegrantPick(for: rootFolder.id, url: plainReplacement, workspace: workspace)
+        #expect(window.actions.regrantingFolder == nil)
+        #expect(window.actions.pendingRootAccessPlan == nil)
+        #expect(window.project?.root(rootFolder.id)?.name == "notes-moved")
+
+        // When a template assignment exists on the root, regranting to a different folder pauses for confirmation.
+        try Data("# Template\n".utf8).write(to: plainReplacement.appending(path: "template.md"))
+        try workspace.assignTemplate(plainReplacement.appending(path: "template.md"), to: plainReplacement)
+        let secondReplacement = try scratch.folder("notes-second")
+        try Data("# Template\n".utf8).write(to: secondReplacement.appending(path: "template.md"))
+
+        window.actions.finishRegrantPick(for: rootFolder.id, url: secondReplacement, workspace: workspace)
+        #expect(window.actions.pendingRootAccessPlan?.requiresConfirmation == true)
+        #expect(window.project?.root(rootFolder.id)?.name == "notes-moved")
+
+        window.actions.cancelPendingRootAccess()
+        #expect(window.actions.pendingRootAccessPlan == nil)
+        #expect(window.project?.root(rootFolder.id)?.name == "notes-moved")
+
+        window.actions.finishRegrantPick(for: rootFolder.id, url: secondReplacement, workspace: workspace)
+        #expect(window.actions.pendingRootAccessPlan != nil)
+        window.actions.confirmPendingRootAccess(workspace: workspace)
+        #expect(window.actions.pendingRootAccessPlan == nil)
+        #expect(window.project?.root(rootFolder.id)?.name == "notes-second")
+    }
 }
