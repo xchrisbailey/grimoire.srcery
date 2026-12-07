@@ -2,6 +2,7 @@ import AppKit
 import Bedrock
 import GrimoireCore
 import GrimoireEditor
+import GrimoireShell
 import SwiftUI
 
 /// The project's files: one collapsible section per bound folder, with only `.md` and

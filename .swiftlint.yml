@@ -26,6 +26,15 @@ custom_rules:
     message: "GrimoireCore and GrimoireIntelligence stay free of UI frameworks and Bedrock."
     severity: error
 
+  shell_no_platform_ui:
+    name: "GrimoireShell stays free of AppKit and UIKit"
+    included:
+      - "/Packages/GrimoireShell/Sources/"
+    regex: '^\s*(?:@\w+(?:\([^)]*\))?\s+)*import\s+(?:(?:class|struct|enum|protocol|func|var|let|typealias)\s+)?(?:AppKit|UIKit)\b'
+    excluded_match_kinds: [comment, doccomment]
+    message: "GrimoireShell stays free of AppKit and UIKit; put platform hooks in the app targets."
+    severity: error
+
   # App chrome uses Bedrock tokens. GrimoireEditor's Brand, Engine and Export folders hold the
   # editor canvas, syntax highlighting and HTML/PDF export, which use Theme, BrandPalette and
   # BrandFont on purpose, so they are left out. The patterns are SwiftUI-only, so the AppKit

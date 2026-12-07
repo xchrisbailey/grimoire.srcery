@@ -1,6 +1,7 @@
 import Bedrock
 import GrimoireCore
 import GrimoireEditor
+import GrimoireShell
 import SwiftUI
 
 /// The detail column: the open document, or an empty state when nothing is selected.

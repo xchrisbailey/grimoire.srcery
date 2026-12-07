@@ -1,5 +1,6 @@
 import Bedrock
 import GrimoireCore
+import GrimoireShell
 import SwiftUI
 
 struct DestructiveLifecyclePrompt: ViewModifier {

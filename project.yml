@@ -45,6 +45,8 @@ packages:
     path: Packages/GrimoireEditor
   GrimoireIntelligence:
     path: Packages/GrimoireIntelligence
+  GrimoireShell:
+    path: Packages/GrimoireShell
   # Mac target only. Pinned exactly so the framework and the sign_update and
   # generate_appcast tools the release workflow runs are always the same version.
   Sparkle:
@@ -73,6 +75,7 @@ targets:
       - package: GrimoireCore
       - package: GrimoireEditor
       - package: GrimoireIntelligence
+      - package: GrimoireShell
       - package: Sparkle
       - package: Bedrock
     settings:
@@ -110,6 +113,7 @@ targets:
       - package: GrimoireCore
       - package: GrimoireEditor
       - package: GrimoireIntelligence
+      - package: GrimoireShell
       - package: Bedrock
     settings:
       base:

@@ -1,6 +1,7 @@
 import GrimoireCore
 import GrimoireEditor
 import GrimoireIntelligence
+import GrimoireShell
 import SwiftUI
 
 extension Incantations {

@@ -2,6 +2,7 @@ import Bedrock
 import GrimoireCore
 import GrimoireEditor
 import GrimoireIntelligence
+import GrimoireShell
 import SwiftUI
 
 /// Ask your project, in the sidebar: a question, the answer as it's written, and the

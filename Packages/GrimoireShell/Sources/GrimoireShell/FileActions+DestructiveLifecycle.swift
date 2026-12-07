@@ -1,7 +1,7 @@
+import Foundation
 import GrimoireCore
-import SwiftUI
 
-extension FileActions {
+public extension FileActions {
     func unbind(_ folder: BoundFolder, from workspace: Workspace) {
         do {
             destructivePlan = try workspace.prepareUnbind(folder.id)
