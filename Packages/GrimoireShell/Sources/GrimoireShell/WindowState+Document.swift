@@ -9,34 +9,87 @@ extension WindowState {
     /// Opens `url` in this window, saving and closing whatever was open.
     @discardableResult
     public func select(_ url: URL?, initialEditorMode: EditorMode? = nil) -> Bool {
-        if url?.standardizedFileURL == selectedFile?.standardizedFileURL, document != nil || url == nil {
+        if url?.standardizedFileURL == selectedFile?.standardizedFileURL,
+            document != nil || url == nil || openTask != nil
+        {
             return true
         }
         guard closeDocument() || resolveRefusedClose() else { return false }
+        cancelPendingOpen()
         selectedFile = url
         selectedLooseFile = url.flatMap { workspace?.looseFile(at: $0)?.id }
+        openError = nil
         guard let url else { return true }
         editorMode =
             initialEditorMode
             ?? FileModes.mode(for: url, default: preferences.opensInRaw ? .raw : .preview, defaults: fileModesDefaults)
-        do {
-            let context = workspace
-            document = try OpenDocument(
-                url: url, autosaveDelay: .seconds(preferences.autosaveDelay),
-                authorizeWrite: { url in try context?.authorizeDocumentSave(at: url) })
-            document?.versions = versions
-            document?.didSave = { [weak self] url in
-                guard let self else { return }
-                workspace?.didSave(url, fileID: selectedLooseFile)
-                reportWorkspaceError()
-                onDidSave?()
+        openTask = startOpenTask(
+            url: url, generation: openGeneration, context: workspace, looseFileID: selectedLooseFile)
+        return true
+    }
+
+    private func startOpenTask(
+        url: URL, generation: UInt64, context: Workspace?, looseFileID: LooseFile.ID?
+    ) -> Task<Void, Never> {
+        Task { [weak self] in
+            guard let self else { return }
+            defer {
+                if openGeneration == generation { openTask = nil }
             }
-            openError = nil
-            rememberLastOpenedFile(url)
-        } catch {
-            openError = error
+            do {
+                let opened = try await OpenDocument.open(
+                    url: url, autosaveDelay: .seconds(preferences.autosaveDelay),
+                    authorizeWrite: { url in try context?.authorizeDocumentSave(at: url) })
+                guard !Task.isCancelled, isCurrentOpen(url: url, generation: generation, context: context) else {
+                    opened.discard()
+                    return
+                }
+                finishOpening(opened, at: url, looseFileID: looseFileID)
+            } catch is CancellationError {
+                return
+            } catch {
+                guard !Task.isCancelled, isCurrentOpen(url: url, generation: generation, context: context) else {
+                    return
+                }
+                openError = error
+            }
         }
-        return document != nil
+    }
+
+    private func isCurrentOpen(url: URL, generation: UInt64, context: Workspace?) -> Bool {
+        openGeneration == generation
+            && selectedFile?.standardizedFileURL == url.standardizedFileURL
+            && workspace === context
+    }
+
+    private func finishOpening(_ opened: OpenDocument, at url: URL, looseFileID: LooseFile.ID?) {
+        opened.versions = versions
+        opened.didSave = { [weak self] url in
+            guard let self else { return }
+            workspace?.didSave(url, fileID: looseFileID)
+            reportWorkspaceError()
+            onDidSave?()
+        }
+        document = opened
+        openError = nil
+        rememberLastOpenedFile(url)
+        if let pendingReveal, pendingReveal.url.standardizedFileURL == url.standardizedFileURL {
+            let range = pendingReveal.range
+            self.pendingReveal = nil
+            revealOpened(range)
+        }
+    }
+
+    /// Waits for any in-flight page open started by `select(_:)` to finish.
+    public func waitForOpen() async {
+        await openTask?.value
+    }
+
+    func cancelPendingOpen() {
+        openTask?.cancel()
+        openTask = nil
+        openGeneration &+= 1
+        pendingReveal = nil
     }
 
     /// Opens a markdown file a link pointed at: in this window when it's inside the
@@ -84,7 +137,15 @@ extension WindowState {
 
     /// Opens `url` and selects `range` in it, for a search result.
     public func open(_ url: URL, revealing range: NSRange) {
+        if document?.url.standardizedFileURL == url.standardizedFileURL {
+            revealOpened(range)
+            return
+        }
         guard select(url) else { return }
+        pendingReveal = (url, range)
+    }
+
+    private func revealOpened(_ range: NSRange) {
         if let onRevealRange {
             onRevealRange(range)
             return
@@ -125,7 +186,8 @@ extension WindowState {
     }
 
     func closeDocument() -> Bool {
-        guard document?.close() ?? true else { return false }
+        guard document?.closeSync() ?? true else { return false }
+        cancelPendingOpen()
         editor.cancelPendingReveal()
         document = nil
         openError = nil
@@ -155,6 +217,7 @@ extension WindowState {
     public func itemTrashed(_ url: URL) {
         guard let current = selectedFile else { return }
         guard (try? DestructiveLifecyclePlan.affects(url, document: current)) == true else { return }
+        cancelPendingOpen()
         document?.discard()
         document = nil
         selectedFile = nil
@@ -162,6 +225,7 @@ extension WindowState {
 
     /// Lets go of a document whose edits the user chose to discard. Nothing is written to its file.
     public func releaseDiscardedDocument() {
+        cancelPendingOpen()
         editor.cancelPendingReveal()
         document = nil
         openError = nil
@@ -178,7 +242,7 @@ extension WindowState {
 
     @discardableResult
     public func save() -> Bool {
-        guard document?.save() ?? true else { return false }
+        guard document?.saveSync() ?? true else { return false }
         resumePublishedDocuments()
         return true
     }

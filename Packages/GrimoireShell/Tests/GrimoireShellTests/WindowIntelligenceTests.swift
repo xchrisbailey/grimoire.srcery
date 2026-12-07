@@ -13,6 +13,7 @@ import Testing
         defer { window.close() }
 
         #expect(window.select(fixture.root.appending(path: "note.md")))
+        await window.waitForOpen()
 
         var available = false
         window.onCheckIntelligenceAvailable = { _ in available }
@@ -66,6 +67,7 @@ import Testing
         let window = fixture.window
         defer { window.close() }
         #expect(window.select(fixture.root.appending(path: "note.md")))
+        await window.waitForOpen()
 
         let translateCast = IntelligenceCast(
             command: "translate", source: "Bonjour", range: NSRange(location: 0, length: 4), language: "French")
@@ -98,6 +100,7 @@ import Testing
         let window = fixture.window
         defer { window.close() }
         #expect(window.select(fixture.root.appending(path: "note.md")))
+        await window.waitForOpen()
 
         window.preferences.usesMagicWording = false
         window.streamWriting = { command, context in

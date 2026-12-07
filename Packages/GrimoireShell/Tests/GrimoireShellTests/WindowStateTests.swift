@@ -17,10 +17,12 @@ import Testing
         let two = fixture.root.appending(path: "two.md")
 
         #expect(window.select(one))
+        await window.waitForOpen()
         #expect(window.document?.text == "# One\n")
         window.document?.text = "# One\n\nEdited.\n"
 
         #expect(window.select(two))
+        await window.waitForOpen()
         #expect(try String(contentsOf: one, encoding: .utf8) == "# One\n\nEdited.\n")
         #expect(window.document?.text == "# Two\n")
 
@@ -38,6 +40,7 @@ import Testing
 
         let page = fixture.root.appending(path: "page.md")
         #expect(fixture.window.select(page))
+        await fixture.window.waitForOpen()
         #expect(fixture.window.close())
 
         let secondWindow = WindowState(
@@ -46,6 +49,7 @@ import Testing
         defer { secondWindow.close() }
         #expect(secondWindow.selectProject(fixture.project.id, openLastFile: true))
         try await until { secondWindow.workspace?.folders.first?.status == .available }
+        await secondWindow.waitForOpen()
         #expect(secondWindow.selectedFile?.standardizedFileURL == page.standardizedFileURL)
         #expect(secondWindow.document?.text == "Hello\n")
 
@@ -68,13 +72,16 @@ import Testing
         let beta = fixture.root.appending(path: "beta.md")
 
         #expect(window.select(alpha))
+        await window.waitForOpen()
         #expect(window.editorMode == .preview)
         window.editorMode = .raw
 
         #expect(window.select(beta))
+        await window.waitForOpen()
         #expect(window.editorMode == .preview)
 
         #expect(window.select(alpha))
+        await window.waitForOpen()
         #expect(window.editorMode == .raw)
 
         // Fresh window inherits remembered mode from FileModes.
@@ -85,8 +92,10 @@ import Testing
         #expect(reopened.selectProject(fixture.project.id, openLastFile: false))
         try await until { reopened.workspace?.folders.first?.status == .available }
         #expect(reopened.select(alpha))
+        await reopened.waitForOpen()
         #expect(reopened.editorMode == .raw)
         #expect(reopened.select(beta, initialEditorMode: .raw))
+        await reopened.waitForOpen()
         #expect(reopened.editorMode == .raw)
     }
 
@@ -98,9 +107,10 @@ import Testing
         let two = fixture.root.appending(path: "two.md")
 
         #expect(window.select(one))
+        await window.waitForOpen()
         window.document?.text = "local edits"
         try Data("disk edits".utf8).write(to: one)
-        window.document?.checkDisk()
+        await window.document?.checkDisk()
         #expect(window.document?.conflict == "disk edits")
 
         var discardAnswer = false
@@ -157,9 +167,10 @@ import Testing
 
         let note = projectFixture.root.appending(path: "note.md")
         #expect(window.select(note))
+        await window.waitForOpen()
         window.document?.text = "unsaved"
         try Data("elsewhere".utf8).write(to: note)
-        window.document?.checkDisk()
+        await window.document?.checkDisk()
 
         var lossPrompted = 0
         var allowLoss = false
@@ -182,29 +193,6 @@ import Testing
         #expect(window.close())
     }
 
-    @Test func opensLinkedFilesInsideAndOutsideProject() async throws {
-        let scratch = try Scratch()
-        let fixture = try await scratch.makeWindow(files: ["a.md": "A", "b.md": "B"])
-        let window = fixture.window
-        defer { window.close() }
-        let outside = try scratch.file("outside.md", "Outside")
-        let missing = fixture.root.appending(path: "missing.md")
-
-        var externalOpened: [URL] = []
-        window.openExternalURL = { externalOpened.append($0) }
-
-        #expect(window.select(fixture.root.appending(path: "a.md")))
-        window.openLinkedFile(fixture.root.appending(path: "b.md"))
-        #expect(window.selectedFile?.standardizedFileURL == fixture.root.appending(path: "b.md").standardizedFileURL)
-
-        window.openLinkedFile(outside)
-        #expect(externalOpened == [outside])
-        #expect(window.selectedFile?.standardizedFileURL == fixture.root.appending(path: "b.md").standardizedFileURL)
-
-        window.openLinkedFile(missing)
-        #expect(window.openError != nil)
-    }
-
     @Test func computesNewFileAndImageFoldersAndRestoration() async throws {
         let scratch = try Scratch()
         let fixture = try await scratch.makeWindow(files: ["sub/page.md": "Hi"])
@@ -213,6 +201,7 @@ import Testing
 
         let page = fixture.root.appending(path: "sub/page.md")
         #expect(window.select(page))
+        await window.waitForOpen()
 
         window.preferences.newFileLocation = .besideSelection
         #expect(

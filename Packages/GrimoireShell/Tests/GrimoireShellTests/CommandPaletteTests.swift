@@ -25,6 +25,7 @@ import Testing
         #expect(filtered.count == 1)
         let target = try #require(filtered.first)
         target.perform()
+        await window.waitForOpen()
 
         #expect(
             window.selectedFile?.standardizedFileURL
@@ -53,6 +54,7 @@ import Testing
 
         let guide = fixture.root.appending(path: "guide.md")
         #expect(window.select(guide))
+        await window.waitForOpen()
 
         var revealed: [NSRange] = []
         window.onRevealRange = { revealed.append($0) }
@@ -94,6 +96,7 @@ import Testing
         #expect(window.selectProject(fixture.project.id, openLastFile: false))
         try await until { window.workspace?.folders.first?.status == .available }
         #expect(window.select(fixture.root.appending(path: "note.md")))
+        await window.waitForOpen()
 
         var boundFoldersCalled = 0
         let handlers = PaletteHandlers(bindFolders: { boundFoldersCalled += 1 })
@@ -121,6 +124,7 @@ import Testing
         #expect(!noDocItems.contains { $0.id == "view.headings" })
 
         #expect(window.select(fixture.root.appending(path: "note.md")))
+        await window.waitForOpen()
         let items = CommandPalette.items(for: .incantations, in: window)
 
         try #require(items.first { $0.id == "view.sidebar" }).perform()
@@ -159,6 +163,7 @@ import Testing
         #expect(CommandPalette.blockCommands(for: window).isEmpty)
 
         #expect(window.select(fixture.root.appending(path: "note.md")))
+        await window.waitForOpen()
         var castSpells: [String] = []
         let handlers = PaletteHandlers(castSpell: { castSpells.append($0.id) })
 

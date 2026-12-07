@@ -65,20 +65,20 @@ import Testing
         let scratch = try Scratch()
         let store = makeStore(scratch)
         let file = try scratch.file("notes/potions.md", "first\n")
-        let document = try OpenDocument(url: file, autosaveDelay: .seconds(60))
+        let document = try await OpenDocument.open(url: file, autosaveDelay: .seconds(60))
         document.versions = store
         document.text = "second\n"
-        document.save()
+        await document.save()
         #expect(store.versions(of: file).compactMap { store.text(of: $0, for: file) } == ["first\n"])
         // Another app rewrites the file; the text it replaced is kept.
         try Data("third\n".utf8).write(to: file)
-        document.checkDisk()
+        await document.checkDisk()
         #expect(document.text == "third\n")
         #expect(store.versions(of: file).first?.reason == .externalChange)
         #expect(store.versions(of: file).first.flatMap { store.text(of: $0, for: file) } == "second\n")
         document.keepVersion(.replaceAll)
         #expect(store.versions(of: file).first?.reason == .replaceAll)
-        document.close()
+        await document.close()
     }
 }
 

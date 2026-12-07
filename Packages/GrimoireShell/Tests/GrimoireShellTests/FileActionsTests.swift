@@ -12,6 +12,7 @@ import Testing
         defer { window.close() }
 
         window.newFile()
+        await window.waitForOpen()
         let created = try #require(window.selectedFile)
         #expect(window.document?.url.standardizedFileURL == created.standardizedFileURL)
         #expect(window.actions.renaming?.standardizedFileURL == created.standardizedFileURL)
@@ -34,6 +35,7 @@ import Testing
         let page = fixture.root.appending(path: "page.md")
         let archive = fixture.root.appending(path: "archive", directoryHint: .isDirectory)
         #expect(window.select(page))
+        await window.waitForOpen()
 
         #expect(window.actions.move([page], into: archive, workspace: workspace))
         let expected = archive.appending(path: "page.md")
@@ -51,6 +53,7 @@ import Testing
 
         let doomed = fixture.root.appending(path: "doomed.md")
         #expect(window.select(doomed))
+        await window.waitForOpen()
         window.document?.text = "Edited before trash"
 
         window.actions.banish(doomed, workspace: workspace)
