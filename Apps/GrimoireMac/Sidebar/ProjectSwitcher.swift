@@ -1,6 +1,7 @@
 import Bedrock
 import GrimoireCore
 import GrimoireEditor
+import GrimoireShell
 import SwiftUI
 
 /// The card at the top of the sidebar: the current project, with a menu to switch,

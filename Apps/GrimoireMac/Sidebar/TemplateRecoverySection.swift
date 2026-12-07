@@ -1,6 +1,7 @@
 import AppKit
 import Bedrock
 import GrimoireCore
+import GrimoireShell
 import SwiftUI
 
 struct TemplateRecoverySection: View {

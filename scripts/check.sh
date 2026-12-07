@@ -7,9 +7,9 @@
 #   --core-runs N   Run GrimoireCore's debug `swift test` N times (default 1). Each run counts,
 #                   so a test that fails now and then fails the check.
 #   --only STEPS    Run just these steps: xcodegen, build-mac, build-ios, test-core,
-#                   test-editor, test-intelligence, perf-core, swift-format, swiftlint,
-#                   package-strings, dmg-layout. A partial run never writes the stamp; it
-#                   exists for working on a failure.
+#                   test-editor, test-shell, test-intelligence, perf-core, swift-format,
+#                   swiftlint, package-strings, dmg-layout. A partial run never writes the
+#                   stamp; it exists for working on a failure.
 #
 # Every step runs even after a failure, so one run reports everything. Full logs go to
 # build/check-logs/<sha>/, with summary.txt beside them. A passing, clean, full run records
@@ -281,6 +281,7 @@ build_step build-ios xcodebuild build -project Grimoire.xcodeproj -scheme Grimoi
 if [ -n "$perf_build_pid" ]; then wait "$perf_build_pid"; fi
 core_step
 package_step test-editor GrimoireEditor
+package_step test-shell GrimoireShell
 
 wait "$intelligence_pid"
 cat "$intelligence_results" >> "$results"

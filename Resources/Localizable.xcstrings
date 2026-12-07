@@ -80,7 +80,8 @@
       "extractionState" : "manual"
     },
     "↵ jump" : {
-      "comment" : "voice: heading outline footer hint for Return"
+      "comment" : "voice: heading outline footer hint for Return",
+      "extractionState" : "manual"
     },
     "↵ open" : {
       "comment" : "plain: quick open footer hint for Return",
@@ -566,7 +567,8 @@
       "comment" : "plain: create and assign an empty ordinary Markdown source"
     },
     "Creation details changed. Review them, then confirm again." : {
-      "comment" : "plain: relevant context changed during naming"
+      "comment" : "plain: relevant context changed during naming",
+      "extractionState" : "manual"
     },
     "Cut" : {
       "comment" : "plain: Edit menu item"
@@ -946,7 +948,8 @@
       "extractionState" : "manual"
     },
     "Jump to a heading" : {
-      "comment" : "plain: title of the heading outline palette"
+      "comment" : "plain: title of the heading outline palette",
+      "extractionState" : "manual"
     },
     "Jump to Heading…" : {
       "comment" : "plain: View menu item that lists the page's headings"
@@ -1148,7 +1151,8 @@
       "comment" : "plain: no active explicit choice inside the selected bound root"
     },
     "No headings match." : {
-      "comment" : "plain: empty heading outline"
+      "comment" : "plain: empty heading outline",
+      "extractionState" : "manual"
     },
     "No incantations match." : {
       "comment" : "voice: empty Incantations palette",
@@ -1159,7 +1163,8 @@
       "extractionState" : "manual"
     },
     "No pages match." : {
-      "comment" : "plain: empty Summon a page palette"
+      "comment" : "plain: empty Summon a page palette",
+      "extractionState" : "manual"
     },
     "No Project" : {
       "comment" : "plain: project switcher label when no project is selected"
@@ -1224,7 +1229,8 @@
       "comment" : "plain: File menu item that opens Summon a page (#14)"
     },
     "Open that file; don’t create another copy." : {
-      "comment" : "plain: recovery after a published document could not be opened"
+      "comment" : "plain: recovery after a published document could not be opened",
+      "extractionState" : "manual"
     },
     "Outline" : {
       "comment" : "plain: /outline spell title (#19)",
@@ -1234,7 +1240,8 @@
       "comment" : "plain: exact folder that owns the displayed choice"
     },
     "Owning folder: %@" : {
-      "comment" : "plain: identifies the assignment supplying a broken template source"
+      "comment" : "plain: identifies the assignment supplying a broken template source",
+      "extractionState" : "manual"
     },
     "Owning folder: %@\nNew choice location: %@\nThis changes only this explicit choice and its inherited scope in this project. Nearer choices and separate project folders are unchanged. Template source references and files are unchanged; a broken source still needs separate repair." : {
       "extractionState" : "manual"
@@ -1725,7 +1732,8 @@
       "comment" : "plain: saved source file reference"
     },
     "Template source: %@" : {
-      "comment" : "plain: identifies a source that blocked creation"
+      "comment" : "plain: identifies a source that blocked creation",
+      "extractionState" : "manual"
     },
     "Template Source: %@" : {
       "extractionState" : "manual"
@@ -1772,7 +1780,8 @@
       "extractionState" : "manual"
     },
     "The document was created at %@, but couldn’t be opened." : {
-      "comment" : "plain: publication succeeded; opening must not retry creation"
+      "comment" : "plain: publication succeeded; opening must not retry creation",
+      "extractionState" : "manual"
     },
     "The empty source was created at %@, but its assignment was not saved. The previous choice is unchanged. After fixing project settings, use Choose Existing File… to assign this source; do not create it again." : {
       "comment" : "plain: partial source authoring success with actionable assignment recovery"
@@ -1826,10 +1835,12 @@
       "comment" : "plain: delete project confirmation message"
     },
     "The replacement was saved, but creation details are unavailable." : {
-      "comment" : "plain: successful settings repair with unavailable pending creation context"
+      "comment" : "plain: successful settings repair with unavailable pending creation context",
+      "extractionState" : "manual"
     },
     "The replacement was saved. You can create the document or cancel without undoing the repair." : {
-      "comment" : "plain: a confirmed assignment repair is independent of document creation"
+      "comment" : "plain: a confirmed assignment repair is independent of document creation",
+      "extractionState" : "manual"
     },
     "The sidebar shows this name instead of the folder's. Leave it empty to use the folder's name." : {
       "comment" : "plain: folder alias prompt message"
@@ -1972,13 +1983,16 @@
       "extractionState" : "manual"
     },
     "Type a command" : {
-      "comment" : "plain: placeholder in Incantations"
+      "comment" : "plain: placeholder in Incantations",
+      "extractionState" : "manual"
     },
     "Type part of a file name" : {
-      "comment" : "plain: placeholder in Summon a page"
+      "comment" : "plain: placeholder in Summon a page",
+      "extractionState" : "manual"
     },
     "Type part of a heading" : {
-      "comment" : "plain: placeholder in the heading outline"
+      "comment" : "plain: placeholder in the heading outline",
+      "extractionState" : "manual"
     },
     "Type shortcut…" : {
       "comment" : "The text displayed when recording a keyboard shortcut.",

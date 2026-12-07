@@ -1,5 +1,6 @@
 import AppKit
 import GrimoireCore
+import GrimoireShell
 import SwiftUI
 
 /// Receives the files Finder and the Dock hand over, and finds a window for each.
@@ -27,6 +28,55 @@ final class ExternalOpens {
 
     private struct WeakWindow {
         weak var window: WindowState?
+    }
+
+    /// Creates a window state wired to this coordinator and the Mac's alerts and windows.
+    func makeWindow() -> WindowState {
+        let window = WindowState(library: library)
+        configure(window)
+        return window
+    }
+
+    func configure(_ window: WindowState) {
+        window.confirmDiscard = { refusal, name in
+            DiscardPrompt.ask(about: refusal, name: name) == .discard
+        }
+        window.confirmDiscardLoss = { name in
+            DiscardPrompt.confirmLoss(name: name) == .discard
+        }
+        window.openExternalURL = { NSWorkspace.shared.open($0) }
+        window.onBringToFront = { [weak window] in
+            window?.hostWindow?.makeKeyAndOrderFront(nil)
+        }
+        window.onDidSave = { [weak self, weak window] in
+            guard let self, let window else { return }
+            saved(window)
+        }
+        window.onItemMoved = { [weak self, weak window] from, to in
+            self?.itemMoved(from: from, to: to, in: window?.projectID)
+        }
+        window.onItemTrashed = { [weak self, weak window] url in
+            self?.itemTrashed(url, in: window?.projectID)
+        }
+        window.onWillRelease = { [weak self, weak window] in
+            guard let self, let window else { return false }
+            return prepareRelease(in: window.projectID)
+        }
+        window.onDidUnbind = { [weak self, weak window] in
+            self?.rootsRemoved(in: window?.projectID)
+        }
+        window.onWillPerformDestructiveOperation = { [weak self, weak window] plan in
+            guard let self, let window else { return false }
+            return prepareDestructiveOperation(plan, in: window.projectID)
+        }
+        window.onCloseBlocked = { [weak self, weak window] in
+            guard let self, let window else { return }
+            retainBlocked(window)
+        }
+        window.onClosed = { [weak self, weak window] in
+            guard let self, let window else { return }
+            unregister(window)
+        }
     }
 
     /// Runs `work` once the app has finished launching, and at once if it has.

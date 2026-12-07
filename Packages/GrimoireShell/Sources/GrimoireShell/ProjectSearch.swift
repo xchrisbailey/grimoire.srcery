@@ -1,55 +1,58 @@
+import Foundation
 import GrimoireCore
 import GrimoireIntelligence
-import SwiftUI
+import Observation
 
 /// Find in Project (⇧⌘E): a query over every page in the window's project, with results
 /// listed in the sidebar by file.
 @MainActor @Observable
-final class ProjectSearch {
-    var isActive = false
-    var query = "" {
+public final class ProjectSearch {
+    public var isActive = false
+    public var query = "" {
         didSet { if query != oldValue { schedule() } }
     }
-    var caseSensitive = false {
+    public var caseSensitive = false {
         didSet { if caseSensitive != oldValue { schedule() } }
     }
-    var regex = false {
+    public var regex = false {
         didSet { if regex != oldValue { schedule() } }
     }
-    var wholeWord = false {
+    public var wholeWord = false {
         didSet { if wholeWord != oldValue { schedule() } }
     }
-    private(set) var results: [FileMatches] = []
+    public private(set) var results: [FileMatches] = []
     /// Passages that match the query's meaning without containing it, when intelligence is on.
-    private(set) var related: [PassageHit] = []
-    private(set) var isSearching = false
+    public private(set) var related: [PassageHit] = []
+    public private(set) var isSearching = false
     /// Bumped to ask the search field to take focus.
-    private(set) var focusRequest = 0
+    public private(set) var focusRequest = 0
 
-    @ObservationIgnored var index: ProjectIndex?
-    @ObservationIgnored var semantic: (() -> SemanticIndex?)?
+    @ObservationIgnored public var index: ProjectIndex?
+    @ObservationIgnored public var semantic: (() -> SemanticIndex?)?
     @ObservationIgnored private var task: Task<Void, Never>?
 
-    var search: TextSearch {
+    public init() {}
+
+    public var search: TextSearch {
         TextSearch(query, caseSensitive: caseSensitive, regex: regex, wholeWord: wholeWord)
     }
 
-    var matchCount: Int { results.reduce(0) { $0 + $1.matches.count } }
+    public var matchCount: Int { results.reduce(0) { $0 + $1.matches.count } }
 
-    func begin(with query: String? = nil) {
+    public func begin(with query: String? = nil) {
         if let query, !query.isEmpty { self.query = query }
         isActive = true
         focusRequest += 1
         schedule()
     }
 
-    func end() {
+    public func end() {
         isActive = false
         task?.cancel()
     }
 
     /// Searches again after a short pause in typing, or now when the index changed.
-    func schedule(after delay: Duration = .milliseconds(120)) {
+    public func schedule(after delay: Duration = .milliseconds(120)) {
         task?.cancel()
         guard isActive, let index, !search.isInvalid, !query.isEmpty else {
             results = []

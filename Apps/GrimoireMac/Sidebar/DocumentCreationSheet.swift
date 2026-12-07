@@ -1,6 +1,7 @@
 import AppKit
 import Bedrock
 import GrimoireCore
+import GrimoireShell
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -118,14 +119,6 @@ struct DocumentCreationSheet: View {
         if let source = plan.source { return source.path }
         if case .useSource(let reference) = plan.assignment?.choice { return ownerPath(reference) }
         return String(localized: "No template")
-    }
-}
-
-struct CreatedDocumentOpenError: LocalizedError {
-    let url: URL
-    var errorDescription: String? {
-        String(localized: "The document was created at \(url.path), but couldn’t be opened.")
-            + "\n" + String(localized: "Open that file; don’t create another copy.")
     }
 }
 

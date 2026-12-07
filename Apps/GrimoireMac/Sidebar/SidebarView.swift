@@ -2,6 +2,7 @@ import Bedrock
 import GrimoireCore
 import GrimoireEditor
 import GrimoireIntelligence
+import GrimoireShell
 import SwiftUI
 
 /// Projects and their files: the project switcher on top, one section per project folder,

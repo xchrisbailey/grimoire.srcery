@@ -1,28 +1,42 @@
-import AppKit
+import Foundation
 import GrimoireCore
 
 /// A published file is never created again just because opening its editor was deferred.
-struct DeferredDocument {
-    var url: URL
-    let publication: PublishedDocument
+public struct DeferredDocument: Sendable {
+    public var url: URL
+    public let publication: PublishedDocument
+
+    public init(url: URL, publication: PublishedDocument) {
+        self.url = url
+        self.publication = publication
+    }
 }
 
-struct CreatedDocumentsOpenError: LocalizedError {
-    let failures: [CreatedDocumentOpenError]
-    var errorDescription: String? {
+public struct CreatedDocumentsOpenError: LocalizedError {
+    public let failures: [CreatedDocumentOpenError]
+
+    public init(failures: [CreatedDocumentOpenError]) {
+        self.failures = failures
+    }
+
+    public var errorDescription: String? {
         failures.compactMap(\.errorDescription).joined(separator: "\n\n")
     }
 }
 
-extension WindowState {
+public extension WindowState {
     func configureDestructiveActions() {
         actions.didUnbind = { [weak self] in
             guard let self else { return }
-            ExternalOpens.shared.rootsRemoved(in: projectID)
+            if let onDidUnbind {
+                onDidUnbind()
+            } else {
+                projectRootsChanged()
+            }
         }
         actions.willPerformDestructiveOperation = { [weak self] plan in
             guard let self else { return false }
-            return ExternalOpens.shared.prepareDestructiveOperation(plan, in: projectID)
+            return onWillPerformDestructiveOperation?(plan) ?? prepareForRelease()
         }
     }
 
@@ -37,7 +51,7 @@ extension WindowState {
         return true
     }
 
-    enum DiscardOffer { case discarded, keptEditing, notOffered }
+    enum DiscardOffer: Equatable, Sendable { case discarded, keptEditing, notOffered }
 
     /// Saves the document so its window, project access or the app can let go of it.
     /// With `offeringDiscard`, a conflict or a failing save asks the user whether to give up
@@ -89,9 +103,10 @@ extension WindowState {
         guard let document, let refusal = document.releaseRefusal else { return .notOffered }
         let name = document.url.lastPathComponent
         bringToFront()
-        guard DiscardPrompt.ask(about: refusal, name: name) == .discard else { return .keptEditing }
+        guard let confirmDiscard else { return .notOffered }
+        guard confirmDiscard(refusal, name) else { return .keptEditing }
         if document.discardEdits() == .versionNotKept {
-            guard DiscardPrompt.confirmLoss(name: name) == .discard else { return .keptEditing }
+            guard confirmDiscardLoss?(name) == true else { return .keptEditing }
             document.discardEdits(requiringKeptVersion: false)
         }
         releaseDiscardedDocument()
@@ -127,9 +142,11 @@ extension WindowState {
                     document?.url == pending.url
                 else { return }
                 deferredDocuments.removeFirst()
+                #if os(macOS)
                 if let caret = pending.publication.editorCaretUTF16 {
                     editor.revealWhenReady(NSRange(location: caret, length: 0), in: pending.url)
                 }
+                #endif
             } catch {
                 // Missing/replaced publications are terminal handoff failures, not dirty buffers.
                 // Drain them without opening replacements, while leaving retryable handoffs queued.
@@ -160,49 +177,5 @@ extension WindowState {
                 deferredDocuments[index].url = to.appending(path: String(path.dropFirst(prefix.count)))
             }
         }
-    }
-
-    func attach(to host: NSWindow?) {
-        guard let host else { return }
-        hostWindow = host
-        if let closeBridge, host.delegate === closeBridge { return }
-        let bridge = WindowCloseBridge(state: self, forwarding: host.delegate)
-        closeBridge = bridge
-        host.delegate = bridge
-    }
-}
-
-/// SwiftUI still receives its delegate callbacks; only the release decision is interposed.
-@MainActor final class WindowCloseBridge: NSObject, NSWindowDelegate {
-    private weak var state: WindowState?
-    private let original: (any NSWindowDelegate)?
-
-    init(state: WindowState, forwarding original: (any NSWindowDelegate)?) {
-        self.state = state
-        self.original = original
-    }
-
-    func windowShouldClose(_ sender: NSWindow) -> Bool {
-        guard state?.prepareWindowClose() ?? true else { return false }
-        return original?.windowShouldClose?(sender) ?? true
-    }
-
-    func windowWillClose(_ notification: Notification) {
-        if let state {
-            state.presentationID = nil
-            state.hostWindow = nil
-            state.close()
-        }
-        original?.windowWillClose?(notification)
-    }
-
-    override nonisolated func responds(to selector: Selector!) -> Bool {
-        MainActor.assumeIsolated {
-            super.responds(to: selector) || original?.responds(to: selector) == true
-        }
-    }
-
-    override func forwardingTarget(for selector: Selector!) -> Any? {
-        original
     }
 }
