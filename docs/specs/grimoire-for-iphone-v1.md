@@ -153,8 +153,6 @@ The work lands in this order, each step leaving the Mac working:
 4. **Project sync (ADR 0002):** the Mac side and the shared store.
 5. **The iPhone app:** layout, editing, settings, shipping.
 
-Every branch that touches saving, external-change handling, the parser, serialization, the block index, `VersionStore` or the shape of something an installed build has stored gets the adversarial pass.
-
 ### Shared app shell
 
 - `GrimoireShell` holds window state, file actions, the command palette's command model and platform-neutral commands, and project search. Ask moves there too, though the iPhone doesn't use it in v1.

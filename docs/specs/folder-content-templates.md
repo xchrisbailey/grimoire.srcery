@@ -324,7 +324,7 @@ Focused expansion examples are appropriate; avoid trivial tests of language/libr
 
 Manual Mac acceptance covers each real menu/shortcut, palette, and folder-context route: destination/source display, name validation, cancel, suffix handling, no preview/second rename, focused editor/caret, inherited repair scope, warnings, and recovery dialogs. There is no established automated app test harness.
 
-Implementation must pass `scripts/check.sh`, described in [Development](../development.md). Report results under the repo's [orchestration rules](../agents/orchestration.md) and apply the required adversarial review for stored-project, workspace, and saving changes. Implementation and test writing go through the `coder` role; the lead reviews and merges.
+Implementation must pass `scripts/check.sh`, described in [Development](../development.md).
 
 ## Out of Scope
 

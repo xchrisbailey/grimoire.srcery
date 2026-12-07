@@ -21,5 +21,5 @@ Behaviour that follows from this:
 ## Consequences
 
 - `OpenDocument`'s open and save API becomes async, and callers that rely on a synchronous save (window close, termination) need the dedicated synchronous path.
-- The work lands as separate tickets on the Mac first, alongside the app-shell extraction (ADR 0001), before any iPhone UI depends on it. Each branch gets the adversarial pass, because it touches saving and external-change handling.
+- The work lands as separate tickets on the Mac first, alongside the app-shell extraction (ADR 0001), before any iPhone UI depends on it.
 - Working Copy behaviour, opening a descendant by path after relaunch, and identity across a device restart were not verified on a device (#150).

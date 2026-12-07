@@ -103,10 +103,6 @@ Single context: terms in `GLOSSARY.md`, decisions in `docs/adr/`. Read both befo
 Write each commit subject as a plain imperative sentence, the way the history does: `Speed up CI: cache builds, one iOS slice, parse speed on main only`.
 Commit and push completed changes to the GitHub remote. Before pushing, check the working tree and confirm the branch is up to date with its remote counterpart.
 
-### Orchestration
-
-Opus codes directly by default; see `docs/agents/orchestration.md` for when to hand work to the `coder` agent and when a branch needs the `adversary`. A session spawned as a `coder` or `adversary` follows its own file in `.claude/agents/` instead.
-
 ### Coding standards
 
 Review a diff against `CODING_STANDARDS.md`.
