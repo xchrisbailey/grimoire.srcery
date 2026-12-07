@@ -1,5 +1,6 @@
 import GrimoireCore
 import GrimoireEditor
+import GrimoireShell
 import SwiftUI
 
 /// Settings › General: how files open and save, where new files go, how the sidebar lists
@@ -10,6 +11,7 @@ struct GeneralSettings: View {
     @State private var extensionsText = ""
     @State private var overrideProject: Project.ID?
     @State private var projectExtensionsText = ""
+    private let capabilities = PlatformSettingsCapabilities.current
 
     var body: some View {
         Form {
@@ -29,14 +31,23 @@ struct GeneralSettings: View {
             Section {
                 TextField("List files ending in", text: $extensionsText, prompt: Text("md, mdx"))
                     .onSubmit { preferences.fileExtensions = Preferences.parseExtensions(extensionsText) }
-                Picker("Save pasted images in", selection: $preferences.imageLocation) {
-                    imageLocationOptions
+                if capabilities.showsImagePasteOptions {
+                    Picker("Save pasted images in", selection: $preferences.imageLocation) {
+                        imageLocationOptions
+                    }
                 }
             } footer: {
-                Text("Separate extensions with commas. Pasted images go in an assets folder.")
-                    .foregroundStyle(.secondary)
+                if capabilities.showsImagePasteOptions {
+                    Text("Separate extensions with commas. Pasted images go in an assets folder.")
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("Separate extensions with commas.")
+                        .foregroundStyle(.secondary)
+                }
             }
+            #if os(macOS)
             NewFileSettings(preferences: preferences)
+            #endif
             SidebarListingSettings(preferences: preferences)
             Section {
                 Toggle("Strict line breaks", isOn: $preferences.strictLineBreaks)
@@ -47,7 +58,9 @@ struct GeneralSettings: View {
                 )
                 .foregroundStyle(.secondary)
             }
-            projectSection
+            if capabilities.showsProjectOverrides {
+                projectSection
+            }
         }
         .formStyle(.grouped)
         .onAppear {

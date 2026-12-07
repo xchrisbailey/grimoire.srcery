@@ -1,11 +1,13 @@
 import GrimoireCore
 import GrimoireEditor
+import GrimoireShell
 import SwiftUI
 
 /// Settings › Editor: line height and width, how the page behaves, Raw mode and the word
 /// count. Fonts are in Settings › Appearance.
 struct EditorSettings: View {
     @State private var preferences = Preferences.shared
+    private let capabilities = PlatformSettingsCapabilities.current
 
     var body: some View {
         Form {
@@ -24,12 +26,14 @@ struct EditorSettings: View {
                 Toggle("Show markdown markers on every line", isOn: $preferences.showsMarkers)
                 Toggle("Typewriter scrolling", isOn: $preferences.typewriterScrolling)
                 Toggle("Pair brackets, quotes and markdown markers", isOn: $preferences.autoPairs)
-                Toggle("Fade other text in focus mode", isOn: $preferences.focusDimming)
-                Picker("Keep lit in focus mode", selection: $preferences.focusUnit) {
-                    Text("Paragraph").tag(FocusUnit.paragraph)
-                    Text("Sentence").tag(FocusUnit.sentence)
+                if capabilities.showsFocusMode {
+                    Toggle("Fade other text in focus mode", isOn: $preferences.focusDimming)
+                    Picker("Keep lit in focus mode", selection: $preferences.focusUnit) {
+                        Text("Paragraph").tag(FocusUnit.paragraph)
+                        Text("Sentence").tag(FocusUnit.sentence)
+                    }
+                    .disabled(!preferences.focusDimming)
                 }
-                .disabled(!preferences.focusDimming)
             } footer: {
                 Text(
                     // swiftlint:disable:next line_length
@@ -39,7 +43,9 @@ struct EditorSettings: View {
             }
             SyntaxHighlightSettings(preferences: preferences)
             Section {
-                Toggle("Show line numbers", isOn: $preferences.showsLineNumbers)
+                if capabilities.showsLineNumbers {
+                    Toggle("Show line numbers", isOn: $preferences.showsLineNumbers)
+                }
                 Stepper(value: $preferences.tabWidth, in: 1...8) {
                     LabeledContent("Tab width", value: String(localized: "\(preferences.tabWidth) spaces"))
                 }
@@ -57,9 +63,11 @@ struct EditorSettings: View {
                 .foregroundStyle(.secondary)
             }
             Section("Word count") {
-                Picker("Show word count", selection: $preferences.wordCount) {
+                Picker("Show word count", selection: wordCountSelection) {
                     Text("Always").tag(WordCountDisplay.always)
-                    Text("In Focus Mode").tag(WordCountDisplay.focusMode)
+                    if capabilities.showsFocusMode {
+                        Text("In Focus Mode").tag(WordCountDisplay.focusMode)
+                    }
                     Text("Never").tag(WordCountDisplay.never)
                 }
                 Stepper(value: $preferences.readingSpeed, in: 100...500, step: 10) {
@@ -67,13 +75,25 @@ struct EditorSettings: View {
                         "Reading speed",
                         value: String(localized: "\(Int(preferences.readingSpeed)) words a minute"))
                 }
-                .disabled(preferences.wordCount == .never)
+                .disabled(
+                    ShellSettings.effectiveWordCountPickerValue(
+                        for: preferences.wordCount, capabilities: capabilities) == .never)
             }
             Section {
-                Button("Restore Defaults") { preferences.resetEditor() }
+                Button("Restore Defaults") {
+                    ShellSettings.resetEditor(preferences, capabilities: capabilities)
+                }
             }
         }
         .formStyle(.grouped)
+    }
+
+    private var wordCountSelection: Binding<WordCountDisplay> {
+        Binding(
+            get: {
+                ShellSettings.effectiveWordCountPickerValue(for: preferences.wordCount, capabilities: capabilities)
+            },
+            set: { preferences.wordCount = $0 })
     }
 
     private func points(_ value: Double) -> String {

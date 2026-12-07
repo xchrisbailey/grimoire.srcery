@@ -142,11 +142,9 @@ public extension WindowState {
                     document?.url == pending.url
                 else { return }
                 deferredDocuments.removeFirst()
-                #if os(macOS)
                 if let caret = pending.publication.editorCaretUTF16 {
                     editor.revealWhenReady(NSRange(location: caret, length: 0), in: pending.url)
                 }
-                #endif
             } catch {
                 // Missing/replaced publications are terminal handoff failures, not dirty buffers.
                 // Drain them without opening replacements, while leaving retryable handoffs queued.

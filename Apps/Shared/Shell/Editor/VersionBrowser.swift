@@ -1,8 +1,12 @@
-import AppKit
 import Bedrock
 import GrimoireCore
 import GrimoireEditor
 import SwiftUI
+#if os(macOS)
+import AppKit
+#elseif os(iOS)
+import UIKit
+#endif
 
 /// File › Browse Versions…: earlier versions of the open file, newest first, with the last
 /// committed text when the file is in a git repository. Each shows what changed from it to
@@ -23,29 +27,26 @@ struct VersionBrowser: View {
     }
 
     var body: some View {
+        #if os(macOS)
+        macBody
+        #else
+        iosBody
+        #endif
+    }
+
+    #if os(macOS)
+    private var macBody: some View {
         VStack(spacing: 0) {
             HSplitView {
                 List(selection: $selection) {
                     ForEach(entries) { entry in
-                        VStack(alignment: .leading, spacing: Space.s1) {
-                            Text(entry.title).bedrockType(.callout)
-                            Text(entry.detail)
-                                .bedrockType(.caption)
-                                .foregroundStyle(Colors.textMuted)
-                        }
-                        .padding(.vertical, Space.s1)
-                        .tag(entry.id)
+                        entryRow(entry)
+                            .tag(entry.id)
                     }
                 }
                 .frame(minWidth: 220, idealWidth: 240, maxWidth: 300)
                 .overlay {
-                    if entries.isEmpty {
-                        Text("No earlier versions yet. They're kept as you write.")
-                            .bedrockType(.callout)
-                            .foregroundStyle(Colors.textMuted)
-                            .multilineTextAlignment(.center)
-                            .padding(Space.s4)
-                    }
+                    if entries.isEmpty { emptyState }
                 }
                 DiffView(diff: selected.map { LineDiff(from: $0.text, to: document.text) })
                     .frame(minWidth: 420)
@@ -56,9 +57,9 @@ struct VersionBrowser: View {
                     .bedrockType(.caption)
                     .foregroundStyle(Colors.textMuted)
                 Spacer()
-                Button("Copy") { copySelected() }
+                Button("Copy") { copy(selected) }
                     .disabled(selected == nil)
-                Button("Restore This Version") { restoreSelected() }
+                Button("Restore This Version") { restore(selected) }
                     .disabled(selected == nil)
                 Button("Done") { dismiss() }
                     .keyboardShortcut(.defaultAction)
@@ -67,6 +68,64 @@ struct VersionBrowser: View {
         }
         .frame(minWidth: 720, minHeight: 460)
         .onAppear(perform: load)
+    }
+    #else
+    private var iosBody: some View {
+        NavigationStack {
+            List {
+                if entries.isEmpty {
+                    emptyState
+                } else {
+                    Section {
+                        ForEach(entries) { entry in
+                            NavigationLink(value: entry) {
+                                entryRow(entry)
+                            }
+                        }
+                    } footer: {
+                        Text("Versions are kept for two weeks in Grimoire's own folder, not next to your files.")
+                    }
+                }
+            }
+            .navigationTitle("Versions")
+            .navigationDestination(for: Entry.self) { entry in
+                DiffView(diff: LineDiff(from: entry.text, to: document.text))
+                    .navigationTitle(entry.title)
+                    .toolbar {
+                        ToolbarItem(placement: .primaryAction) {
+                            Button("Restore") { restore(entry) }
+                        }
+                        ToolbarItem(placement: .secondaryAction) {
+                            Button("Copy", systemImage: "doc.on.doc") { copy(entry) }
+                        }
+                    }
+            }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        .onAppear(perform: load)
+    }
+    #endif
+
+    private func entryRow(_ entry: Entry) -> some View {
+        VStack(alignment: .leading, spacing: Space.s1) {
+            Text(entry.title).bedrockType(.callout)
+            Text(entry.detail)
+                .bedrockType(.caption)
+                .foregroundStyle(Colors.textMuted)
+        }
+        .padding(.vertical, Space.s1)
+    }
+
+    private var emptyState: some View {
+        Text("No earlier versions yet. They're kept as you write.")
+            .bedrockType(.callout)
+            .foregroundStyle(Colors.textMuted)
+            .multilineTextAlignment(.center)
+            .padding(Space.s4)
     }
 
     private var selected: Entry? {
@@ -106,21 +165,25 @@ struct VersionBrowser: View {
     }
 
     /// Restores the version as one undoable edit, keeping the current text as a version too.
-    private func restoreSelected() {
-        guard let selected else { return }
+    private func restore(_ entry: Entry?) {
+        guard let entry else { return }
         document.keepVersion(.restore)
         if editor.hasEditor {
-            editor.replaceText(selected.text, actionName: String(localized: "Restore Version"))
+            editor.replaceText(entry.text, actionName: String(localized: "Restore Version"))
         } else {
-            document.text = selected.text
+            document.text = entry.text
         }
         dismiss()
     }
 
-    private func copySelected() {
-        guard let selected else { return }
+    private func copy(_ entry: Entry?) {
+        guard let entry else { return }
+        #if os(macOS)
         NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(selected.text, forType: .string)
+        NSPasteboard.general.setString(entry.text, forType: .string)
+        #elseif os(iOS)
+        UIPasteboard.general.string = entry.text
+        #endif
     }
 }
 
@@ -138,7 +201,7 @@ private struct DiffView: View {
                 Divider()
                 ScrollView([.vertical, .horizontal]) {
                     LazyVStack(alignment: .leading, spacing: Space.s0) {
-                        ForEach(Array(diff.lines.enumerated()), id: \.offset) { _, line in
+                        ForEach(diff.lines.enumerated(), id: \.offset) { _, line in
                             row(line)
                         }
                     }

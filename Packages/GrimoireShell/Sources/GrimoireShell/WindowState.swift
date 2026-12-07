@@ -42,10 +42,8 @@ public final class WindowState {
     public let library: ProjectLibrary
     public let preferences: Preferences
     public let actions: FileActions
-    #if os(macOS)
     /// The window's handle on its editor: find, outline, spells.
     public let editor = EditorProxy()
-    #endif
     /// The open project's pages and their text, for Summon a page and Find in Project.
     public private(set) var index = ProjectIndex()
     public let search = ProjectSearch()

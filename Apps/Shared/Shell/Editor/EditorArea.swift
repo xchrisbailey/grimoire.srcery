@@ -14,9 +14,13 @@ struct EditorArea: View {
         VStack(spacing: 0) {
             if let document = window.document {
                 DocumentBanners(document: document)
+                #if os(macOS)
                 if window.editor.isFindVisible { FindBar(proxy: window.editor) }
+                #endif
                 FrontmatterSuggestionBar(document: document, window: window)
+                #if os(macOS)
                 if let offer = window.altTextOffer { AltTextBar(offer: offer, window: window) }
+                #endif
                 DocumentEditor(document: document, window: window)
                     // The title bar proxy icon, so the file can be dragged or ⌘-clicked like any document.
                     .navigationDocument(document.url)
@@ -31,24 +35,25 @@ struct EditorArea: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(window.document == nil ? Colors.bg : Color.brand(\.page))
+        #if os(macOS)
         .sheet(item: Bindable(window).imageMarkdown) { draft in ImageMarkdownSheet(draft: draft, window: window) }
+        #endif
         .sheet(isPresented: Bindable(window).showsVersions) {
             if let document = window.document { VersionBrowser(document: document, editor: window.editor) }
         }
         .overlay(alignment: .bottom) {
             if let text = window.document?.text, showsWordCount {
                 WordCountStatus(
-                    text: text, wordsPerMinute: Preferences.shared.readingSpeed, inFocusMode: window.focusMode)
+                    text: text, wordsPerMinute: preferences.readingSpeed, inFocusMode: window.focusMode)
             }
         }
     }
 
     private var showsWordCount: Bool {
-        switch Preferences.shared.wordCount {
-        case .always: true
-        case .focusMode: window.focusMode
-        case .never: false
-        }
+        ShellSettings.showsWordCount(
+            display: preferences.wordCount,
+            inFocusMode: window.focusMode,
+            capabilities: .current)
     }
 
     private func message(_ text: String) -> some View {
@@ -65,9 +70,10 @@ struct EditorArea: View {
 private struct DocumentEditor: View {
     @Bindable var document: OpenDocument
     let window: WindowState
-    private var preferences: Preferences { .shared }
+    @State private var preferences = Preferences.shared
 
     var body: some View {
+        #if os(macOS)
         MarkdownEditor(
             text: $document.text, fileURL: document.url, mode: window.editorMode,
             theme: ThemeLibrary.shared.editorTheme(preferences),
@@ -108,6 +114,11 @@ private struct DocumentEditor: View {
             window.setFocusMode(false)
             return true
         }
+        #else
+        // Placeholder until the iOS UITextView editor lands (#170/#171).
+        TextEditor(text: $document.text)
+            .scrollContentBackground(.hidden)
+        #endif
     }
 }
 
@@ -193,6 +204,7 @@ private struct DocumentBanners: View {
         HStack(spacing: Space.s2) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundStyle(iconTint)
+                .accessibilityHidden(true)
             Text(text)
                 .bedrockType(.callout)
                 .foregroundStyle(Colors.text)
