@@ -1,6 +1,5 @@
 import Bedrock
 import GrimoireCore
-import GrimoireEditor
 import GrimoireShell
 import SwiftUI
 
@@ -16,7 +15,7 @@ struct PaletteView: View {
     @FocusState private var focused: Bool
 
     private var filtered: [PaletteItem] {
-        FuzzyMatch.rank(items, by: query) { $0.title + " " + $0.keywords }
+        CommandPalette.filter(items, query: query)
     }
 
     var body: some View {

@@ -135,21 +135,8 @@ private struct WindowContent: View {
 
     private func items(for palette: GrimoireShell.Palette) -> [PaletteItem] {
         switch palette {
-        case .summon:
-            window.index.documents.map { document in
-                PaletteItem(
-                    id: document.url.absoluteString, title: document.name, subtitle: document.path, icon: "doc.text",
-                    keywords: document.path
-                ) { window.select(document.url) }
-            }
-        case .headings:
-            window.editor.headings.map { heading in
-                PaletteItem(
-                    id: String(heading.offset), title: heading.title,
-                    shortcut: String(repeating: "#", count: heading.level),
-                    indent: heading.level - 1
-                ) { window.editor.reveal(NSRange(location: heading.offset, length: 0)) }
-            }
+        case .summon, .headings:
+            CommandPalette.items(for: palette, in: window)
         case .incantations:
             Incantations.items(
                 for: window, openWindow: { openWindow(id: "project") }, openSettings: { openSettings() })

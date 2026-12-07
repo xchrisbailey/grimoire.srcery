@@ -45,6 +45,9 @@ final class ExternalOpens {
             DiscardPrompt.confirmLoss(name: name) == .discard
         }
         window.openExternalURL = { NSWorkspace.shared.open($0) }
+        window.onImageCommand = { [weak window] cast in
+            window?.runImageCommand(cast) ?? false
+        }
         window.onBringToFront = { [weak window] in
             window?.hostWindow?.makeKeyAndOrderFront(nil)
         }
