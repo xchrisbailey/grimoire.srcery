@@ -14,7 +14,7 @@ import Testing
         let target = try scratch.folder("notes/target")
         let preserved = scratch.url.appending(path: "preserved.md")
         if configured { try workspace.assignTemplate(source, to: owner) }
-        let document = try OpenDocument(url: source, autosaveDelay: .seconds(3600))
+        let document = try await OpenDocument.open(url: source, autosaveDelay: .seconds(3600))
         defer { document.discard() }
         document.text = "unsaved original edit"
         let before = workspace.project?.templateAssignments
@@ -36,7 +36,7 @@ import Testing
         // FileActions forwards only a result's moved URL to WindowState.itemMoved.
         if let verified = result.movedURL { document.moved(to: verified) }
         if let legacy = result.legacyMovedURL { document.moved(to: legacy) }
-        document.save()
+        await document.save()
         #expect(result.movedURL == nil)
         #expect(document.url == source)
         #expect(result.error != nil)

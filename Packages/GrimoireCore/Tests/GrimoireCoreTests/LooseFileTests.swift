@@ -375,13 +375,13 @@ private let betaTwoProjects = """
         let (workspace, library) = unsorted(scratch, files: [page])
         let id = workspace.projectID
         let url = try #require(workspace.looseFiles[0].url)
-        let document = try OpenDocument(url: url, autosaveDelay: .seconds(60))
+        let document = try await OpenDocument.open(url: url, autosaveDelay: .seconds(60))
         document.didSave = { [weak workspace] in workspace?.didSave($0) }
         for text in ["two", "three", "four"] {
             document.text = text
-            document.save()
+            await document.save()
         }
-        document.close()
+        await document.close()
         workspace.deactivate()
 
         let relaunched = ProjectLibrary(store: ProjectStore(fileURL: scratch.url.appending(path: "projects.json")))
@@ -389,9 +389,11 @@ private let betaTwoProjects = """
         again.activate()
         defer { again.deactivate() }
         #expect(again.looseFiles.map(\.status) == [.available])
-        let reopened = try OpenDocument(url: try #require(again.looseFiles[0].url), autosaveDelay: .seconds(60))
-        defer { reopened.close() }
+        let reopened = try await OpenDocument.open(
+            url: try #require(again.looseFiles[0].url), autosaveDelay: .seconds(60))
+        defer { reopened.discard() }
         #expect(reopened.text == "four")
         #expect(library.project(id)?.looseFiles.count == 1)
+        #expect(await reopened.close())
     }
 }
