@@ -28,31 +28,47 @@ public final class EditorController: NSObject {
     var onEscape: (() -> Bool)?
 
     /// Focus mode: everything but the caret's block fades back.
-    public var dimsAroundCaret = false {
-        didSet {
-            guard dimsAroundCaret != oldValue else { return }
-            updateDimming()
-        }
+    public var dimsAroundCaret: Bool {
+        get { core.dimsAroundCaret }
+        set { core.dimsAroundCaret = newValue }
     }
     /// The text focus mode keeps lit: the caret's block, or its sentence.
-    var litRange: NSRange?
+    var litRange: NSRange? {
+        get { core.litRange }
+        set { core.litRange = newValue }
+    }
 
     /// The file being edited.
-    var fileURL: URL?
+    var fileURL: URL? {
+        get { core.fileURL }
+        set { core.fileURL = newValue }
+    }
     /// Where pasted and picked images are saved; nil for `assets/` next to the file.
-    public var imageFolder: URL?
+    public var imageFolder: URL? {
+        get { core.imageFolder }
+        set { core.imageFolder = newValue }
+    }
     /// Called when a pasted or picked image can't be saved.
-    var onImageError: ((Error) -> Void)?
+    var onImageError: ((Error) -> Void)? {
+        get { core.onImageError }
+        set { core.onImageError = newValue }
+    }
     /// Words the spell checker accepts in this file's project.
     public var projectWords: [String] = [] {
         didSet { if projectWords != oldValue { projectWordsChanged() } }
     }
     /// Called with a word to add to the project's dictionary.
-    var onLearnWord: ((String) -> Void)?
+    var onLearnWord: ((String) -> Void)? {
+        get { core.onLearnWord }
+        set { core.onLearnWord = newValue }
+    }
     /// The window's handle on this editor, for find and navigation.
-    weak var proxy: EditorProxy?
+    weak var proxy: EditorProxy? {
+        get { core.proxy }
+        set { core.proxy = newValue }
+    }
     /// The current find query's matches.
-    var findMatches: [NSRange] = []
+    var findMatches: [NSRange] { core.findMatches }
     /// Called before an edit that rewrites much of the file (Replace All, an AI insertion),
     /// so a version can be kept first.
     public var onBeforeLargeEdit: ((Version.Reason) -> Void)? {
@@ -70,7 +86,7 @@ public final class EditorController: NSObject {
         set { core.onIntelligence = newValue }
     }
     /// An AI response streaming in, or waiting to be kept.
-    var streaming: StreamingInsertion?
+    var streaming: StreamingInsertion? { core.streaming }
     private(set) lazy var streamingHint = StreamingHint(controller: self)
     /// Called when a check is switched on or off from the Edit menu.
     var onTextCheckingChange: ((TextChecking) -> Void)?
@@ -86,19 +102,19 @@ public final class EditorController: NSObject {
     /// and outside lists.
     public var indentsWithTabs = false
     /// Whether brackets, quotes and backticks pair themselves and markers wrap a selection.
-    public var autoPairs = true
+    public var autoPairs: Bool {
+        get { core.autoPairs }
+        set { core.autoPairs = newValue }
+    }
     /// The vocabulary the block menu and its undo names use.
     public var wording: Wording {
         get { core.wording }
         set { core.wording = newValue }
     }
     /// What focus mode keeps lit: the caret's block or just its sentence.
-    public var focusUnit: FocusUnit = .paragraph {
-        didSet {
-            guard focusUnit != oldValue else { return }
-            litRange = nil
-            updateDimming()
-        }
+    public var focusUnit: FocusUnit {
+        get { core.focusUnit }
+        set { core.focusUnit = newValue }
     }
     /// Shortcuts the editor handles itself.
     public var keyBindings = EditorKeyBindings()
@@ -107,12 +123,9 @@ public final class EditorController: NSObject {
         didSet { textView.showsLineNumbers = showsLineNumbers && mode == .raw }
     }
 
-    public var typewriterScrolling = false {
-        didSet {
-            guard typewriterScrolling != oldValue else { return }
-            textView.bottomOverscroll = typewriterScrolling ? scrollView.contentView.bounds.height / 2 : 0
-            if typewriterScrolling { centerCaret() }
-        }
+    public var typewriterScrolling: Bool {
+        get { core.typewriterScrolling }
+        set { core.typewriterScrolling = newValue }
     }
     /// The text last sent to or received from the owner, to tell its updates from ours.
     var lastText: String {
@@ -155,11 +168,13 @@ public final class EditorController: NSObject {
         super.init()
 
         core.onPickImage = { [weak self] offset in self?.pickImage(insertingAt: offset) }
+        core.onBeep = { NSSound.beep() }
         core.onBlockMenuShow = { [weak self] anchor in
             self?.showSpellsMenu(anchor: anchor)
             self?.spellsMenu.announceSelection()
         }
         core.onBlockMenuClose = { [weak self] in self?.spellsMenu.close() }
+        core.onStreamingChange = { [weak self] _ in self?.streamingHint.update() }
 
         configureTextView(theme: theme)
         configureScrollView()
@@ -227,10 +242,6 @@ public final class EditorController: NSObject {
             core.theme = theme
             blockHandle.applyTheme(theme)
             codeChrome.applyTheme(theme)
-            if dimsAroundCaret {
-                litRange = nil
-                updateDimming()
-            }
         }
     }
 
@@ -276,7 +287,6 @@ public final class EditorController: NSObject {
     public func load(_ text: String, flavor: DocumentFlavor) {
         textView.caretLineColor = mode == .raw ? styler.theme.lineHighlight : nil
         core.load(text, flavor: flavor)
-        if proxy?.isFindVisible == true { updateFindMatches() }
     }
 
     /// Takes new text from the owner while keeping the caret near where it was.

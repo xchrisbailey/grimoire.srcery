@@ -7,6 +7,8 @@ public typealias PlatformTextView = NSTextView
 public typealias PlatformTextLayoutManager = NSTextLayoutManager
 /// The TextKit 2 content storage for the platform's text view.
 public typealias PlatformTextContentStorage = NSTextContentStorage
+/// The underline style enum for TextKit 2 rendering attributes on this platform.
+public typealias PlatformUnderlineStyle = NSUnderlineStyle
 #elseif os(iOS)
 import UIKit
 
@@ -16,4 +18,6 @@ public typealias PlatformTextView = UITextView
 public typealias PlatformTextLayoutManager = NSTextLayoutManager
 /// The TextKit 2 content storage for the platform's text view.
 public typealias PlatformTextContentStorage = NSTextContentStorage
+/// The underline style enum for TextKit 2 rendering attributes on this platform.
+public typealias PlatformUnderlineStyle = NSUnderlineStyle
 #endif

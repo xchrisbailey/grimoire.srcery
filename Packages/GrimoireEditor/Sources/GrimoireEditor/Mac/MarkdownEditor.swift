@@ -241,7 +241,7 @@ public struct MarkdownEditor: NSViewRepresentable {
         controller.onIntelligence = onIntelligence
         if controller.proxy !== proxy {
             controller.proxy = proxy
-            proxy?.controller = controller
+            proxy?.core = controller.core
         }
         controller.textView.onWindowAttached = { [weak proxy] in proxy?.applyPendingReveal() }
         controller.onEscape = onEscape
