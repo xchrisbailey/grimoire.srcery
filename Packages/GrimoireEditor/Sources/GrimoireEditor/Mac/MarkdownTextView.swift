@@ -345,4 +345,28 @@ extension MarkdownTextView {
         onTextCheckingToggle?()
     }
 }
+
+extension MarkdownTextView: EditorTextView {
+    public var editorText: String {
+        get { string }
+        set { string = newValue }
+    }
+
+    public var editorSelection: NSRange {
+        get { selectedRange() }
+        set { setSelectedRange(newValue) }
+    }
+
+    public var editorStorage: NSMutableAttributedString? {
+        textStorage
+    }
+
+    public func replaceStorageCharacters(in range: NSRange, with replacement: String) {
+        textStorage?.replaceCharacters(in: range, with: replacement)
+    }
+
+    public func boundingRect(forCharacterRange range: NSRange) -> CGRect {
+        firstRect(forCharacterRange: range, actualRange: nil)
+    }
+}
 #endif

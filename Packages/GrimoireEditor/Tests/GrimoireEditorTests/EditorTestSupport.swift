@@ -1,12 +1,7 @@
-#if os(macOS)
-import AppKit
-import GrimoireCore
+import Foundation
 import Testing
 
 @testable import GrimoireEditor
-
-/// The windows the editors live in, kept for the whole run so hosting never changes mid-test.
-@MainActor private var windows: [NSWindow] = []
 
 final class EditorTestDefaults: UserDefaults, @unchecked Sendable {
     let suiteName: String
@@ -73,6 +68,13 @@ struct EditorFixtureScope: TestTrait, SuiteTrait, TestScoping {
         try await withEditorFixtures(function)
     }
 }
+
+#if os(macOS)
+import AppKit
+import GrimoireCore
+
+/// The windows the editors live in, kept for the whole run so hosting never changes mid-test.
+@MainActor private var windows: [NSWindow] = []
 
 /// An editor hosted in a window, as in the app, with the repo's fonts registered.
 @MainActor func makeEditor(

@@ -5,28 +5,11 @@ import GrimoireCore
 /// Keys and commands that act on blocks: Enter, Backspace, Tab, moving and duplicating
 /// blocks, toggling tasks and turning blocks into other kinds.
 extension EditorController {
-    var editing: BlockEditing {
-        let selection = textView.selectedRange()
-        return BlockEditing(
-            text: textView.string, index: index, selection: selection.location..<NSMaxRange(selection))
-    }
+    var editing: BlockEditing { core.editing }
 
     /// Makes `edit` through the text view, so it's undoable and the index follows it.
     func apply(_ edit: TextEdit, actionName: String? = nil) {
-        guard !edit.isEmpty else {
-            textView.setSelectedRange(NSRange(edit.selection))
-            return
-        }
-        let range = NSRange(edit.range)
-        guard textView.shouldChangeText(in: range, replacementString: edit.replacement) else { return }
-        isApplying = true
-        if actionName != nil { textView.breakUndoCoalescing() }
-        textView.textStorage?.replaceCharacters(in: range, with: edit.replacement)
-        textView.setSelectedRange(NSRange(edit.selection))
-        textView.didChangeText()
-        isApplying = false
-        if let actionName { textView.undoManager?.setActionName(actionName) }
-        textView.scrollRangeToVisible(NSRange(edit.selection))
+        core.apply(edit, actionName: actionName)
     }
 
     /// Handles the text view's standard commands. Returns false to let it act as usual.
@@ -129,43 +112,30 @@ extension EditorController {
 
     @discardableResult
     func perform(_ edit: TextEdit?, actionName: String) -> Bool {
-        guard let edit else { return false }
-        apply(edit, actionName: actionName)
-        return true
+        core.perform(edit, actionName: actionName)
     }
 
     /// Selects the whole block at `offset`, for ⌘-click.
     func selectBlock(at offset: Int) {
-        guard let position = index.blockIndex(at: offset) else { return }
-        textView.setSelectedRange(NSRange(index.sourceRange(of: position)))
+        core.selectBlock(at: offset)
     }
 
     // MARK: - Block menu
 
     public func moveBlock(_ source: Int, to destination: Int) {
-        perform(editing.moveBlock(source, to: destination), actionName: String(localized: "Move Block"))
+        core.moveBlock(source, to: destination)
     }
 
     public func duplicateBlock(_ position: Int) {
-        placeCaret(in: position)
-        perform(editing.duplicateBlock(), actionName: String(localized: "Duplicate Block"))
+        core.duplicateBlock(position)
     }
 
     public func deleteBlock(_ position: Int) {
-        perform(editing.deleteBlock(position), actionName: String(localized: "Delete Block"))
+        core.deleteBlock(position)
     }
 
     public func convertBlock(_ position: Int, to kind: BlockKind) {
-        placeCaret(in: position)
-        perform(editing.convert(position, to: kind), actionName: String(localized: "Turn Into"))
-    }
-
-    private func placeCaret(in position: Int) {
-        let source = index.sourceRange(of: position)
-        let selection = textView.selectedRange()
-        if !source.contains(selection.location) {
-            textView.setSelectedRange(NSRange(location: source.upperBound, length: 0))
-        }
+        core.convertBlock(position, to: kind)
     }
 }
 #endif
