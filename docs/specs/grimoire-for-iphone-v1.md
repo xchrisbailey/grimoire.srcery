@@ -194,14 +194,20 @@ The work lands in this order, each step leaving the Mac working:
 
 - Every read and write in a project folder goes through `NSFileCoordinator`, on both platforms: opening and saving pages, creating pages and folders, rename, move and trash, and template reads. App-private data (kept versions, the projects file, themes, the semantic index) is not coordinated.
 - Opening and saving a page are async and run off the main actor. The Mac keeps one synchronous, coordinated save for termination.
+- An async save records as saved only the text it wrote, so text typed while a write waits stays unsaved and is written next. A page open that finishes after another page was selected is discarded.
+- Every other read in a project folder is coordinated too, including content search indexing, the semantic index, images in an exported page, and git baselines.
 - Each open page is an `NSFilePresenter` for its own file. It saves pending edits when another app asks to read the file, follows renames and moves made elsewhere, and handles deletion. `FolderWatcher` keeps watching folders for the sidebar.
 - `Workspace.suspend()` saves, then removes every folder watcher and page presenter. `resume()` adds them back, rescans every folder, and checks open pages against the disk. The iPhone app calls them when the scene moves to the background and back; the Mac never does.
+- `suspend()` waits for its writes to land before removing presenters. On iOS it holds background execution time until they do.
+- A coordinated move made by Grimoire passes the moving page's presenter, so the page follows its own move once.
 
 ### Changes from elsewhere
 
 - The existing content comparison decides between reloading (no unsaved edits) and the conflict banner (unsaved edits), with a version kept before any replacement.
 - Opening a page and resuming also check for unresolved iCloud conflict versions, which go through the same banner after a version is kept.
+- Each iCloud conflict version is kept as a version, and they are marked resolved only after the user chooses, so several versions, or one on top of an ordinary conflict, are never dropped.
 - A page deleted elsewhere while open keeps a version, pauses autosave, and shows a banner with Restore (save it back) and Close. The next autosave no longer recreates the file silently. This applies on the Mac too.
+- In that deleted state no save path writes the file: not autosave, closing the page, quitting, or suspending. Only Restore does.
 
 ### Pages that aren't downloaded
 
@@ -209,6 +215,7 @@ The work lands in this order, each step leaving the Mac working:
 - The sidebar marks them with an SF Symbol such as `icloud.and.arrow.down` in the muted text token.
 - Opening one shows the page at once in a downloading state that can't be edited and can be cancelled. A coordinated read downloads it. If the download fails, the page shows an error with Retry.
 - Content search skips pages until they are downloaded.
+- Removing a download is never treated as a deletion: a page that briefly drops out of a listing while it is evicted, or whose presenter reports the eviction, keeps its state and shows no deleted banner.
 
 ### Project sync (ADR 0002)
 
@@ -217,6 +224,14 @@ The work lands in this order, each step leaving the Mac working:
 - **Stays per device:** folder bookmarks, last known paths, expanded folders, the last opened page, pending lifecycle operations, and loose files.
 - **Settings:** everything that exists on both platforms syncs. Text size and Mac-only settings stay on their device.
 - Within a project, the last writer wins, except the project dictionary, which merges as a set.
+- Device-only changes (the last opened page, expanded folders, a refreshed bookmark) never count as a project edit when deciding which device wrote last.
+- Deleting a project leaves a deletion marker in the store, so a device that was asleep doesn't upload it again.
+- On the first sync, projects combine by ID. For each setting, a value already in the store wins; otherwise this device uploads its own.
+- A project that arrives from another device and has no folders connected here is kept in its own synced-project store, not in the projects file, until its folders are connected. Rolling back to an earlier release then never meets a folder without a bookmark.
+- On the Mac, a project made on the iPhone shows that it needs its folders, as it does on the iPhone.
+- The iCloud-relative path is computed when a folder is added and kept current after Grimoire renames or moves it. The parent-folder access used to connect iCloud Drive folders automatically is a device-only bookmark.
+- The Unsorted project and each folder template assignment's status (active or unresolved) stay per device.
+- Both apps use the same iCloud key-value store identifier.
 - Both apps carry the iCloud entitlement. The Developer ID Mac build embeds a stored provisioning profile, and the Mac stays on manual signing.
 
 ### Settings
@@ -225,6 +240,9 @@ The work lands in this order, each step leaving the Mac working:
 - Only settings for features in v1 appear. Shortcuts, line numbers, focus mode and the image-paste options are hidden, and hidden settings pass through sync unchanged.
 - **Themes:** choosing a theme is in. If the synced choice names a theme imported on the Mac, the iPhone uses the default theme for that appearance.
 - Per-project overrides apply on iPhone but are edited only on the Mac. Project name, icon and colour are edited from the project's menu in the sidebar.
+- **Restore Defaults** on a device resets only the settings that device shows, so the iPhone can't reset Mac-only settings such as line numbers.
+- **Fonts:** if the synced prose or code font isn't installed on a device, it uses the default font for that role.
+- **Word count:** on iPhone, which has no focus mode, the "in focus mode" choice shows the count always, without changing the synced value.
 
 ### Features in v1 (#145)
 
@@ -252,6 +270,7 @@ The test seams, agreed for this spec:
 2. **The shared editor controller behind `EditorTextView`**, with a fake text view in `swift test`: format bar actions, the block menu (opening on "/", filtering, removing the query on a choice), block actions (Turn Into, Duplicate, Move Up/Down, Delete), auto-pairing, paste conversion, and the streamed AI insert. The real `UITextView` gets a thin check in the iOS test step.
 3. **`Workspace` and `OpenDocument`** for ADR 0003, on macOS against temporary folders: coordinated reads and writes, a page presenter saving when asked and following a move, `suspend()` and `resume()` with changes made while suspended, the deleted-elsewhere banner with Restore and Close, conflict versions through the banner, and downloading states. The existing open-document, workspace, external-change and lifecycle save tests are the prior art.
 4. **Project sync**, through the key-value store protocol with an in-memory store. Two stores stand in for the Mac and the iPhone: last writer wins per project, the project dictionary merges as a set, per-device fields never leave the device, hidden settings pass through unchanged, and a project arriving without its folders is reported as needing them.
+   Also: a device-only change never undoes a rename from the other store, a deleted project stays deleted when the other store comes back, first sync combines projects and keeps stored settings, and Restore Defaults on one store leaves the other store's hidden settings alone.
 
 Further:
 
