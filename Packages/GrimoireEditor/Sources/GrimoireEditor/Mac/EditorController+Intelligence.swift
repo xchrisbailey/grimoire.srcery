@@ -18,34 +18,12 @@ extension EditorController {
 
     /// Runs a selection action: rewrite, shorten, expand or explain.
     public func runIntelligenceAction(_ action: String) {
-        guard
-            let plan = IntelligencePlanner(text: textView.string, index: index)
-                .plan(action: action, selection: textView.selectedRange())
-        else { return NSSound.beep() }
-        onIntelligence?(plan)
+        core.runIntelligenceAction(action)
     }
 
     /// The actions that make sense for the selection, as menu items.
     func intelligenceMenuItems() -> [NSMenuItem] {
-        guard intelligenceEnabled else { return [] }
-        let selection = textView.selectedRange()
-        var items: [NSMenuItem] = []
-        if selection.length > 0 {
-            let actions = [
-                ("rewrite", String(localized: "Rewrite")), ("shorten", String(localized: "Shorten")),
-                ("expand", String(localized: "Expand")),
-            ]
-            for (id, title) in actions {
-                items.append(MenuClosure.item(title) { [weak self] in self?.runIntelligenceAction(id) })
-            }
-        }
-        if let position = index.blockIndex(at: selection.location), case .codeBlock = index.blocks[position].kind {
-            items.append(
-                MenuClosure.item(String(localized: "Explain Code")) { [weak self] in
-                    self?.runIntelligenceAction("explain")
-                })
-        }
-        return items
+        menuItems(from: core.intelligenceMenuItems())
     }
 
     /// ⌥⌘J: the selection actions in a menu at the selection.

@@ -24,6 +24,7 @@ extension EditorController {
             textView.isAutomaticQuoteSubstitutionEnabled = newValue.smartQuotes
             textView.isAutomaticDashSubstitutionEnabled = newValue.smartDashes
             textView.isAutomaticTextReplacementEnabled = newValue.textReplacement
+            core.smartQuotesEnabled = newValue.smartQuotes
         }
     }
 
@@ -39,6 +40,7 @@ extension EditorController {
         }
         textView.onTextCheckingToggle = { [weak self] in
             guard let self else { return }
+            self.core.smartQuotesEnabled = self.textChecking.smartQuotes
             self.onTextCheckingChange?(self.textChecking)
         }
         textChecking = .spellingOnly
@@ -99,10 +101,7 @@ extension EditorController {
         guard onLearnWord != nil, textView.isContinuousSpellCheckingEnabled,
             let word = misspelledWord(at: offset)
         else { return [] }
-        let learn = MenuClosure.item(String(localized: "Learn Spelling in This Project")) { [weak self] in
-            self?.onLearnWord?(word)
-        }
-        return [learn, .separator()]
+        return menuItems(from: core.spellingMenuItems(misspelledWord: word))
     }
 
     /// The misspelled word at `offset`, if there is one and it's in prose.

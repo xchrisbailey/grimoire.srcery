@@ -19,6 +19,35 @@ public final class EditorCore {
     public var onBeforeLargeEdit: ((Version.Reason) -> Void)?
     /// Whether the AI commands and selection actions are offered.
     public var intelligenceEnabled = false
+    /// Whether brackets, quotes and backticks pair themselves and markers wrap a selection.
+    public var autoPairs = true
+    /// Whether straight quotes pair with curly quotes in prose.
+    public var smartQuotesEnabled = false
+    /// Focus mode: everything but the caret's block fades back.
+    public var dimsAroundCaret = false {
+        didSet {
+            guard dimsAroundCaret != oldValue else { return }
+            updateDimming()
+        }
+    }
+    /// What focus mode keeps lit: the caret's block or just its sentence.
+    public var focusUnit: FocusUnit = .paragraph {
+        didSet {
+            guard focusUnit != oldValue else { return }
+            litRange = nil
+            updateDimming()
+        }
+    }
+    /// The text focus mode keeps lit: the caret's block, or its sentence.
+    public internal(set) var litRange: NSRange?
+    /// Keeps the caret's line in the middle of the view while typing.
+    public var typewriterScrolling = false {
+        didSet {
+            guard typewriterScrolling != oldValue else { return }
+            textView.bottomOverscroll = typewriterScrolling ? textView.viewportSize.height / 2 : 0
+            if typewriterScrolling { centerCaret() }
+        }
+    }
     /// Runs an AI command the editor planned.
     public var onIntelligence: ((IntelligenceCast) -> Void)?
     /// Asks the host view to pick an image and insert it at the given UTF-16 offset.
@@ -27,6 +56,24 @@ public final class EditorCore {
     public var onBlockMenuShow: ((Int) -> Void)?
     /// Called when the block menu closes.
     public var onBlockMenuClose: (() -> Void)?
+    /// The file being edited.
+    public var fileURL: URL?
+    /// Where pasted and picked images are saved; nil for `assets/` next to the file.
+    public var imageFolder: URL?
+    /// Called when a pasted or picked image can't be saved.
+    public var onImageError: ((Error) -> Void)?
+    /// Called when an editor action cannot proceed (for example, no match or invalid target).
+    public var onBeep: (() -> Void)?
+    /// Called with a word to add to the project's dictionary.
+    public var onLearnWord: ((String) -> Void)?
+    /// Called when streaming state changes so a platform hint view can update.
+    public var onStreamingChange: ((StreamingHintState?) -> Void)?
+    /// The window's handle on this editor, for find and navigation.
+    public weak var proxy: EditorProxy?
+    /// The current find query's matches.
+    public internal(set) var findMatches: [NSRange] = []
+    /// An AI response streaming in, or waiting to be kept.
+    public internal(set) var streaming: StreamingInsertion?
 
     /// Shows markdown markers on every block, not just the caret's.
     public var revealsAllMarkers: Bool {
@@ -70,6 +117,10 @@ public final class EditorCore {
             styler.theme = theme
             styler.cellWidths.removeAll()
             restyleAll()
+            if dimsAroundCaret {
+                litRange = nil
+                updateDimming()
+            }
         }
     }
 
@@ -101,6 +152,7 @@ public final class EditorCore {
         restyle(0..<index.blocks.count, all: true)
         textView.undoManager?.removeAllActions()
         isLoading = false
+        if proxy?.isFindVisible == true { updateFindMatches() }
     }
 
     /// Takes new text from the owner while keeping the caret near where it was.
@@ -203,14 +255,22 @@ public final class EditorCore {
         let text = textView.editorText
         lastText = text
         onTextChange?(text)
+        if dimsAroundCaret {
+            litRange = nil
+            updateDimming()
+        }
+        if proxy?.isFindVisible == true { updateFindMatches() }
+        centerCaret()
     }
 
     /// Updates marker reveal when the caret moves between blocks (or between rows in a table).
     public func didChangeSelection() {
         guard !isLoading else { return }
         if blockMenuSession != nil, !isApplying { closeBlockMenuIfCaretLeft() }
+        if dimsAroundCaret { updateDimming() }
         guard mode == .preview else { return }
         let block = caretBlock()
+        formatTableIfLeft(for: block)
         guard block != revealed else {
             // Within a table, markers show only on the caret's row, so moving rows restyles it.
             if let block, index.blocks[block].kind == .table, !isApplying { restyle(block..<(block + 1)) }
