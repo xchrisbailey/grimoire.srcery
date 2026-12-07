@@ -9,11 +9,18 @@ import GrimoireCore
 public final class EditorController: NSObject {
     public let textView: MarkdownTextView
     public let scrollView: NSScrollView
-    public internal(set) var index: BlockIndex
-    public let styler: MarkdownStyler
+    public let core: EditorCore
+    public internal(set) var index: BlockIndex {
+        get { core.index }
+        set { core.index = newValue }
+    }
+    public var styler: MarkdownStyler { core.styler }
 
     /// Called after the user changes the text.
-    var onTextChange: ((String) -> Void)?
+    var onTextChange: ((String) -> Void)? {
+        get { core.onTextChange }
+        set { core.onTextChange = newValue }
+    }
     /// Called for a ⌘-clicked link.
     var onOpenLink: ((String) -> Void)?
     /// Offered Escape before the editor uses it to select the block; returns true when it
@@ -48,11 +55,20 @@ public final class EditorController: NSObject {
     var findMatches: [NSRange] = []
     /// Called before an edit that rewrites much of the file (Replace All, an AI insertion),
     /// so a version can be kept first.
-    public var onBeforeLargeEdit: ((Version.Reason) -> Void)?
+    public var onBeforeLargeEdit: ((Version.Reason) -> Void)? {
+        get { core.onBeforeLargeEdit }
+        set { core.onBeforeLargeEdit = newValue }
+    }
     /// Whether the AI spells and selection actions are offered.
-    public var intelligenceEnabled = false
+    public var intelligenceEnabled: Bool {
+        get { core.intelligenceEnabled }
+        set { core.intelligenceEnabled = newValue }
+    }
     /// Runs an AI command the editor planned.
-    public var onIntelligence: ((IntelligenceCast) -> Void)?
+    public var onIntelligence: ((IntelligenceCast) -> Void)? {
+        get { core.onIntelligence }
+        set { core.onIntelligence = newValue }
+    }
     /// An AI response streaming in, or waiting to be kept.
     var streaming: StreamingInsertion?
     private(set) lazy var streamingHint = StreamingHint(controller: self)
@@ -61,12 +77,8 @@ public final class EditorController: NSObject {
 
     /// Shows markdown markers on every block, not just the caret's.
     public var revealsAllMarkers: Bool {
-        get { styler.revealsAllMarkers }
-        set {
-            guard newValue != styler.revealsAllMarkers else { return }
-            styler.revealsAllMarkers = newValue
-            restyleAll()
-        }
+        get { core.revealsAllMarkers }
+        set { core.revealsAllMarkers = newValue }
     }
 
     /// Keeps the caret's line in the middle of the view while typing.
@@ -76,11 +88,9 @@ public final class EditorController: NSObject {
     /// Whether brackets, quotes and backticks pair themselves and markers wrap a selection.
     public var autoPairs = true
     /// The vocabulary the block menu and its undo names use.
-    public var wording: Wording = .plain {
-        didSet {
-            guard wording != oldValue, spellSession != nil else { return }
-            refreshSpellsWording()
-        }
+    public var wording: Wording {
+        get { core.wording }
+        set { core.wording = newValue }
     }
     /// What focus mode keeps lit: the caret's block or just its sentence.
     public var focusUnit: FocusUnit = .paragraph {
@@ -105,32 +115,57 @@ public final class EditorController: NSObject {
         }
     }
     /// The text last sent to or received from the owner, to tell its updates from ours.
-    var lastText: String = ""
-    var revealed: Int?
-    var isLoading = false
-    var pendingShortcut = false
-    /// Where a `/` was just typed, to check whether it opens the Spells menu.
-    var pendingSlash: Int?
+    var lastText: String {
+        get { core.lastText }
+        set { core.lastText = newValue }
+    }
+    var revealed: Int? {
+        get { core.revealed }
+        set { core.revealed = newValue }
+    }
+    var isLoading: Bool {
+        get { core.isLoading }
+        set { core.isLoading = newValue }
+    }
     /// The open Spells menu, if any.
-    var spellSession: SpellSession?
-    private(set) lazy var spellsMenu = SpellsMenu()
+    var spellSession: BlockMenuSession? {
+        get { core.blockMenuSession }
+        set { core.blockMenuSession = newValue }
+    }
+    private(set) lazy var spellsMenu = SpellsMenu(model: core.blockMenu)
     /// Where recently cast spells are remembered.
-    public var defaults = UserDefaults.standard
+    public var defaults: UserDefaults {
+        get { core.defaults }
+        set { core.defaults = newValue }
+    }
     private(set) lazy var blockHandle = BlockHandle(controller: self)
     private(set) lazy var codeChrome = CodeBlockChrome(controller: self)
-    var isApplying = false
+    var isApplying: Bool {
+        get { core.isApplying }
+        set { core.isApplying = newValue }
+    }
     /// Each editor keeps its own undo history, so it belongs to the open file.
-    let undoManager = UndoManager()
+    var undoManager: UndoManager { core.undoManager }
 
     public init(theme: EditorTheme = EditorTheme()) {
-        styler = MarkdownStyler(theme: theme)
-        index = BlockIndex(text: "")
-
         let textView = MarkdownTextView(usingTextLayoutManager: true)
         self.textView = textView
+        self.core = EditorCore(textView: textView, theme: theme)
         scrollView = NSScrollView()
         super.init()
 
+        core.onPickImage = { [weak self] offset in self?.pickImage(insertingAt: offset) }
+        core.onBlockMenuShow = { [weak self] anchor in
+            self?.showSpellsMenu(anchor: anchor)
+            self?.spellsMenu.announceSelection()
+        }
+        core.onBlockMenuClose = { [weak self] in self?.spellsMenu.close() }
+
+        configureTextView(theme: theme)
+        configureScrollView()
+    }
+
+    private func configureTextView(theme: EditorTheme) {
         textView.isRichText = false
         textView.importsGraphics = false
         textView.allowsUndo = true
@@ -168,33 +203,30 @@ public final class EditorController: NSObject {
         }
         textView.onAppearanceChange = { [weak self] isDark in self?.appearanceChanged(isDark: isDark) }
         wireTextChecking()
+    }
 
+    private func configureScrollView() {
         scrollView.documentView = textView
         scrollView.hasVerticalScroller = true
         scrollView.autohidesScrollers = true
         scrollView.drawsBackground = false
         scrollView.contentView.drawsBackground = false
-
-        styler.onImageLoaded = { [weak self] url in self?.restyleImages(showing: url) }
-        styler.onCodeHighlighted = { [weak self] key in self?.restyleCode(key) }
     }
 
-    public var text: String { textView.string }
+    public var text: String { core.text }
 
     /// The look: the light and dark themes and the editor's sizes. Setting a different one
     /// restyles the text in place.
     public var theme: EditorTheme {
-        get { styler.theme }
+        get { core.theme }
         set {
             var theme = newValue
             theme.isDark = styler.theme.isDark
             guard theme != styler.theme else { return }
-            styler.theme = theme
-            styler.cellWidths.removeAll()
             applyChrome(theme)
+            core.theme = theme
             blockHandle.applyTheme(theme)
             codeChrome.applyTheme(theme)
-            restyleAll()
             if dimsAroundCaret {
                 litRange = nil
                 updateDimming()
@@ -227,32 +259,23 @@ public final class EditorController: NSObject {
     /// Preview or Raw. Switching restyles the same text in place: no reload, the undo
     /// history stays, and the caret's line stays where it was on screen.
     public var mode: EditorMode {
-        get { styler.mode }
+        get { core.mode }
         set {
-            guard newValue != styler.mode else { return }
+            guard newValue != core.mode else { return }
             let anchor = caretScreenOffset()
-            styler.mode = newValue
             textView.caretLineColor = newValue == .raw ? styler.theme.lineHighlight : nil
             textView.showsLineNumbers = showsLineNumbers && newValue == .raw
-            closeSpells()
             blockHandle.hide()
+            core.mode = newValue
             codeChrome.update()
-            restyleAll()
             if let anchor { restoreCaretScreenOffset(anchor) }
         }
     }
 
     /// Replaces the whole text (opening a file, or a reload from disk). Clears undo.
     public func load(_ text: String, flavor: DocumentFlavor) {
-        isLoading = true
-        lastText = text
         textView.caretLineColor = mode == .raw ? styler.theme.lineHighlight : nil
-        textView.string = text
-        index = BlockIndex(text: text, flavor: flavor)
-        revealed = caretBlock()
-        restyle(0..<index.blocks.count, all: true)
-        textView.undoManager?.removeAllActions()
-        isLoading = false
+        core.load(text, flavor: flavor)
         if proxy?.isFindVisible == true { updateFindMatches() }
     }
 
@@ -269,56 +292,22 @@ public final class EditorController: NSObject {
     /// Restyles everything, for example after the file moved and relative images resolve
     /// somewhere new.
     public func restyleAll() {
-        restyle(0..<index.blocks.count, all: true)
+        core.restyleAll()
     }
 
     func restyle(_ blocks: Range<Int>, all: Bool = false) {
-        guard let storage = textView.textStorage else { return }
-        styler.caret = textView.selectedRange().location
-        storage.beginEditing()
-        if all {
-            styler.styleAll(storage, index: index, revealing: revealed)
-        } else {
-            styler.style(storage, index: index, blocks: blocks, revealing: revealed)
-        }
-        storage.endEditing()
+        core.restyle(blocks, all: all)
     }
 
     func caretBlock() -> Int? {
-        index.blockIndex(at: textView.selectedRange().location)
-    }
-
-    /// Restyles the code blocks holding `key`'s code, once it's highlighted.
-    private func restyleCode(_ key: CodeKey) {
-        let text = textView.string as NSString
-        for (position, block) in index.blocks.enumerated() {
-            guard case .codeBlock(let language?) = block.kind, language.lowercased() == key.language else { continue }
-            let range = NSRange(index.sourceRange(of: position))
-            guard NSMaxRange(range) <= text.length, let body = styler.codeBody(of: range, in: text),
-                text.substring(with: body) == key.code
-            else { continue }
-            restyle(position..<(position + 1))
-        }
-    }
-
-    private func restyleImages(showing url: URL) {
-        for (position, block) in index.blocks.enumerated() where block.kind == .image {
-            restyle(position..<(position + 1))
-        }
+        core.caretBlock()
     }
 
     // MARK: - Tasks
 
     /// Flips the checkbox on the task line starting at `offset`, as an undoable edit.
     func toggleTask(at offset: Int) {
-        let text = textView.string as NSString
-        let line = text.lineRange(for: NSRange(location: offset, length: 0))
-        let selection = textView.selectedRange()
-        guard
-            let edit = BlockEditing.toggleTask(
-                onLine: line, in: text, selection: selection.location..<NSMaxRange(selection))
-        else { return }
-        apply(edit, actionName: String(localized: "Toggle Task"))
+        core.toggleTask(at: offset)
     }
 }
 #endif

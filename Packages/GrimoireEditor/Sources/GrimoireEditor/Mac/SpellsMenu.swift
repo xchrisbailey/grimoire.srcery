@@ -4,36 +4,19 @@ import Bedrock
 import GrimoireCore
 import SwiftUI
 
-/// What the Spells menu shows: spells after `/`, or languages after the Code block spell.
-@MainActor @Observable
-final class SpellsMenuModel {
-    struct Item: Identifiable, Equatable {
-        let id: String
-        let title: String
-        let subtitle: String
-        let icon: String?
-        let hint: String
-    }
-
-    var title = ""
-    var items: [Item] = []
-    var selected = 0
-    /// The wording the menu's own labels use, set with the title on every keystroke.
-    var wording: Wording = .plain
-    var onChoose: ((Int) -> Void)?
-
-    var selectedItem: Item? { items.indices.contains(selected) ? items[selected] : nil }
-    var emptyState: String { Phrase.blockMenuEmptyState.text(in: wording) }
-    var returnHint: String { Phrase.blockMenuFooter.text(in: wording) }
-}
+typealias SpellsMenuModel = BlockMenuModel
 
 /// The floating Spells menu, anchored under the caret. It's a child panel that never takes
 /// focus, so typing keeps going to the text view while it's open.
 @MainActor
 final class SpellsMenu {
-    let model = SpellsMenuModel()
+    let model: BlockMenuModel
     private var panel: NSPanel?
     static let width: CGFloat = 300
+
+    init(model: BlockMenuModel = BlockMenuModel()) {
+        self.model = model
+    }
 
     var isOpen: Bool { panel?.isVisible == true }
 
@@ -59,8 +42,7 @@ final class SpellsMenu {
     }
 
     func moveSelection(by step: Int) {
-        guard !model.items.isEmpty else { return }
-        model.selected = (model.selected + step + model.items.count) % model.items.count
+        model.moveSelection(by: step)
         announceSelection()
     }
 
