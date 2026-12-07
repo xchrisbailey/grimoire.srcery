@@ -2,13 +2,17 @@
 # Builds a Release of the Mac app and packages it as a DMG in dist/.
 #
 # With TEAM_ID set, the app and DMG are signed with that team's Developer ID
-# Application certificate (from the login keychain), then the DMG is notarized
-# and stapled. Notarization reads credentials from a notarytool keychain profile,
+# Application certificate (from the login keychain), an iCloud-capable Developer ID
+# provisioning profile is embedded in the app, then the DMG is notarized and stapled.
+# Pass PROVISIONING_PROFILE (a .provisionprofile path, UUID, or profile name) or
+# install the profile in ~/Library/Developer/Xcode/UserData/Provisioning Profiles/.
+# Notarization reads credentials from a notarytool keychain profile,
 # NOTARY_PROFILE (default "grimoire-notary"), saved once with:
 #   xcrun notarytool store-credentials grimoire-notary --apple-id <email> --team-id <TEAM_ID>
 #
-# Without TEAM_ID the build is ad-hoc signed and not notarized, and the DMG
-# carries a note on getting past Gatekeeper.
+# Without TEAM_ID the build is ad-hoc signed (without the restricted iCloud
+# entitlement so macOS allows launch) and not notarized, and the DMG carries a
+# note on getting past Gatekeeper.
 #
 # Two variables exist only to try the updater on a development Mac, and the
 # result is never notarized, so it can't be released:
@@ -26,15 +30,33 @@ set -eu
 
 label=${1:?usage: scripts/package-mac.sh <release label, e.g. 1.0.0-beta.2>}
 team=${TEAM_ID:-}
-profile=${NOTARY_PROFILE:-grimoire-notary}
+notary_profile=${NOTARY_PROFILE:-grimoire-notary}
+provisioning_profile=${PROVISIONING_PROFILE:-${PROVISIONING_PROFILE_SPECIFIER:-}}
 skip_notarize=${SKIP_NOTARIZE:-}
 local_feed=${LOCAL_FEED_URL:-}
 feed_url=https://xchrisbailey.github.io/grimoire.srcery/appcast.xml
+bundle_id=computer.srcery.grimoire
 root=$(cd "$(dirname "$0")/.." && pwd)
 build="$root/build/release"
 dist="$root/dist"
 app="$build/Build/Products/Release/Grimoire.app"
 dmg="$dist/Grimoire-$label.dmg"
+
+stage=
+volume="Grimoire $label"
+mount="/Volumes/$volume"
+attached=
+scratch=
+adhoc_entitlements=
+installed_profile=
+cleanup() {
+  [ -z "$attached" ] || hdiutil detach "$mount" -force -quiet >/dev/null 2>&1 || true
+  [ -z "$stage" ] || rm -rf "$stage"
+  [ -z "$scratch" ] || rm -f "$scratch"
+  [ -z "$adhoc_entitlements" ] || rm -f "$adhoc_entitlements"
+  [ -z "$installed_profile" ] || rm -f "$installed_profile"
+}
+trap cleanup EXIT
 
 # A build that talks to a local http feed must never be notarized or released.
 if [ -n "$local_feed" ] && [ -n "$team" ] && [ -z "$skip_notarize" ]; then
@@ -42,33 +64,70 @@ if [ -n "$local_feed" ] && [ -n "$team" ] && [ -z "$skip_notarize" ]; then
   exit 1
 fi
 
+profile_uuid=
+profile_file=
 if [ -n "$team" ]; then
-  # Fail before the slow build if the certificate or notary profile is missing.
+  # Fail before the slow build if the certificate, provisioning profile, or notary profile is missing.
   identity=$(security find-identity -v -p codesigning \
     | sed -n "s/.*\"\(Developer ID Application: .*($team)\)\"/\1/p" | head -1)
   [ -n "$identity" ] \
     || { echo "No Developer ID Application certificate for team $team in the keychain." >&2; exit 1; }
+  if [ -n "$provisioning_profile" ]; then
+    resolved_profile=$(python3 "$root/scripts/provisioning-profile.py" \
+      --team "$team" --bundle-id "$bundle_id" --profile "$provisioning_profile")
+  else
+    resolved_profile=$(python3 "$root/scripts/provisioning-profile.py" \
+      --team "$team" --bundle-id "$bundle_id")
+  fi
+  tab=$(printf '\t')
+  profile_uuid=${resolved_profile%%"$tab"*}
+  profile_file=${resolved_profile#*"$tab"}
+  [ -n "$profile_uuid" ] && [ -f "$profile_file" ] \
+    || { echo "Could not resolve a Developer ID provisioning profile." >&2; exit 1; }
   if [ -n "$skip_notarize" ]; then
     echo "SKIP_NOTARIZE set: signing with the Developer ID certificate, without notarization." >&2
   else
-    xcrun notarytool history --keychain-profile "$profile" >/dev/null \
-      || { echo "No notarytool keychain profile named $profile." >&2; exit 1; }
+    xcrun notarytool history --keychain-profile "$notary_profile" >/dev/null \
+      || { echo "No notarytool keychain profile named $notary_profile." >&2; exit 1; }
   fi
 else
   identity=-
   [ -z "$skip_notarize" ] || { echo "SKIP_NOTARIZE needs TEAM_ID." >&2; exit 1; }
+  [ -z "$provisioning_profile" ] || { echo "PROVISIONING_PROFILE needs TEAM_ID." >&2; exit 1; }
   echo "TEAM_ID not set: building ad-hoc signed, without notarization." >&2
 fi
 
 cd "$root"
 xcodegen generate --quiet
 rm -rf "$build" "$dist"
-xcodebuild build \
-  -project Grimoire.xcodeproj -scheme GrimoireMac -configuration Release \
-  -destination 'generic/platform=macOS' -derivedDataPath "$build" \
-  CODE_SIGN_IDENTITY="$identity" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="$team" \
-  CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO OTHER_CODE_SIGN_FLAGS=--timestamp \
-  -quiet
+if [ -n "$team" ]; then
+  profiles_dir="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+  target_profile="$profiles_dir/$profile_uuid.provisionprofile"
+  if [ ! -f "$target_profile" ]; then
+    mkdir -p "$profiles_dir"
+    cp "$profile_file" "$target_profile"
+    installed_profile="$target_profile"
+  fi
+  xcodebuild build \
+    -project Grimoire.xcodeproj -scheme GrimoireMac -configuration Release \
+    -destination 'generic/platform=macOS' -derivedDataPath "$build" \
+    CODE_SIGN_IDENTITY="$identity" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="$team" \
+    GRIMOIRE_MAC_PROVISIONING_PROFILE="$profile_uuid" \
+    CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO OTHER_CODE_SIGN_FLAGS=--timestamp \
+    -quiet
+else
+  adhoc_entitlements=$(mktemp)
+  cp "$root/Apps/GrimoireMac/GrimoireMac.entitlements" "$adhoc_entitlements"
+  /usr/libexec/PlistBuddy -c 'Delete :com.apple.developer.ubiquity-kvstore-identifier' \
+    "$adhoc_entitlements" >/dev/null 2>&1 || true
+  xcodebuild build \
+    -project Grimoire.xcodeproj -scheme GrimoireMac -configuration Release \
+    -destination 'generic/platform=macOS' -derivedDataPath "$build" \
+    CODE_SIGN_IDENTITY="$identity" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="" \
+    CODE_SIGN_ENTITLEMENTS="$adhoc_entitlements" \
+    CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO OTHER_CODE_SIGN_FLAGS=--timestamp=none \
+    -quiet
+fi
 
 plist="$app/Contents/Info.plist"
 if [ -n "$local_feed" ]; then
@@ -78,6 +137,10 @@ if [ -n "$local_feed" ]; then
     -c "Set :SUFeedURL $local_feed" \
     -c "Add :NSAppTransportSecurity:NSExceptionDomains:$host:NSExceptionAllowsInsecureHTTPLoads bool true" \
     "$plist"
+fi
+
+if [ -n "$team" ] && [ ! -f "$app/Contents/embedded.provisionprofile" ]; then
+  cp "$profile_file" "$app/Contents/embedded.provisionprofile"
 fi
 
 # Re-sign inside out: Sparkle's XPC services, helper tools and framework first, then
@@ -95,7 +158,18 @@ codesign --force --sign "$identity" --options runtime "$stamp" \
   --preserve-metadata=entitlements "$app"
 
 codesign --verify --deep --strict "$app"
+entitlements=$(codesign -d --entitlements - --xml "$app" 2>/dev/null)
+printf '%s\n' "$entitlements" | grep -q 'com.apple.security.app-sandbox' \
+  || { echo "The app isn't sandboxed." >&2; exit 1; }
 if [ -n "$team" ]; then
+  [ -f "$app/Contents/embedded.provisionprofile" ] \
+    || { echo "The app is missing Contents/embedded.provisionprofile." >&2; exit 1; }
+  cmp -s "$profile_file" "$app/Contents/embedded.provisionprofile" \
+    || { echo "The embedded provisioning profile does not match $profile_file." >&2; exit 1; }
+  printf '%s\n' "$entitlements" | grep -q 'com.apple.developer.ubiquity-kvstore-identifier' \
+    || { echo "The app is missing com.apple.developer.ubiquity-kvstore-identifier." >&2; exit 1; }
+  printf '%s\n' "$entitlements" | grep -q -F "<string>$team.$bundle_id</string>" \
+    || { echo "The app's iCloud key-value store identifier is not $team.$bundle_id." >&2; exit 1; }
   # Every component is signed by the team, with hardened runtime and a secure timestamp.
   for component in "$@" "$app"; do
     details=$(codesign -dv --verbose=4 "$component" 2>&1)
@@ -104,6 +178,11 @@ if [ -n "$team" ]; then
         || { echo "$component: no $expected in its signature." >&2; exit 1; }
     done
   done
+else
+  [ ! -e "$app/Contents/embedded.provisionprofile" ] \
+    || { echo "Ad-hoc build must not carry embedded.provisionprofile." >&2; exit 1; }
+  ! printf '%s\n' "$entitlements" | grep -q 'com.apple.developer.ubiquity-kvstore-identifier' \
+    || { echo "Ad-hoc build must not carry com.apple.developer.ubiquity-kvstore-identifier." >&2; exit 1; }
 fi
 if [ -z "$local_feed" ]; then
   # Every build that isn't for a local update run, ad-hoc ones included since the
@@ -117,16 +196,6 @@ fi
   "$app/Contents/Info.plist"
 
 stage=$(mktemp -d)
-volume="Grimoire $label"
-mount="/Volumes/$volume"
-attached=
-scratch=
-cleanup() {
-  [ -z "$attached" ] || hdiutil detach "$mount" -force -quiet >/dev/null 2>&1 || true
-  rm -rf "$stage"
-  [ -z "$scratch" ] || rm -f "$scratch"
-}
-trap cleanup EXIT
 ditto "$app" "$stage/Grimoire.app"
 ln -s /Applications "$stage/Applications"
 # The Finder window's artwork is a hidden file on the volume. Brand/scripts/dmg-background.swift
@@ -187,7 +256,7 @@ fi
 if [ -n "$team" ] && [ -z "$skip_notarize" ]; then
   # Prints the submission ID; if it comes back Invalid, `xcrun notarytool log <id>
   # --keychain-profile <profile>` says why, and the staple below fails.
-  xcrun notarytool submit "$dmg" --keychain-profile "$profile" --wait
+  xcrun notarytool submit "$dmg" --keychain-profile "$notary_profile" --wait
   xcrun stapler staple "$dmg"
   spctl --assess --type open --context context:primary-signature --verbose "$dmg"
 fi
