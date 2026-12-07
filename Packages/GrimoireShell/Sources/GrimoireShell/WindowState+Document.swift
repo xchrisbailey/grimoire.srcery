@@ -85,11 +85,38 @@ extension WindowState {
     /// Opens `url` and selects `range` in it, for a search result.
     public func open(_ url: URL, revealing range: NSRange) {
         guard select(url) else { return }
+        if let onRevealRange {
+            onRevealRange(range)
+            return
+        }
         #if os(macOS)
         // The editor takes the new text on its next update.
         DispatchQueue.main.async { [editor] in
             DispatchQueue.main.async { editor.reveal(range) }
         }
+        #endif
+    }
+
+    /// The open document's headings, in order.
+    public var headings: [DocumentHeading] {
+        #if os(macOS)
+        if editor.hasEditor {
+            return editor.headings.map { DocumentHeading(title: $0.title, level: $0.level, offset: $0.offset) }
+        }
+        #endif
+        guard let document else { return [] }
+        let flavor = DocumentFlavor(pathExtension: document.url.pathExtension) ?? .markdown
+        return DocumentHeading.extract(from: document.text, flavor: flavor)
+    }
+
+    /// Selects `range` in the active editor and reveals it.
+    public func reveal(_ range: NSRange) {
+        if let onRevealRange {
+            onRevealRange(range)
+            return
+        }
+        #if os(macOS)
+        editor.reveal(range)
         #endif
     }
 

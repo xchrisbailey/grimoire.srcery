@@ -178,7 +178,8 @@
       "comment" : "plain: placeholder for adding a word to a project dictionary"
     },
     "Add Folder…" : {
-      "comment" : "plain: File menu item that binds folders to the window's project"
+      "comment" : "plain: File menu item that binds folders to the window's project",
+      "extractionState" : "manual"
     },
     "Add Frontmatter" : {
       "comment" : "plain: button that adds the suggested frontmatter (#19)"
@@ -228,13 +229,16 @@
       "comment" : "plain: Settings tab and picker for light, dark or system appearance (#12)"
     },
     "Appearance: Dark" : {
-      "comment" : "plain: incantation"
+      "comment" : "plain: incantation",
+      "extractionState" : "manual"
     },
     "Appearance: Light" : {
-      "comment" : "plain: incantation"
+      "comment" : "plain: incantation",
+      "extractionState" : "manual"
     },
     "Appearance: Match System" : {
-      "comment" : "plain: incantation"
+      "comment" : "plain: incantation",
+      "extractionState" : "manual"
     },
     "Apple Intelligence is still downloading. Try again in a little while." : {
       "comment" : "plain: why AI features are unavailable (#18)",
@@ -253,7 +257,8 @@
       "comment" : "plain: sidebar button help (#21)"
     },
     "Ask Your Project…" : {
-      "comment" : "plain: Edit menu, incantation and shortcuts list (#21)"
+      "comment" : "plain: Edit menu, incantation and shortcuts list (#21)",
+      "extractionState" : "manual"
     },
     "At the top of its folder" : {
       "comment" : "plain: images go in an assets folder at the top of the bound folder"
@@ -314,7 +319,8 @@
       "comment" : "plain: Window menu item"
     },
     "Browse Versions…" : {
-      "comment" : "plain: File menu item that opens the version history (#23)"
+      "comment" : "plain: File menu item that opens the version history (#23)",
+      "extractionState" : "manual"
     },
     "Built in" : {
       "comment" : "plain: a theme that ships with Grimoire"
@@ -683,7 +689,8 @@
       "extractionState" : "manual"
     },
     "Expand Selection" : {
-      "comment" : "plain: incantation (#19)"
+      "comment" : "plain: incantation (#19)",
+      "extractionState" : "manual"
     },
     "Explain Code" : {
       "comment" : "plain: code block action, menu and undo name (#19)",
@@ -723,7 +730,8 @@
       "comment" : "plain: placeholder of the project search field"
     },
     "Find in Project…" : {
-      "comment" : "plain: Edit menu item that searches every page in the project (#14)"
+      "comment" : "plain: Edit menu item that searches every page in the project (#14)",
+      "extractionState" : "manual"
     },
     "Find Next" : {
       "comment" : "plain: Edit › Find item"
@@ -742,7 +750,8 @@
       "extractionState" : "manual"
     },
     "Focus Mode" : {
-      "comment" : "plain: View menu toggle"
+      "comment" : "plain: View menu toggle",
+      "extractionState" : "manual"
     },
     "Folder" : {
       "comment" : "plain: folder whose local template choice is being edited"
@@ -916,7 +925,8 @@
       "extractionState" : "manual"
     },
     "Intelligence" : {
-      "comment" : "plain: Settings tab for AI features (#18)"
+      "comment" : "plain: Settings tab for AI features (#18)",
+      "extractionState" : "manual"
     },
     "Intelligence is turned off for this project." : {
       "comment" : "plain: why AI features are unavailable (#18)",
@@ -952,7 +962,8 @@
       "extractionState" : "manual"
     },
     "Jump to Heading…" : {
-      "comment" : "plain: View menu item that lists the page's headings"
+      "comment" : "plain: View menu item that lists the page's headings",
+      "extractionState" : "manual"
     },
     "Jump to Selection" : {
       "comment" : "plain: Edit › Find item"
@@ -1091,7 +1102,8 @@
       "comment" : "plain: alt text setting option (#20)"
     },
     "New File" : {
-      "comment" : "plain: File menu item"
+      "comment" : "plain: File menu item",
+      "extractionState" : "manual"
     },
     "New files" : {
       "comment" : "The heading for the section of the settings that deals with new files.",
@@ -1112,7 +1124,8 @@
       "comment" : "plain: title of the new project prompt"
     },
     "New Project…" : {
-      "comment" : "plain: project switcher menu item"
+      "comment" : "plain: project switcher menu item",
+      "extractionState" : "manual"
     },
     "New Window" : {
       "comment" : "plain: File menu item"
@@ -1226,7 +1239,8 @@
       "extractionState" : "manual"
     },
     "Open Quickly…" : {
-      "comment" : "plain: File menu item that opens Summon a page (#14)"
+      "comment" : "plain: File menu item that opens Summon a page (#14)",
+      "extractionState" : "manual"
     },
     "Open that file; don’t create another copy." : {
       "comment" : "plain: recovery after a published document could not be opened",
@@ -1492,7 +1506,8 @@
       "extractionState" : "manual"
     },
     "Rewrite Selection" : {
-      "comment" : "plain: incantation (#19)"
+      "comment" : "plain: incantation (#19)",
+      "extractionState" : "manual"
     },
     "Rewrite, shorten or expand the selection" : {
       "comment" : "plain: shortcuts list (#19)"
@@ -1512,7 +1527,8 @@
       "comment" : "plain: a version matches the current text"
     },
     "Save" : {
-      "comment" : "plain: File menu item"
+      "comment" : "plain: File menu item",
+      "extractionState" : "manual"
     },
     "Save edits after" : {
       "comment" : "plain: autosave delay setting"
@@ -1549,7 +1565,8 @@
       "comment" : "plain: sidebar button that opens Settings"
     },
     "Settings…" : {
-      "comment" : "plain: app menu item that opens Settings"
+      "comment" : "plain: app menu item that opens Settings",
+      "extractionState" : "manual"
     },
     "Share" : {
       "comment" : "plain: title bar share button"
@@ -1574,7 +1591,8 @@
       "extractionState" : "manual"
     },
     "Shorten Selection" : {
-      "comment" : "plain: incantation (#19)"
+      "comment" : "plain: incantation (#19)",
+      "extractionState" : "manual"
     },
     "Show All" : {
       "comment" : "plain: app menu item"
@@ -1597,10 +1615,12 @@
       "comment" : "plain: setting that shows # and ** on every block, not only the caret's"
     },
     "Show Preview" : {
-      "comment" : "plain: incantation that switches to Preview"
+      "comment" : "plain: incantation that switches to Preview",
+      "extractionState" : "manual"
     },
     "Show Raw Source" : {
-      "comment" : "plain: incantation that switches to Raw"
+      "comment" : "plain: incantation that switches to Raw",
+      "extractionState" : "manual"
     },
     "Show Spelling and Grammar" : {
       "comment" : "plain: Edit › Spelling and Grammar item"
@@ -1942,7 +1962,8 @@
       "extractionState" : "manual"
     },
     "Toggle Sidebar" : {
-      "comment" : "plain: View menu item"
+      "comment" : "plain: View menu item",
+      "extractionState" : "manual"
     },
     "Toggle Task" : {
       "comment" : "plain: Edit > Undo action name after checking or unchecking a task",
@@ -2021,10 +2042,12 @@
       "comment" : "plain: name for an export with no file name"
     },
     "Use %@ in Dark Mode" : {
-      "comment" : "plain: incantation that picks a dark theme; %@ is the theme name"
+      "comment" : "plain: incantation that picks a dark theme; %@ is the theme name",
+      "extractionState" : "manual"
     },
     "Use %@ in Light Mode" : {
-      "comment" : "plain: incantation that picks a light theme; %@ is the theme name"
+      "comment" : "plain: incantation that picks a light theme; %@ is the theme name",
+      "extractionState" : "manual"
     },
     "Use a template" : {
       "comment" : "plain: choose a saved template source"
@@ -2052,10 +2075,12 @@
       "comment" : "plain: Settings › Appearance toggle that turns on magic wording"
     },
     "Use Magic Wording" : {
-      "comment" : "plain: command palette item that turns on magic wording"
+      "comment" : "plain: command palette item that turns on magic wording",
+      "extractionState" : "manual"
     },
     "Use Plain Wording" : {
-      "comment" : "voice: command palette item that turns off magic wording"
+      "comment" : "voice: command palette item that turns off magic wording",
+      "extractionState" : "manual"
     },
     "Use Selection for Find" : {
       "comment" : "plain: Edit › Find item"

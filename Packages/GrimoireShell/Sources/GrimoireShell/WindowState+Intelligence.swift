@@ -1,39 +1,49 @@
+import Foundation
 import GrimoireCore
 import GrimoireEditor
 import GrimoireIntelligence
-import GrimoireShell
-import SwiftUI
 
 /// Running AI requests from the window: into the editor, with failures shown plainly.
 @MainActor
-extension WindowState {
+public extension WindowState {
     /// Whether AI features can run for this window's project.
     var intelligenceReady: Bool {
-        IntelligenceService.shared.isAvailable(for: project) && document != nil
+        let available = onCheckIntelligenceAvailable?(project) ?? IntelligenceService.shared.isAvailable(for: project)
+        return available && document != nil
     }
 
     /// Streams the response to `request` in place of the selection (or at the caret).
     func castIntoSelection(_ request: IntelligenceRequest, actionName: String) {
-        let stream = IntelligenceService.shared.stream(request)
-        editor.streamIntoSelection(stream, actionName: actionName) { [weak self] error in
-            self?.actions.error = error
+        let stream = streamRequest?(request) ?? IntelligenceService.shared.stream(request)
+        let onError: (Error) -> Void = { [weak self] error in self?.actions.error = error }
+        if let onStreamIntoSelection {
+            onStreamIntoSelection(stream, actionName, onError)
+            return
         }
+        #if os(macOS)
+        editor.streamIntoSelection(stream, actionName: actionName, onError: onError)
+        #endif
     }
 
     /// Streams the response to `request` in place of `range`.
     func cast(_ request: IntelligenceRequest, replacing range: NSRange, actionName: String) {
-        let stream = IntelligenceService.shared.stream(request)
-        editor.stream(stream, replacing: range, actionName: actionName) { [weak self] error in
-            self?.actions.error = error
+        let stream = streamRequest?(request) ?? IntelligenceService.shared.stream(request)
+        let onError: (Error) -> Void = { [weak self] error in self?.actions.error = error }
+        if let onStreamReplacing {
+            onStreamReplacing(stream, range, actionName, onError)
+            return
         }
+        #if os(macOS)
+        editor.stream(stream, replacing: range, actionName: actionName, onError: onError)
+        #endif
     }
 
     /// Runs an AI spell or selection action the editor planned, streaming the result in.
     func runIntelligence(_ cast: IntelligenceCast) {
-        if runImageCommand(cast) { return }
+        if onImageCommand?(cast) == true { return }
         guard let command = Self.writingCommand(for: cast) else { return }
         let context = WritingContext(source: cast.source, language: cast.codeLanguage)
-        let raw = IntelligenceService.shared.stream(command, context: context)
+        let raw = streamWriting?(command, context) ?? IntelligenceService.shared.stream(command, context: context)
         let wrapped = AsyncThrowingStream<String, Error> { continuation in
             let task = Task {
                 do {
@@ -45,8 +55,15 @@ extension WindowState {
             }
             continuation.onTermination = { _ in task.cancel() }
         }
+        let actionName = Self.actionName(for: cast.command, wording: preferences.wording)
         let onError: (Error) -> Void = { [weak self] error in self?.actions.error = error }
-        editor.stream(wrapped, replacing: cast.range, actionName: Self.actionName(for: cast.command), onError: onError)
+        if let onStreamReplacing {
+            onStreamReplacing(wrapped, cast.range, actionName, onError)
+            return
+        }
+        #if os(macOS)
+        editor.stream(wrapped, replacing: cast.range, actionName: actionName, onError: onError)
+        #endif
     }
 
     private static let writingCommands: [String: WritingCommand] = [
@@ -58,7 +75,7 @@ extension WindowState {
         cast.command == "translate" ? .translate(language: cast.language ?? "English") : writingCommands[cast.command]
     }
 
-    static func actionName(for command: String) -> String {
+    static func actionName(for command: String, wording: Wording = Preferences.shared.wording) -> String {
         switch command {
         case "rewrite": String(localized: "Rewrite")
         case "shorten": String(localized: "Shorten")
@@ -66,7 +83,7 @@ extension WindowState {
         case "explain": String(localized: "Explain Code")
         default:
             Spellbook.intelligence.first { $0.id == command }
-                .map { Phrase.runIntelligence(action: $0.title, in: Preferences.shared.wording) }
+                .map { Phrase.runIntelligence(action: $0.title, in: wording) }
                 ?? String(localized: "Intelligence")
         }
     }

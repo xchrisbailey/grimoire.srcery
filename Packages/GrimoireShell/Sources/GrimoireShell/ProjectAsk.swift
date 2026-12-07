@@ -16,6 +16,10 @@ public final class ProjectAsk {
     /// Bumped to ask the question field to take focus.
     public private(set) var focusRequest = 0
 
+    @ObservationIgnored public var answerProvider:
+        (String, SemanticIndex) -> AsyncThrowingStream<ProjectAnswer, Error> = { question, index in
+            IntelligenceService.shared.answer(question, from: index)
+        }
     @ObservationIgnored private var task: Task<Void, Never>?
 
     public init() {}
@@ -39,15 +43,20 @@ public final class ProjectAsk {
         answer = nil
         error = nil
         isAnswering = true
+        let stream = answerProvider(question, index)
         task = Task { [weak self] in
             do {
-                for try await partial in IntelligenceService.shared.answer(question, from: index) {
+                for try await partial in stream {
                     guard !Task.isCancelled else { return }
                     self?.answer = partial
                 }
+            } catch is CancellationError {
+                return
             } catch {
+                guard !Task.isCancelled else { return }
                 self?.error = error.localizedDescription
             }
+            guard !Task.isCancelled else { return }
             self?.isAnswering = false
         }
     }

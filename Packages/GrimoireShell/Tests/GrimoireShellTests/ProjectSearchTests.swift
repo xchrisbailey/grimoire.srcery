@@ -1,5 +1,6 @@
 import Foundation
 import GrimoireCore
+import GrimoireIntelligence
 import GrimoireShell
 import Testing
 
@@ -20,9 +21,15 @@ import Testing
         try await until { window.workspace?.folders.first?.status == .available }
         window.workspaceScanned()
 
+        var revealed: [NSRange] = []
+        window.onRevealRange = { revealed.append($0) }
+
         window.search.begin(with: "Alchemy")
+        #expect(window.search.isActive)
+        #expect(window.search.focusRequest == 1)
         try await until { !window.search.isSearching && !window.search.results.isEmpty }
         #expect(window.search.results.count == 1)
+        #expect(window.search.matchCount == 1)
         let hit = try #require(window.search.results.first)
         #expect(hit.document.url.standardizedFileURL == projectFixture.root.appending(path: "a.md").standardizedFileURL)
         let match = try #require(hit.matches.first)
@@ -32,8 +39,86 @@ import Testing
             window.selectedFile?.standardizedFileURL
                 == projectFixture.root.appending(path: "a.md").standardizedFileURL)
         #expect(window.document != nil)
+        #expect(revealed == [match.range])
 
         window.search.end()
         #expect(!window.search.isActive)
+    }
+
+    @Test func respectsCaseWholeWordRegexAndInvalidPattern() async throws {
+        let scratch = try Scratch()
+        let fixture = try await scratch.makeWindow(files: [
+            "a.md": "potion Potion potions\nitem-42\n",
+            "b.md": "POTION brewing\n",
+        ])
+        let window = fixture.window
+        defer { window.close() }
+        window.workspaceScanned()
+        await window.index.waitUntilRead()
+
+        window.search.begin(with: "potion")
+        try await until { !window.search.isSearching && window.search.results.count == 2 }
+        #expect(window.search.matchCount == 4)
+
+        window.search.caseSensitive = true
+        try await until { !window.search.isSearching && window.search.matchCount == 2 }
+        #expect(window.search.results.count == 1)
+
+        window.search.wholeWord = true
+        try await until { !window.search.isSearching && window.search.matchCount == 1 }
+
+        window.search.caseSensitive = false
+        window.search.wholeWord = false
+        window.search.regex = true
+        window.search.query = #"item-\d+"#
+        try await until { !window.search.isSearching && window.search.matchCount == 1 }
+        #expect(window.search.results.first?.matches.first?.line == 2)
+
+        window.search.query = "[unclosed"
+        #expect(window.search.search.isInvalid)
+        #expect(window.search.results.isEmpty)
+        #expect(!window.search.isSearching)
+
+        window.search.regex = false
+        window.search.query = ""
+        #expect(window.search.results.isEmpty)
+        #expect(window.search.related.isEmpty)
+    }
+
+    @Test func populatesRelatedPassagesOnlyWhenNonRegexAndQueryLongEnough() async throws {
+        guard SemanticIndex.isAvailable else { return }
+
+        let scratch = try Scratch()
+        let fixture = try await scratch.makeWindow(files: [
+            "garden.md": "# Greenhouse\n\nGrowing herbs, lavender, and medicinal plants in warm soil.\n",
+            "smith.md": "# Forge\n\nHammering molten iron on the anvil.\n",
+        ])
+        let window = fixture.window
+        defer { window.close() }
+
+        let semantic = SemanticIndex(file: nil)
+        window.search.semantic = { semantic }
+        window.workspaceScanned()
+        await window.index.waitUntilRead()
+        semantic.update(
+            from: window.index.readDocuments.map {
+                IndexSource(url: $0.document.url, path: $0.document.path, modified: $0.modified, text: $0.text)
+            })
+        await semantic.waitUntilIndexed()
+
+        // Short query (< 4 chars) does not run semantic related search.
+        window.search.begin(with: "tea")
+        try await until { !window.search.isSearching }
+        #expect(window.search.related.isEmpty)
+
+        // Query >= 4 chars without literal match finds semantically related passage.
+        window.search.query = "botanical flowers"
+        try await until { !window.search.isSearching && !window.search.related.isEmpty }
+        #expect(window.search.related.contains { $0.passage.path == "notes/garden.md" })
+
+        // Enabling regex disables semantic related passages.
+        window.search.regex = true
+        try await until { !window.search.isSearching && window.search.related.isEmpty }
+        #expect(window.search.related.isEmpty)
     }
 }

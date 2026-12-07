@@ -97,6 +97,16 @@ public final class WindowState {
     @ObservationIgnored public var confirmDiscard: ((ReleaseRefusal, String) -> Bool)?
     @ObservationIgnored public var confirmDiscardLoss: ((String) -> Bool)?
     @ObservationIgnored public var openExternalURL: ((URL) -> Void)?
+    @ObservationIgnored public var onRevealRange: ((NSRange) -> Void)?
+    @ObservationIgnored public var onCheckIntelligenceAvailable: ((Project?) -> Bool)?
+    @ObservationIgnored public var onImageCommand: ((IntelligenceCast) -> Bool)?
+    @ObservationIgnored public var onStreamIntoSelection:
+        ((AsyncThrowingStream<String, Error>, String, @escaping (Error) -> Void) -> Void)?
+    @ObservationIgnored public var onStreamReplacing:
+        ((AsyncThrowingStream<String, Error>, NSRange, String, @escaping (Error) -> Void) -> Void)?
+    @ObservationIgnored public var streamWriting:
+        ((WritingCommand, WritingContext) -> AsyncThrowingStream<String, Error>)?
+    @ObservationIgnored public var streamRequest: ((IntelligenceRequest) -> AsyncThrowingStream<String, Error>)?
     @ObservationIgnored public var onBringToFront: (() -> Void)?
     @ObservationIgnored public var onDidSave: (() -> Void)?
     @ObservationIgnored public var onItemMoved: ((URL, URL) -> Void)?

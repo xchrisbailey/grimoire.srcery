@@ -1,0 +1,234 @@
+import Foundation
+import GrimoireCore
+import GrimoireEditor
+import GrimoireIntelligence
+import GrimoireShell
+import Testing
+
+@MainActor @Suite struct CommandPaletteTests {
+    @Test func quickOpenListsFiltersAndOpensSelectedPage() async throws {
+        let scratch = try Scratch()
+        let fixture = try await scratch.makeWindow(files: [
+            "potions/felix.md": "# Felix Felicis\n",
+            "charms/lumos.md": "# Lumos\n",
+        ])
+        let window = fixture.window
+        defer { window.close() }
+        window.workspaceScanned()
+        await window.index.waitUntilRead()
+
+        let items = CommandPalette.items(for: .summon, in: window)
+        #expect(items.map(\.title) == ["lumos", "felix"])
+        #expect(items.map(\.subtitle) == ["notes/charms/lumos.md", "notes/potions/felix.md"])
+
+        let filtered = CommandPalette.filter(items, query: "pot/fel")
+        #expect(filtered.count == 1)
+        let target = try #require(filtered.first)
+        target.perform()
+
+        #expect(
+            window.selectedFile?.standardizedFileURL
+                == fixture.root.appending(path: "potions/felix.md").standardizedFileURL)
+        #expect(window.document?.text == "# Felix Felicis\n")
+    }
+
+    @Test func jumpToHeadingListsExtractsUTF16OffsetsAndRevealsTarget() async throws {
+        let scratch = try Scratch()
+        let content = """
+            ---
+            title: Guide
+            ---
+
+            # Intro ✨
+            Text.
+
+            ## Brewing Steps
+            More text.
+
+            ### Final Notes
+            """
+        let fixture = try await scratch.makeWindow(files: ["guide.md": content])
+        let window = fixture.window
+        defer { window.close() }
+
+        let guide = fixture.root.appending(path: "guide.md")
+        #expect(window.select(guide))
+
+        var revealed: [NSRange] = []
+        window.onRevealRange = { revealed.append($0) }
+
+        let items = CommandPalette.items(for: .headings, in: window)
+        #expect(items.map(\.title) == ["Intro ✨", "Brewing Steps", "Final Notes"])
+        #expect(items.map(\.shortcut) == ["#", "##", "###"])
+        #expect(items.map(\.indent) == [0, 1, 2])
+
+        let filtered = CommandPalette.filter(items, query: "brew")
+        #expect(filtered.map(\.title) == ["Brewing Steps"])
+
+        let heading = try #require(filtered.first)
+        heading.perform()
+
+        let nsContent = content as NSString
+        let expectedLocation = nsContent.range(of: "Brewing Steps").location
+        #expect(revealed == [NSRange(location: expectedLocation, length: 0)])
+    }
+
+    @Test func fileCommandsGateOnProjectAndDocumentAndMatchBothWordings() async throws {
+        let scratch = try Scratch()
+        let fixture = try await scratch.makeWindow(files: ["note.md": "# Hello\n"])
+        let window = fixture.window
+        defer { window.close() }
+
+        let noDocItems = CommandPalette.items(for: .incantations, in: window)
+        #expect(noDocItems.contains { $0.id == "file.new" })
+        #expect(noDocItems.contains { $0.id == "file.summon" })
+        #expect(!noDocItems.contains { $0.id == "file.save" })
+        #expect(!noDocItems.contains { $0.id == "file.versions" })
+
+        #expect(window.selectProject(nil))
+        let noProjectItems = CommandPalette.items(for: .incantations, in: window)
+        #expect(!noProjectItems.contains { $0.id == "file.new" })
+        #expect(!noProjectItems.contains { $0.id == "file.bind" })
+        #expect(!noProjectItems.contains { $0.id == "file.summon" })
+
+        #expect(window.selectProject(fixture.project.id, openLastFile: false))
+        try await until { window.workspace?.folders.first?.status == .available }
+        #expect(window.select(fixture.root.appending(path: "note.md")))
+
+        var boundFoldersCalled = 0
+        let handlers = PaletteHandlers(bindFolders: { boundFoldersCalled += 1 })
+        let items = CommandPalette.items(for: .incantations, in: window, handlers: handlers)
+        #expect(items.contains { $0.id == "file.save" })
+        #expect(items.contains { $0.id == "file.versions" })
+
+        try #require(items.first { $0.id == "file.bind" }).perform()
+        #expect(boundFoldersCalled == 1)
+
+        #expect(!CommandPalette.filter(items, query: "conjure").isEmpty)
+        #expect(!CommandPalette.filter(items, query: "summon").isEmpty)
+        #expect(!CommandPalette.filter(items, query: "bind").isEmpty)
+    }
+
+    @Test func viewCommandsToggleWindowStateAndDocumentMode() async throws {
+        let scratch = try Scratch()
+        let fixture = try await scratch.makeWindow(files: ["note.md": "# Hello\n"])
+        let window = fixture.window
+        defer { window.close() }
+
+        let noDocItems = CommandPalette.items(for: .incantations, in: window)
+        #expect(noDocItems.contains { $0.id == "view.search" })
+        #expect(!noDocItems.contains { $0.id == "view.raw" })
+        #expect(!noDocItems.contains { $0.id == "view.headings" })
+
+        #expect(window.select(fixture.root.appending(path: "note.md")))
+        let items = CommandPalette.items(for: .incantations, in: window)
+
+        try #require(items.first { $0.id == "view.sidebar" }).perform()
+        #expect(window.columnVisibility == .detailOnly)
+        try #require(items.first { $0.id == "view.sidebar" }).perform()
+        #expect(window.columnVisibility == .all)
+
+        try #require(items.first { $0.id == "view.focus" }).perform()
+        #expect(window.focusMode)
+        try #require(items.first { $0.id == "view.focus" }).perform()
+        #expect(!window.focusMode)
+
+        try #require(items.first { $0.id == "view.search" }).perform()
+        #expect(window.search.isActive)
+        window.search.end()
+
+        let rawItem = try #require(items.first { $0.id == "view.raw" })
+        #expect(rawItem.title == String(localized: "Show Raw Source"))
+        rawItem.perform()
+        #expect(window.editorMode == .raw)
+
+        let previewItems = CommandPalette.items(for: .incantations, in: window)
+        let previewItem = try #require(previewItems.first { $0.id == "view.raw" })
+        #expect(previewItem.title == String(localized: "Show Preview"))
+
+        try #require(items.first { $0.id == "view.headings" }).perform()
+        #expect(window.palette == .headings)
+    }
+
+    @Test func blockCommandsMatchBothWordingsAndCastSelectedSpell() async throws {
+        let scratch = try Scratch()
+        let fixture = try await scratch.makeWindow(files: ["note.md": "Body"])
+        let window = fixture.window
+        defer { window.close() }
+
+        #expect(CommandPalette.blockCommands(for: window).isEmpty)
+
+        #expect(window.select(fixture.root.appending(path: "note.md")))
+        var castSpells: [String] = []
+        let handlers = PaletteHandlers(castSpell: { castSpells.append($0.id) })
+
+        window.preferences.usesMagicWording = false
+        let plainBlocks = CommandPalette.items(for: .incantations, in: window, handlers: handlers)
+        let plainHeading = try #require(plainBlocks.first { $0.id == "spell.h2" })
+        #expect(plainHeading.title == "Insert Heading 2")
+
+        #expect(CommandPalette.filter(plainBlocks, query: "cast heading 2").contains { $0.id == "spell.h2" })
+        #expect(CommandPalette.filter(plainBlocks, query: "spells").contains { $0.id == "spell.todo" })
+        #expect(CommandPalette.filter(plainBlocks, query: "todo spells").contains { $0.id == "spell.todo" })
+
+        window.preferences.usesMagicWording = true
+        let magicBlocks = CommandPalette.items(for: .incantations, in: window, handlers: handlers)
+        let magicHeading = try #require(magicBlocks.first { $0.id == "spell.h2" })
+        #expect(magicHeading.title == "Cast Heading 2")
+        #expect(CommandPalette.filter(magicBlocks, query: "insert heading 2").contains { $0.id == "spell.h2" })
+        #expect(CommandPalette.filter(magicBlocks, query: "blocks").contains { $0.id == "spell.todo" })
+        #expect(CommandPalette.filter(magicBlocks, query: "todo blocks").contains { $0.id == "spell.todo" })
+
+        magicHeading.perform()
+        #expect(castSpells == ["h2"])
+    }
+
+    @Test func themeAppShortcutAndPlatformContributionHooksWork() async throws {
+        let scratch = try Scratch()
+        let fixture = try await scratch.makeWindow(files: ["note.md": "Body"])
+        let window = fixture.window
+        defer { window.close() }
+
+        let themeDefaults = TestDefaults()
+        let themeLibrary = ThemeLibrary(
+            folder: scratch.url.appending(path: "themes", directoryHint: .isDirectory), defaults: themeDefaults)
+        window.preferences.setShortcut(KeyCombo("b", [.option, .command]), for: .newFile)
+
+        var appliedAppearance: [AppearanceMode] = []
+        var openedSettings = 0
+        var platformRan = 0
+        let handlers = PaletteHandlers(
+            openSettings: { openedSettings += 1 },
+            applyAppearance: { appliedAppearance.append($0) },
+            editCommands: [
+                CommandPalette.item("edit.custom", "Custom Edit", "⌥⌘E", preferences: window.preferences) {
+                    platformRan += 1
+                }
+            ]
+        )
+
+        let items = CommandPalette.items(
+            for: .incantations, in: window, themeLibrary: themeLibrary, handlers: handlers)
+
+        #expect(try #require(items.first { $0.id == "file.new" }).shortcut == "⌥⌘B")
+
+        try #require(items.first { $0.id == "appearance.dark" }).perform()
+        #expect(themeLibrary.appearance == .dark)
+        #expect(appliedAppearance == [.dark])
+
+        let darkTheme = try #require(themeLibrary.themes.first { $0.isDark })
+        try #require(items.first { $0.id == "theme.\(darkTheme.id)" }).perform()
+        #expect(themeLibrary.darkThemeID == darkTheme.id)
+
+        try #require(items.first { $0.id == "app.settings" }).perform()
+        #expect(openedSettings == 1)
+
+        let wording = try #require(items.first { $0.id == "app.wording" })
+        #expect(wording.title == String(localized: "Use Magic Wording"))
+        wording.perform()
+        #expect(window.preferences.usesMagicWording)
+
+        try #require(items.first { $0.id == "edit.custom" }).perform()
+        #expect(platformRan == 1)
+    }
+}
