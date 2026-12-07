@@ -6,26 +6,14 @@ import GrimoireCore
 /// its result goes, and the app runs the model and streams the result back in.
 extension EditorController {
     /// Spells on offer: the standard ones, plus the AI spells when the model can run.
-    var availableSpells: [Spell] {
-        Spellbook.standard + (intelligenceEnabled ? Spellbook.intelligence : [])
-    }
+    var availableSpells: [Spell] { core.availableSpells }
 
     func castIntelligence(_ spell: Spell, trigger: Range<Int>) {
-        recentSpells = [spell.id] + recentSpells.filter { $0 != spell.id }
-        if spell.id == "translate" {
-            // Ask which language first; what's typed after the spell filters the list.
-            spellSession = SpellSession(start: trigger.upperBound, mode: .translation(trigger: trigger))
-            spellsMenu.model.onChoose = { [weak self] position in self?.chooseSpell(position) }
-            updateSpells()
-            return
-        }
-        castIntelligence(named: spell.id, trigger: trigger)
+        core.castIntelligenceSpell(spell, trigger: trigger)
     }
 
     public func castIntelligence(named command: String, trigger: Range<Int>, language: String? = nil) {
-        let plan = IntelligencePlanner(text: textView.string, index: index)
-            .plan(command, trigger: trigger, language: language)
-        onIntelligence?(plan)
+        core.castIntelligence(named: command, trigger: trigger, language: language)
     }
 
     /// Runs a selection action: rewrite, shorten, expand or explain.

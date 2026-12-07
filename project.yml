@@ -89,6 +89,7 @@ targets:
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../Frameworks"
         CODE_SIGN_ENTITLEMENTS: Apps/GrimoireMac/GrimoireMac.entitlements
         ENABLE_HARDENED_RUNTIME: YES
+        PROVISIONING_PROFILE_SPECIFIER: "$(GRIMOIRE_MAC_PROVISIONING_PROFILE)"
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
         # Keys with no INFOPLIST_KEY_ setting live in this file; GENERATE_INFOPLIST_FILE
         # merges it with the generated ones.

@@ -8,14 +8,15 @@
 TEAM_ID=<team id> scripts/package-mac.sh 1.0.0-beta.2
 ```
 
-With `TEAM_ID` set, the app and DMG are signed with that team's Developer ID Application certificate, and the DMG is notarized and stapled. That needs, once per Mac:
+With `TEAM_ID` set, the app and DMG are signed with that team's Developer ID Application certificate, an iCloud-capable Developer ID provisioning profile is embedded in the app, and the DMG is notarized and stapled. That needs, once per Mac:
 
 1. The Developer ID Application certificate in the login keychain (Xcode > Settings > Accounts > Manage Certificates > + > Developer ID Application).
-2. A notarytool profile, saved with an app-specific password from account.apple.com: `xcrun notarytool store-credentials grimoire-notary --apple-id <email> --team-id <team id>`. Set `NOTARY_PROFILE` to use another name.
+2. The Developer ID provisioning profile for `computer.srcery.grimoire` with iCloud key-value storage enabled (see "App ID and provisioning profile" below), either installed in `~/Library/Developer/Xcode/UserData/Provisioning Profiles/` (double-click the `.provisionprofile` file, or copy it there) or passed via `PROVISIONING_PROFILE=/path/to/profile.provisionprofile`.
+3. A notarytool profile, saved with an app-specific password from account.apple.com: `xcrun notarytool store-credentials grimoire-notary --apple-id <email> --team-id <team id>`. Set `NOTARY_PROFILE` to use another name.
 
-Sparkle's framework, XPC services and helper apps are signed one component at a time, inside out, with the same identity, hardened runtime and a timestamp; the script checks each one's signature and then runs `codesign --verify --deep --strict` on the app.
+Sparkle's framework, XPC services and helper apps are signed one component at a time, inside out, with the same identity, hardened runtime and a timestamp; the script checks each one's signature, verifies `Contents/embedded.provisionprofile` and the `com.apple.developer.ubiquity-kvstore-identifier` entitlement, and then runs `codesign --verify --deep --strict` on the app.
 
-Without `TEAM_ID`, the build is ad-hoc signed and not notarized, so Gatekeeper blocks the first launch. That DMG carries a "Read me first" note: right-click the app in Applications and choose Open, or run `xattr -dr com.apple.quarantine /Applications/Grimoire.app`.
+Without `TEAM_ID`, the build is ad-hoc signed (without the restricted iCloud entitlement so macOS allows it to launch) and not notarized, so Gatekeeper blocks the first launch. That DMG carries a "Read me first" note: right-click the app in Applications and choose Open, or run `xattr -dr com.apple.quarantine /Applications/Grimoire.app`.
 
 **The DMG window.** The DMG opens as a fixed-size icon-view window with the mark on Mocha behind the app and the Applications shortcut (artwork in `Brand/dmg-background.tiff`, geometry in `Brand/dmg-layout.json`; `Brand/README.md` says how to regenerate it). The script builds a writable image, mounts it at `/Volumes/Grimoire <label>` (so that name must be free), writes the window layout into its `.DS_Store` with `scripts/dmg-layout.py`, ejects it and compresses it. That script writes the file directly with Python's standard library, never driving Finder, so a headless runner and a Mac with a logged-in user get the same layout; `python3 scripts/test-dmg-layout.py` checks what it writes. The ad-hoc "Read me first" note sits in the bottom corner, off the artwork.
 
@@ -25,7 +26,7 @@ To try the updater on a Mac that has the certificate but no notary profile, `SKI
 
 `TEAM_ID=<team id> scripts/package-qa.sh <label>` writes `dist/qa/<label>/GrimoireQA.app` for trying a commit on a Mac that has the real Grimoire. It is signed with the Developer ID Application certificate, hardened and sandboxed like a release, and never notarized. Its bundle identifier is `computer.srcery.grimoire.qa` and its name `GrimoireQA`, so the sandbox gives it a container of its own and it can't touch the real app's projects, versions or preferences. Its update feed is removed and automatic checks are off. The production identifier is refused.
 
-It builds `HEAD` from a scratch export (`git archive`), so tracked files in the checkout stay as they were and the app matches a commit. The script verifies the signature, identifier, name, sandbox entitlement and absent feed before reporting. Gatekeeper rejects the app as unnotarized if it is downloaded; one built on the Mac that runs it opens normally.
+It builds `HEAD` from a scratch export (`git archive`), so tracked files in the checkout stay as they were and the app matches a commit. Because `computer.srcery.grimoire.qa` has no Developer ID iCloud profile by default, the script removes `com.apple.developer.ubiquity-kvstore-identifier` from the scratch build unless `PROVISIONING_PROFILE` is set. The script verifies the signature, identifier, name, sandbox entitlement and absent feed before reporting. Gatekeeper rejects the app as unnotarized if it is downloaded; one built on the Mac that runs it opens normally.
 
 ## Updates
 
@@ -89,6 +90,7 @@ It signs and notarizes when these repository secrets are set (Settings > Secrets
 | --- | --- |
 | `MACOS_CERTIFICATE_P12` | The Developer ID Application certificate and its private key, exported from Keychain Access as a .p12 and base64 encoded: `base64 -i grimoire.p12 \| pbcopy` |
 | `MACOS_CERTIFICATE_PASSWORD` | The password you gave the .p12 when exporting it |
+| `MACOS_PROVISIONING_PROFILE` | The Developer ID Application provisioning profile for `computer.srcery.grimoire` with iCloud key-value storage, base64 encoded: `base64 -i Grimoire_Developer_ID.provisionprofile \| pbcopy` |
 | `APP_STORE_CONNECT_API_KEY` | The whole contents of the `AuthKey_<id>.p8` file, including the BEGIN and END lines |
 | `APP_STORE_CONNECT_KEY_ID` | That key's ID |
 | `APP_STORE_CONNECT_ISSUER_ID` | The issuer ID shown above the key list |
@@ -97,6 +99,10 @@ It signs and notarizes when these repository secrets are set (Settings > Secrets
 To make them:
 
 1. **Certificate.** In Xcode > Settings > Accounts, select the team, choose Manage Certificates, and add a Developer ID Application certificate. In Keychain Access > My Certificates, right-click "Developer ID Application: …", choose Export, and save a .p12 with a password.
-2. **API key.** In App Store Connect > Users and Access > Integrations > App Store Connect API, generate a Team key with the Developer role. Download the .p8 (it can only be downloaded once) and note the key ID and issuer ID.
+2. **App ID and provisioning profile.** In the Apple Developer portal (**Certificates, Identifiers & Profiles**):
+   - Under **Identifiers**, open (or register as an **App ID**) the explicit identifier `computer.srcery.grimoire`. Enable the **iCloud** capability and make sure **Key-Value Storage** is enabled in its iCloud settings, then save.
+   - Under **Profiles**, click **+**, choose **Distribution > Developer ID > Mac**, select `computer.srcery.grimoire`, select your **Developer ID Application** certificate, name the profile (for example `Grimoire Developer ID`), generate it, and download the `.provisionprofile` file.
+   - Encode it for CI with `base64 -i Grimoire_Developer_ID.provisionprofile | pbcopy` and store it in `MACOS_PROVISIONING_PROFILE`. Keep a local copy in `~/Library/Developer/Xcode/UserData/Provisioning Profiles/` (or pass `PROVISIONING_PROFILE=/path/to/profile.provisionprofile`) for local `scripts/package-mac.sh` runs.
+3. **API key.** In App Store Connect > Users and Access > Integrations > App Store Connect API, generate a Team key with the Developer role. Download the .p8 (it can only be downloaded once) and note the key ID and issuer ID.
 
-The team ID is read from the certificate, so it isn't a secret of its own.
+The team ID is read from the certificate, so it isn't a secret of its own. The workflow runs with manual signing and never creates a certificate or calls `-allowProvisioningUpdates`.

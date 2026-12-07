@@ -1,0 +1,257 @@
+import CoreGraphics
+import Foundation
+import GrimoireCore
+
+/// Platform-neutral editor controller core: keeps a `BlockIndex` and `MarkdownStyler` in
+/// step with an `EditorTextView`, updates styling incrementally on edit, reveals markers on
+/// the caret's block, and drives block editing and the block menu.
+@MainActor
+public final class EditorCore {
+    public let textView: any EditorTextView
+    public internal(set) var index: BlockIndex
+    public let styler: MarkdownStyler
+    public let undoManager = UndoManager()
+    public let blockMenu = BlockMenuModel()
+
+    /// Called after the text changes.
+    public var onTextChange: ((String) -> Void)?
+    /// Called before an edit that rewrites much of the file, so a version can be kept first.
+    public var onBeforeLargeEdit: ((Version.Reason) -> Void)?
+    /// Whether the AI commands and selection actions are offered.
+    public var intelligenceEnabled = false
+    /// Runs an AI command the editor planned.
+    public var onIntelligence: ((IntelligenceCast) -> Void)?
+    /// Asks the host view to pick an image and insert it at the given UTF-16 offset.
+    public var onPickImage: ((Int) -> Void)?
+    /// Called when the block menu updates and should be shown or repositioned at the trigger offset.
+    public var onBlockMenuShow: ((Int) -> Void)?
+    /// Called when the block menu closes.
+    public var onBlockMenuClose: (() -> Void)?
+
+    /// Shows markdown markers on every block, not just the caret's.
+    public var revealsAllMarkers: Bool {
+        get { styler.revealsAllMarkers }
+        set {
+            guard newValue != styler.revealsAllMarkers else { return }
+            styler.revealsAllMarkers = newValue
+            restyleAll()
+        }
+    }
+
+    /// The vocabulary the block menu and its undo names use.
+    public var wording: Wording = .plain {
+        didSet {
+            guard wording != oldValue, blockMenuSession != nil else { return }
+            refreshBlockMenuWording()
+        }
+    }
+
+    /// Preview or Raw.
+    public var mode: EditorMode {
+        get { styler.mode }
+        set {
+            guard newValue != styler.mode else { return }
+            styler.mode = newValue
+            closeBlockMenu()
+            restyleAll()
+        }
+    }
+
+    /// Where recently used block menu commands are remembered.
+    public var defaults = UserDefaults.standard
+
+    /// The look: light and dark themes and the editor's sizes.
+    public var theme: EditorTheme {
+        get { styler.theme }
+        set {
+            var theme = newValue
+            theme.isDark = styler.theme.isDark
+            guard theme != styler.theme else { return }
+            styler.theme = theme
+            styler.cellWidths.removeAll()
+            restyleAll()
+        }
+    }
+
+    public internal(set) var lastText: String = ""
+    public internal(set) var revealed: Int?
+    public var isLoading = false
+    public var isApplying = false
+    public var pendingShortcut = false
+    public var pendingSlash: Int?
+    public var blockMenuSession: BlockMenuSession?
+
+    public init(textView: any EditorTextView, theme: EditorTheme = EditorTheme()) {
+        self.textView = textView
+        self.styler = MarkdownStyler(theme: theme)
+        self.index = BlockIndex(text: "")
+        styler.onImageLoaded = { [weak self] url in self?.restyleImages(showing: url) }
+        styler.onCodeHighlighted = { [weak self] key in self?.restyleCode(key) }
+    }
+
+    public var text: String { textView.editorText }
+
+    /// Replaces the whole text (opening a file, or a reload from disk). Clears undo.
+    public func load(_ text: String, flavor: DocumentFlavor) {
+        isLoading = true
+        lastText = text
+        textView.editorText = text
+        index = BlockIndex(text: text, flavor: flavor)
+        revealed = caretBlock()
+        restyle(0..<index.blocks.count, all: true)
+        textView.undoManager?.removeAllActions()
+        isLoading = false
+    }
+
+    /// Takes new text from the owner while keeping the caret near where it was.
+    public func replaceText(_ text: String, flavor: DocumentFlavor) {
+        let selection = textView.editorSelection
+        load(text, flavor: flavor)
+        let location = min(selection.location, (text as NSString).length)
+        textView.editorSelection = NSRange(location: location, length: 0)
+    }
+
+    // MARK: - Styling
+
+    /// Restyles everything, for example after the file moved and relative images resolve
+    /// somewhere new.
+    public func restyleAll() {
+        restyle(0..<index.blocks.count, all: true)
+    }
+
+    public func restyle(_ blocks: Range<Int>, all: Bool = false) {
+        guard let storage = textView.editorStorage else { return }
+        styler.caret = textView.editorSelection.location
+        storage.beginEditing()
+        if all {
+            styler.styleAll(storage, index: index, revealing: revealed)
+        } else {
+            styler.style(storage, index: index, blocks: blocks, revealing: revealed)
+        }
+        storage.endEditing()
+    }
+
+    public func caretBlock() -> Int? {
+        index.blockIndex(at: textView.editorSelection.location)
+    }
+
+    /// Restyles the code blocks holding `key`'s code, once it's highlighted.
+    private func restyleCode(_ key: CodeKey) {
+        let text = textView.editorText as NSString
+        for (position, block) in index.blocks.enumerated() {
+            guard case .codeBlock(let language?) = block.kind, language.lowercased() == key.language else { continue }
+            let range = NSRange(index.sourceRange(of: position))
+            guard NSMaxRange(range) <= text.length, let body = styler.codeBody(of: range, in: text),
+                text.substring(with: body) == key.code
+            else { continue }
+            restyle(position..<(position + 1))
+        }
+    }
+
+    private func restyleImages(showing url: URL) {
+        for (position, block) in index.blocks.enumerated() where block.kind == .image {
+            restyle(position..<(position + 1))
+        }
+    }
+
+    // MARK: - Edits & Index Updates
+
+    /// Updates `index` and restyles only the blocks touched by `editedRange`.
+    public func didProcessEditing(editedRange: NSRange, changeInLength delta: Int) {
+        guard !isLoading, let storage = textView.editorStorage else { return }
+        let oldRange = editedRange.location..<(editedRange.location + editedRange.length - delta)
+        let changed = index.replace(oldRange, replacementLength: editedRange.length, in: storage.string)
+        let full = changed.count == index.blocks.count
+        revealed = index.blockIndex(at: NSMaxRange(editedRange))
+        styler.caret = NSMaxRange(editedRange)
+        if full {
+            styler.styleAll(storage, index: index, revealing: revealed)
+        } else {
+            var blocks = changed
+            if let revealed, !blocks.contains(revealed) {
+                blocks = min(blocks.lowerBound, revealed)..<max(blocks.upperBound, revealed + 1)
+            }
+            styler.style(storage, index: index, blocks: blocks, revealing: revealed)
+        }
+    }
+
+    /// Prepares shortcut expansion and block-menu opening before a text change.
+    public func shouldChangeText(in range: NSRange, replacementString text: String?) -> Bool {
+        // Shortcuts expand right after the character that completes them.
+        pendingShortcut = !isApplying && mode == .preview && (text == " " || text == "`" || text == "~")
+        pendingSlash = !isApplying && text == "/" ? range.location : nil
+        if text == "/", blockMenuSession?.isFresh(at: range.location) == true {
+            // "//" closes the menu and leaves one literal slash.
+            closeBlockMenu()
+            return false
+        }
+        return true
+    }
+
+    /// Completes shortcut expansion, updates the block menu, and notifies listeners after a text change.
+    public func didChangeText() {
+        if pendingShortcut {
+            pendingShortcut = false
+            if let edit = editing.shortcut() { apply(edit) }
+        }
+        if blockMenuSession != nil {
+            updateBlockMenu()
+        } else if let slash = pendingSlash {
+            pendingSlash = nil
+            openBlockMenu(at: slash)
+        }
+        let text = textView.editorText
+        lastText = text
+        onTextChange?(text)
+    }
+
+    /// Updates marker reveal when the caret moves between blocks (or between rows in a table).
+    public func didChangeSelection() {
+        guard !isLoading else { return }
+        if blockMenuSession != nil, !isApplying { closeBlockMenuIfCaretLeft() }
+        guard mode == .preview else { return }
+        let block = caretBlock()
+        guard block != revealed else {
+            // Within a table, markers show only on the caret's row, so moving rows restyles it.
+            if let block, index.blocks[block].kind == .table, !isApplying { restyle(block..<(block + 1)) }
+            return
+        }
+        let previous = revealed
+        revealed = block
+        var touched: [Int] = []
+        if let previous, previous < index.blocks.count { touched.append(previous) }
+        if let block { touched.append(block) }
+        for position in touched { restyle(position..<(position + 1)) }
+    }
+
+    public var editing: BlockEditing {
+        let selection = textView.editorSelection
+        return BlockEditing(
+            text: textView.editorText, index: index, selection: selection.location..<NSMaxRange(selection))
+    }
+
+    /// Applies `edit` through the text view so it is undoable and the index follows it.
+    public func apply(_ edit: TextEdit, actionName: String? = nil) {
+        guard !edit.isEmpty else {
+            textView.editorSelection = NSRange(edit.selection)
+            return
+        }
+        let range = NSRange(edit.range)
+        guard textView.shouldChangeText(in: range, replacementString: edit.replacement) else { return }
+        isApplying = true
+        if actionName != nil { textView.breakUndoCoalescing() }
+        textView.replaceStorageCharacters(in: range, with: edit.replacement)
+        textView.editorSelection = NSRange(edit.selection)
+        textView.didChangeText()
+        isApplying = false
+        if let actionName { textView.undoManager?.setActionName(actionName) }
+        textView.scrollRangeToVisible(NSRange(edit.selection))
+    }
+
+    @discardableResult
+    public func perform(_ edit: TextEdit?, actionName: String) -> Bool {
+        guard let edit else { return false }
+        apply(edit, actionName: actionName)
+        return true
+    }
+}
