@@ -1,9 +1,11 @@
-import AppKit
 import Bedrock
 import GrimoireCore
 import GrimoireShell
 import SwiftUI
 import UniformTypeIdentifiers
+#if os(macOS)
+import AppKit
+#endif
 
 struct ContentTemplateSheet: View {
     let folder: URL
@@ -15,6 +17,11 @@ struct ContentTemplateSheet: View {
     @State private var localAssignment: Result<FolderTemplateAssignment?, Error> = .success(nil)
     @State private var effectiveAssignment: Result<FolderTemplateAssignment?, Error> = .success(nil)
     @State private var editableSource: URL?
+    @State private var isChoosingSource = false
+
+    private static let markdownTypes: [UTType] = [
+        UTType(filenameExtension: "md") ?? .plainText, UTType(filenameExtension: "mdx") ?? .text,
+    ]
 
     private static let syntaxGuide = URL(
         string: "https://github.com/xchrisbailey/grimoire.srcery/blob/main/docs/templates.md")!
@@ -45,7 +52,9 @@ struct ContentTemplateSheet: View {
                 Button("Inherit") { changeChoice { try workspace.inheritTemplate(in: folder) } }
                 Menu("Use a template") {
                     Button("Choose Existing File…", action: chooseSource)
+                    #if os(macOS)
                     Button("Create Template…", action: createSource)
+                    #endif
                 }
                 Button("No template") { changeChoice { try workspace.disableTemplate(in: folder) } }
                 Spacer()
@@ -55,9 +64,28 @@ struct ContentTemplateSheet: View {
             }
         }
         .padding(Space.s6)
+        #if os(macOS)
         .frame(width: 560)
+        #else
+        .frame(maxWidth: 560)
+        #endif
         .onAppear(perform: refreshChoices)
         .onChange(of: workspace.project) { refreshChoices() }
+        .fileImporter(
+            isPresented: $isChoosingSource,
+            allowedContentTypes: Self.markdownTypes,
+            allowsMultipleSelection: false
+        ) { result in
+            switch result {
+            case .success(let urls):
+                guard let source = urls.first else { return }
+                let accessing = source.startAccessingSecurityScopedResource()
+                defer { if accessing { source.stopAccessingSecurityScopedResource() } }
+                assignSource(source)
+            case .failure(let failure):
+                error = failure
+            }
+        }
         .alert(
             error?.localizedDescription ?? "",
             isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })
@@ -149,16 +177,22 @@ struct ContentTemplateSheet: View {
 
     private func chooseSource() {
         unassignedSource = nil
+        #if os(macOS)
         let panel = NSOpenPanel()
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
-        panel.allowedContentTypes = [
-            UTType(filenameExtension: "md") ?? .plainText, UTType(filenameExtension: "mdx") ?? .text,
-        ]
+        panel.allowedContentTypes = Self.markdownTypes
         panel.directoryURL = folder
         panel.message = String(localized: "Choose a Markdown template source inside a project folder.")
         panel.prompt = String(localized: "Use Template")
         guard panel.runModal() == .OK, let source = panel.url else { return }
+        assignSource(source)
+        #else
+        isChoosingSource = true
+        #endif
+    }
+
+    private func assignSource(_ source: URL) {
         do {
             try workspace.assignTemplate(source, to: folder)
         } catch {
@@ -166,6 +200,7 @@ struct ContentTemplateSheet: View {
         }
     }
 
+    #if os(macOS)
     private func createSource() {
         unassignedSource = nil
         let panel = NSSavePanel()
@@ -202,4 +237,5 @@ struct ContentTemplateSheet: View {
             self.error = error
         }
     }
+    #endif
 }

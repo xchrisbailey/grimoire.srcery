@@ -59,13 +59,15 @@ struct PaletteView: View {
                                 .padding(Space.s4)
                         }
                         ForEach(results.enumerated(), id: \.element.id) { position, item in
-                            row(item, isSelected: position == selected)
-                                .id(item.id)
-                                .contentShape(.rect)
-                                .onTapGesture {
-                                    selected = position
-                                    run(results)
-                                }
+                            Button {
+                                selected = position
+                                run(results)
+                            } label: {
+                                row(item, isSelected: position == selected)
+                                    .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
+                            .id(item.id)
                         }
                     }
                     .padding(Space.s2)
@@ -88,7 +90,11 @@ struct PaletteView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityHidden(true)
         }
+        #if os(macOS)
         .frame(width: 560)
+        #else
+        .frame(maxWidth: 560)
+        #endif
         .glassEffect(.regular, in: .rect(cornerRadius: Radius.lg))
         .onAppear { focused = true }
         .onChange(of: query) { selected = 0 }
@@ -140,6 +146,6 @@ struct PaletteView: View {
         .frame(minHeight: 36)
         .background(isSelected ? Colors.primarySubtle : .clear, in: .rect(cornerRadius: Radius.sm))
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

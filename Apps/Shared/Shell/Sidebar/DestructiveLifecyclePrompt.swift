@@ -45,7 +45,13 @@ struct DestructiveLifecyclePrompt: ViewModifier {
                             if let workspace { actions.confirmDestructiveOperation(workspace: workspace) }
                         }
                     }
-                }.padding(Space.s6).frame(width: 560, height: 440)
+                }
+                .padding(Space.s6)
+                #if os(macOS)
+                .frame(width: 560, height: 440)
+                #else
+                .frame(maxWidth: 560, maxHeight: 440)
+                #endif
             }
         }
     }

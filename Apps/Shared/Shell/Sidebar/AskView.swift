@@ -69,7 +69,11 @@ struct AskView: View {
         if let message = IntelligenceService.shared.status(for: window.project).message { return message }
         guard let semantic = window.semantic else { return "" }
         if semantic.isIndexing { return String(localized: "Reading pages…") }
+        #if os(macOS)
         return String(localized: "Answers come from your pages, on this Mac.")
+        #else
+        return String(localized: "Answers come from your pages, on this device.")
+        #endif
     }
 
     @ViewBuilder
@@ -89,14 +93,19 @@ struct AskView: View {
                     .foregroundStyle(Colors.textMuted)
                 ForEach(cited, id: \.self) { number in
                     let hit = answer.sources[number - 1]
-                    HStack(alignment: .firstTextBaseline, spacing: Space.s2) {
-                        Text(verbatim: "\(number)")
-                            .bedrockType(.caption.numeric)
-                            .foregroundStyle(Colors.primaryText)
-                        PassageRow(hit: hit)
+                    Button {
+                        open(hit)
+                    } label: {
+                        HStack(alignment: .firstTextBaseline, spacing: Space.s2) {
+                            Text(verbatim: "\(number)")
+                                .bedrockType(.caption.numeric)
+                                .foregroundStyle(Colors.primaryText)
+                            PassageRow(hit: hit)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(.rect)
                     }
-                    .contentShape(.rect)
-                    .onTapGesture { open(hit) }
+                    .buttonStyle(.plain)
                 }
             }
         }

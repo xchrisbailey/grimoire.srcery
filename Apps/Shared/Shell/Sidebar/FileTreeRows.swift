@@ -1,142 +1,13 @@
-import AppKit
 import Bedrock
 import GrimoireCore
-import GrimoireEditor
 import GrimoireShell
 import SwiftUI
-
-/// The project's files: one collapsible section per bound folder, with only `.md` and
-/// `.mdx` files listed.
-struct FileTreeView: View {
-    let workspace: Workspace
-    @Binding var selectedFile: URL?
-    let actions: FileActions
-
-    var body: some View {
-        List(selection: $selectedFile) {
-            if workspace.project?.templateAssignments.isEmpty == false {
-                TemplateRecoverySection(workspace: workspace, actions: actions)
-            }
-            if workspace.hasPendingLifecycleOperations {
-                Section {
-                    VStack(alignment: .leading, spacing: Space.s2) {
-                        Text(workspace.lifecycleRepairExplanation)
-                            .fixedSize(horizontal: false, vertical: true)
-                        ForEach(workspace.lifecycleRepairURLs, id: \.self) { url in
-                            Text(url.path).textSelection(.enabled)
-                        }
-                        Button("Retry Reconciliation") {
-                            actions.retryReconciliation?()
-                        }
-                        ForEach(workspace.pendingTrashConfigurationRemovals, id: \.self) { id in
-                            Button("Finish configuration removal…") {
-                                actions.finishTrashConfiguration(id, workspace: workspace)
-                            }
-                        }
-                        Button("Show in Finder") {
-                            NSWorkspace.shared.activateFileViewerSelecting(
-                                workspace.lifecycleRepairURLs.map { $0.deletingLastPathComponent() })
-                        }
-                    }
-                    .bedrockType(.callout)
-                    .controlSize(.small)
-                }
-            }
-            if !workspace.looseFiles.isEmpty {
-                Section {
-                    ForEach(workspace.looseFiles) { LooseFileRow(file: $0, workspace: workspace, actions: actions) }
-                } header: {
-                    if !workspace.folders.isEmpty {
-                        Text("Loose Files")
-                            .bedrockType(.callout)
-                            .foregroundStyle(Colors.textMuted)
-                    }
-                }
-            }
-            ForEach(workspace.folders) { folder in
-                Section(isExpanded: expansion(of: folder)) {
-                    switch folder.status {
-                    case .available, .loading:
-                        if let tree = folder.tree {
-                            FileNodeRows(node: tree, workspace: workspace, actions: actions)
-                        }
-                    case .needsAccess:
-                        needsAccess(folder)
-                    }
-                } header: {
-                    RootHeader(folder: folder, workspace: workspace, actions: actions, regrant: { regrant(folder) })
-                }
-            }
-        }
-        .listStyle(.sidebar)
-        .scrollContentBackground(.hidden)
-    }
-
-    private func expansion(of folder: BoundFolder) -> Binding<Bool> {
-        // Roots start expanded, so a stored reference marks a collapsed root.
-        let reference = FileReference(rootID: folder.id, relativePath: "")
-        return Binding(
-            get: { !(workspace.project?.expandedFolders.contains(reference) ?? false) },
-            set: { expanded in
-                guard let url = folder.url else { return }
-                workspace.setExpanded(url, !expanded)
-            })
-    }
-
-    private func needsAccess(_ folder: BoundFolder) -> some View {
-        VStack(alignment: .leading, spacing: Space.s2) {
-            Text("Grimoire can't open this folder anymore. It may have moved, or access needs to be granted again.")
-                .bedrockType(.callout)
-                .foregroundStyle(Colors.textMuted)
-                .fixedSize(horizontal: false, vertical: true)
-            Button("Grant Access…") { regrant(folder) }
-                .controlSize(.small)
-        }
-        .padding(.vertical, Space.s1)
-    }
-
-    private func regrant(_ folder: BoundFolder) {
-        let panel = NSOpenPanel()
-        panel.canChooseFiles = false
-        panel.canChooseDirectories = true
-        panel.directoryURL = folder.root.lastKnownURL.deletingLastPathComponent()
-        panel.message = String(localized: "Choose “\(folder.root.name)” to keep using it in this project.")
-        panel.prompt = String(localized: "Grant Access")
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        do {
-            let plan = try workspace.prepareRootAccess(to: folder.id, with: url)
-            if plan.requiresConfirmation {
-                let alert = NSAlert()
-                alert.messageText = String(localized: "Carry Content Templates to a Different Folder?")
-                let choices = plan.affectedAssignments.map { assignment in
-                    var scope = templateRecoveryPath(assignment.owner, workspace: workspace)
-                    if case .useSource(let source) = assignment.choice {
-                        scope += " → " + templateRecoveryPath(source, workspace: workspace)
-                    }
-                    return scope
-                }.joined(separator: "\n")
-                alert.informativeText = String(
-                    localized:
-                        """
-                        Replace project folder \(plan.root.displayName) with \(url.path(percentEncoded: false))? \
-                        All owned template choices and all source references into this project folder keep their \
-                        relative paths under the new folder. Inactive choices stay inactive. \
-                        Other project folders and files are unchanged.
-                        \(choices)
-                        """)
-                alert.addButton(withTitle: String(localized: "Carry Configuration"))
-                alert.addButton(withTitle: String(localized: "Cancel"))
-                guard alert.runModal() == .alertFirstButtonReturn else { return }
-            }
-            try workspace.confirmRootAccess(plan)
-        } catch {
-            actions.error = error
-        }
-    }
-}
+#if os(macOS)
+import AppKit
+#endif
 
 /// A bound folder's section header: its alias or name, and where it lives.
-private struct RootHeader: View {
+struct RootHeader: View {
     let folder: BoundFolder
     let workspace: Workspace
     let actions: FileActions
@@ -210,7 +81,7 @@ private struct RootHeader: View {
 
 /// A loose file: listed flat, and only removable from the list, since the sandbox
 /// grants the file and not its folder.
-private struct LooseFileRow: View {
+struct LooseFileRow: View {
     let file: BoundFile
     let workspace: Workspace
     let actions: FileActions
@@ -242,16 +113,18 @@ private struct LooseFileRow: View {
         }
         .help(Text(url?.path(percentEncoded: false) ?? file.file.lastKnownPath))
         .contextMenu {
+            #if os(macOS)
             if let url {
                 Button("Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
             }
+            #endif
             Button("Remove from List") { actions.removeLooseFile(file, from: workspace) }
         }
     }
 }
 
 /// The rows under a folder: subfolders as disclosure groups, then documents.
-private struct FileNodeRows: View {
+struct FileNodeRows: View {
     let node: FileNode
     let workspace: Workspace
     let actions: FileActions
@@ -342,8 +215,10 @@ private struct FolderMenu: View {
             actions.createDocument(in: url, workspace: workspace)
         }
         Button("New Folder") { actions.createFolder(in: url, workspace: workspace) }
+        #if os(macOS)
         Button("Content Template…") { actions.configuringTemplate = url }
         Button("Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+        #endif
     }
 }
 
@@ -358,9 +233,11 @@ private struct ItemMenu: View {
 
     var body: some View {
         Button("Rename…") { actions.startRename(url) }
+        #if os(macOS)
         if !isFolder {
             Button("Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
         }
+        #endif
         Divider()
         Button(Phrase.moveToTrashItem.text(in: preferences.wording), role: .destructive) {
             actions.banish(url, workspace: workspace)
