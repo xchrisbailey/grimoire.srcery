@@ -21,9 +21,15 @@ struct SidebarView: View {
                 .padding(.bottom, Space.s2)
 
             if let workspace = window.workspace, let project = workspace.project {
+                let unconnected = window.library.unconnectedFolders(for: project.id)
+                let needsFolders = window.library.needsFolders(project.id)
                 if !project.roots.isEmpty, !window.search.isActive, !window.ask.isActive { summonField }
                 if project.roots.isEmpty && project.looseFiles.isEmpty {
-                    emptyProject(of: project)
+                    if needsFolders {
+                        NeedsFoldersView(window: window, folders: unconnected)
+                    } else {
+                        emptyProject(of: project)
+                    }
                 } else if window.search.isActive {
                     SearchResultsView(window: window)
                 } else if window.ask.isActive {
@@ -32,7 +38,9 @@ struct SidebarView: View {
                     FileTreeView(
                         workspace: workspace,
                         selectedFile: Binding(get: { window.selectedFile }, set: { window.select($0) }),
-                        actions: window.actions
+                        actions: window.actions,
+                        unconnectedFolders: unconnected,
+                        onConnectFolder: { window.requestConnectSyncedFolder($0) }
                     )
                     // A refused switch leaves the list highlighting the row that was clicked.
                     .id(window.refusedSelections)
@@ -51,6 +59,21 @@ struct SidebarView: View {
             switch result {
             case .success(let urls):
                 window.bindFolders(urls)
+            case .failure(let error):
+                window.actions.error = error
+            }
+        }
+        .fileImporter(
+            isPresented: $window.isConnectingSyncedFolder,
+            allowedContentTypes: [.folder],
+            allowsMultipleSelection: false
+        ) { result in
+            guard let folder = window.connectingSyncedFolder else { return }
+            window.connectingSyncedFolder = nil
+            switch result {
+            case .success(let urls):
+                guard let url = urls.first else { return }
+                window.connectSyncedFolder(folder.id, url: url)
             case .failure(let error):
                 window.actions.error = error
             }

@@ -77,6 +77,11 @@ public final class WindowState {
     public var openError: Error?
     public var projectPrompt: ProjectPrompt?
     public var isAddingFolders = false
+    public var connectingSyncedFolder: SyncedFolder?
+    public var isConnectingSyncedFolder: Bool {
+        get { connectingSyncedFolder != nil }
+        set { if !newValue { connectingSyncedFolder = nil } }
+    }
     public var showsSettings = false
     public var focusMode = false
     /// Preview or Raw for the open file. Each file remembers its own.
@@ -97,6 +102,7 @@ public final class WindowState {
     @ObservationIgnored public var confirmDiscard: ((ReleaseRefusal, String) -> Bool)?
     @ObservationIgnored public var confirmDiscardLoss: ((String) -> Bool)?
     @ObservationIgnored public var onBindFolders: (() -> Void)?
+    @ObservationIgnored public var onConnectSyncedFolder: ((SyncedFolder) -> Void)?
     @ObservationIgnored public var onDeleteProject: ((Project.ID) throws -> Bool)?
     @ObservationIgnored public var openExternalURL: ((URL) -> Void)?
     @ObservationIgnored public var onRevealRange: ((NSRange) -> Void)?
@@ -200,6 +206,35 @@ public final class WindowState {
         } else {
             isAddingFolders = true
         }
+    }
+
+    /// Asks the platform folder picker (or SwiftUI `fileImporter` via `connectingSyncedFolder`)
+    /// to connect a synced folder from another device.
+    public func requestConnectSyncedFolder(_ folder: SyncedFolder) {
+        guard projectID != nil else { return }
+        if let onConnectSyncedFolder {
+            onConnectSyncedFolder(folder)
+        } else {
+            connectingSyncedFolder = folder
+        }
+    }
+
+    /// Connects a picked folder URL to an unconnected synced folder slot on this device.
+    public func connectSyncedFolder(_ folderID: FolderRoot.ID, url: URL) {
+        guard let projectID else { return }
+        do {
+            try library.connectSyncedFolder(folderID, url: url, in: projectID)
+            projectRootsChanged()
+        } catch {
+            actions.error = error
+        }
+    }
+
+    /// Switches away if the open project was removed by project sync on another device.
+    public func reconcileDeletedProject() {
+        guard let projectID, library.project(projectID) == nil else { return }
+        let fallback = library.projects.first?.id
+        _ = selectProject(fallback, openLastFile: false)
     }
 
     /// Deletes `id`, coordinating multi-window projects through `onDeleteProject` when set.

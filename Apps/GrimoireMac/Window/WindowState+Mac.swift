@@ -36,6 +36,31 @@ extension WindowState {
         bindFolders(panel.urls)
     }
 
+    func connectSyncedFolderPanel(_ folder: SyncedFolder) {
+        guard projectID != nil else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        if let relativePath = folder.iCloudRelativePath,
+            let suggested = ICloudDrivePath.suggestedURL(forRelativePath: relativePath)
+        {
+            if FileManager.default.fileExists(atPath: suggested.path(percentEncoded: false)) {
+                panel.directoryURL = suggested
+            } else {
+                let parent = suggested.deletingLastPathComponent()
+                if FileManager.default.fileExists(atPath: parent.path(percentEncoded: false)) {
+                    panel.directoryURL = parent
+                }
+            }
+        }
+        panel.message = String(localized: "Choose “\(folder.displayName)” to connect it to this project.")
+        panel.prompt = String(localized: "Connect Folder")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        connectSyncedFolder(folder.id, url: url)
+    }
+
     /// Sends an action to the editor, as a menu item would.
     func sendToEditor(_ action: Selector) {
         DispatchQueue.main.async { [editor] in
