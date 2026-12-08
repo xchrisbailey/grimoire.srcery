@@ -159,6 +159,77 @@ import Testing
         #expect(tableMenu.map(\.itemTitle).contains("Insert Row Above"))
         #expect(tableMenu.map(\.itemTitle).contains("Format Table"))
     }
+
+    @Test func blockMenuExplainsUnavailableIntelligenceOnlyWhenRelevant() {
+        let (core, fake) = makeCore("", caret: 0, freshDefaults: true)
+        core.intelligenceEnabled = false
+        core.intelligenceUnavailableMessage = "This iPhone can't run Apple Intelligence."
+
+        core.openBlockMenu()
+        #expect(core.blockMenu.showsIntelligenceUnavailableNote)
+        #expect(core.blockMenu.intelligenceUnavailableMessage == "This iPhone can't run Apple Intelligence.")
+        #expect(!core.blockMenu.items.contains { $0.id == "summarize" })
+
+        fake.simulateTyping("h2")
+        #expect(!core.blockMenu.showsIntelligenceUnavailableNote)
+
+        core.closeBlockMenu()
+        core.load("", flavor: .markdown)
+        fake.editorSelection = NSRange(location: 0, length: 0)
+        core.openBlockMenu()
+        fake.simulateTyping("sum")
+        #expect(core.blockMenu.showsIntelligenceUnavailableNote)
+
+        core.closeBlockMenu()
+        core.intelligenceEnabled = true
+        core.openBlockMenu()
+        #expect(!core.blockMenu.showsIntelligenceUnavailableNote)
+        #expect(core.blockMenu.items.contains { $0.id == "summarize" })
+    }
+
+    @Test func proxyExposesStreamingKeepDiscardAndWritingToolsPausesSlashAndShortcuts() async {
+        let (core, fake) = makeCore("Hello world", caret: 0)
+        let proxy = EditorProxy()
+        core.proxy = proxy
+        proxy.core = core
+
+        core.isWritingToolsActive = true
+        fake.simulateTyping("/h1 ")
+        #expect(core.blockMenuSession == nil)
+        #expect(core.text.hasPrefix("/h1 "))
+        core.isWritingToolsActive = false
+
+        core.load("Hello world", flavor: .markdown)
+        let stream1 = AsyncThrowingStream<String, Error> { continuation in
+            continuation.yield("Hi ")
+            continuation.yield("Hi there")
+            continuation.finish()
+        }
+        core.streamInsertion(stream1, replacing: NSRange(location: 0, length: 5), actionName: "Rewrite")
+        for _ in 0..<100 where core.streaming?.isFinished != true && core.streaming != nil {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(proxy.streamingHint?.isFinished == true)
+        #expect(proxy.isAwaitingKeep)
+
+        proxy.keepStreamedText()
+        #expect(!proxy.isStreaming)
+        #expect(proxy.streamingHint == nil)
+        #expect(core.text == "Hi there world")
+
+        let stream2 = AsyncThrowingStream<String, Error> { continuation in
+            continuation.yield("Bye")
+            continuation.finish()
+        }
+        core.streamInsertion(stream2, replacing: NSRange(location: 0, length: 2), actionName: "Rewrite")
+        for _ in 0..<100 where core.streaming?.isFinished != true && core.streaming != nil {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(proxy.isAwaitingKeep)
+        proxy.discardStreamedText()
+        #expect(!proxy.isStreaming)
+        #expect(core.text == "Hi there world")
+    }
 }
 
 extension EditorMenuItem {

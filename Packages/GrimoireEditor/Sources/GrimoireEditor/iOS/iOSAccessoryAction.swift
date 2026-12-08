@@ -7,5 +7,7 @@ enum EditorAccessoryAction: Sendable, Equatable {
     case undo
     case redo
     case dismissKeyboard
+    case keepStreamed
+    case discardStreamed
 }
 #endif

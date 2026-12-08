@@ -173,7 +173,9 @@ extension EditorCore {
     }
 
     private func notifyStreamingChange() {
-        onStreamingChange?(streamingHintState)
+        let hint = streamingHintState
+        proxy?.streamingHint = hint
+        onStreamingChange?(hint)
     }
 
     private func replaceWithoutUndo(_ range: NSRange, with text: String) {

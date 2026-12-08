@@ -86,12 +86,17 @@ extension EditorCore {
             blockMenu.items = Spellbook.matching(query, in: availableSpells, recent: recentBlockCommands).map {
                 BlockMenuModel.Item(id: $0.id, title: $0.title, subtitle: $0.subtitle, icon: $0.icon, hint: $0.hint)
             }
+            blockMenu.intelligenceUnavailableMessage = intelligenceUnavailableMessage
+            blockMenu.showsIntelligenceUnavailableNote =
+                !intelligenceEnabled && intelligenceUnavailableMessage != nil
+                && (query.isEmpty || !Spellbook.matching(query, in: Spellbook.intelligence).isEmpty)
         case .translation:
             let lowered = query.lowercased()
             blockMenu.title = String(localized: "Translate into")
             blockMenu.items = Spellbook.translationLanguages
                 .filter { lowered.isEmpty || $0.lowercased().hasPrefix(lowered) }
                 .map { BlockMenuModel.Item(id: $0, title: $0, subtitle: "", icon: nil, hint: "") }
+            blockMenu.showsIntelligenceUnavailableNote = false
         case .language:
             let lowered = query.lowercased()
             blockMenu.title = String(localized: "Language")
@@ -99,6 +104,7 @@ extension EditorCore {
                 .filter { lowered.isEmpty || $0.hasPrefix(lowered) || $0.contains(lowered) }
                 .sorted { ($0.hasPrefix(lowered) ? 0 : 1) < ($1.hasPrefix(lowered) ? 0 : 1) }
                 .map { BlockMenuModel.Item(id: $0, title: $0, subtitle: "", icon: nil, hint: "") }
+            blockMenu.showsIntelligenceUnavailableNote = false
         }
         blockMenu.selected = 0
         onBlockMenuShow?(session.start)
@@ -116,6 +122,7 @@ extension EditorCore {
     public func closeBlockMenu() {
         blockMenuSession = nil
         blockMenu.query = ""
+        blockMenu.showsIntelligenceUnavailableNote = false
         onBlockMenuClose?()
     }
 

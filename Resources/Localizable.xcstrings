@@ -646,6 +646,10 @@
     "Destination" : {
       "comment" : "plain: new-document destination folder"
     },
+    "Discard" : {
+      "comment" : "plain: button or hardware shortcut to discard a streamed AI insertion",
+      "extractionState" : "manual"
+    },
     "Discard Changes" : {
       "comment" : "plain: alert button that gives up unsaved changes and lets go of the document"
     },
@@ -661,6 +665,10 @@
     },
     "Done" : {
       "comment" : "plain: closes the find bar",
+      "extractionState" : "manual"
+    },
+    "Draft ready" : {
+      "comment" : "plain: status label when a streamed AI insertion is waiting to be kept or discarded",
       "extractionState" : "manual"
     },
     "Drop a VS Code theme here (.json or .vsix) to borrow its look." : {
@@ -995,6 +1003,10 @@
     },
     "Jump to Selection" : {
       "comment" : "plain: Edit › Find item"
+    },
+    "Keep" : {
+      "comment" : "plain: button or hardware shortcut to keep a streamed AI insertion",
+      "extractionState" : "manual"
     },
     "Keep a response" : {
       "comment" : "plain: shortcuts list (#19)"
@@ -1732,6 +1744,10 @@
     "Status" : {
       "comment" : "plain: label for whether AI features can run"
     },
+    "Stop" : {
+      "comment" : "plain: button to stop an in-progress streamed AI insertion",
+      "extractionState" : "manual"
+    },
     "Stop or discard a response" : {
       "comment" : "plain: shortcuts list (#19)"
     },
@@ -1966,6 +1982,10 @@
     "This item goes to the Trash." : {
       "extractionState" : "manual"
     },
+    "This iPhone can't run Apple Intelligence." : {
+      "comment" : "plain: why AI features are unavailable on iPhone",
+      "extractionState" : "manual"
+    },
     "This Mac can't run Apple Intelligence." : {
       "comment" : "plain: why AI features are unavailable (#18)",
       "extractionState" : "manual"
@@ -2035,6 +2055,10 @@
     },
     "Turn off intelligence for this project" : {
       "comment" : "plain: per-project AI opt-out"
+    },
+    "Turn on Apple Intelligence in Settings to use these features." : {
+      "comment" : "plain: why AI features are unavailable on iPhone",
+      "extractionState" : "manual"
     },
     "Turn on Apple Intelligence in System Settings to use these features." : {
       "comment" : "plain: why AI features are unavailable (#18)",
@@ -2168,6 +2192,10 @@
     },
     "Words here are spelled right in this project's pages. Right-click a misspelled word to add it." : {
       "comment" : "plain: footer under the project dictionary"
+    },
+    "Writing…" : {
+      "comment" : "plain: status label while an AI insertion is streaming",
+      "extractionState" : "manual"
     },
     "Writing… esc to stop" : {
       "comment" : "plain: hint while an AI response streams in (#18)",

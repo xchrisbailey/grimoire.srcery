@@ -135,6 +135,15 @@ import Testing
 
         core.intelligenceEnabled = false
         #expect(!core.editMenuItems(at: imageOffset).map(\.menuLabel).contains("Describe Image"))
+
+        core.intelligenceEnabled = true
+        let noImagesMenu = core.editMenuItems(at: imageOffset, includeImageActions: false).map(\.menuLabel)
+        #expect(!noImagesMenu.contains("Describe Image"))
+        #expect(!noImagesMenu.contains("Image to Markdown…"))
+        #expect(EditorCore.menuSymbol(for: "Rewrite") == "sparkles")
+        #expect(EditorCore.menuSymbol(for: "Shorten") == "sparkles")
+        #expect(EditorCore.menuSymbol(for: "Expand") == "sparkles")
+        #expect(EditorCore.menuSymbol(for: "Explain Code") == "sparkles")
     }
 }
 
