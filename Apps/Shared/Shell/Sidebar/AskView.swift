@@ -137,6 +137,6 @@ struct AskView: View {
     }
 
     private func open(_ hit: PassageHit) {
-        window.open(hit.passage.url, revealing: NSRange(location: hit.passage.location, length: 0))
+        Task { await window.open(hit.passage.url, revealing: NSRange(location: hit.passage.location, length: 0)) }
     }
 }

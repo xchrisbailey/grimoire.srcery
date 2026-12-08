@@ -121,7 +121,7 @@ private struct TestAskError: LocalizedError {
         let scratch = try Scratch()
         let fixture = try await scratch.makeWindow(files: ["a.md": "Notes"])
         let window = fixture.window
-        defer { window.close() }
+        defer { window.cleanup() }
 
         window.search.begin(with: "Notes")
         #expect(window.search.isActive)

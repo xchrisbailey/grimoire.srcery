@@ -13,7 +13,7 @@ import Testing
             "charms/lumos.md": "# Lumos\n",
         ])
         let window = fixture.window
-        defer { window.close() }
+        defer { window.cleanup() }
         window.workspaceScanned()
         await window.index.waitUntilRead()
 
@@ -25,7 +25,7 @@ import Testing
         #expect(filtered.count == 1)
         let target = try #require(filtered.first)
         target.perform()
-        await window.waitForOpen()
+        try await until { window.document != nil }
 
         #expect(
             window.selectedFile?.standardizedFileURL
@@ -50,10 +50,10 @@ import Testing
             """
         let fixture = try await scratch.makeWindow(files: ["guide.md": content])
         let window = fixture.window
-        defer { window.close() }
+        defer { window.cleanup() }
 
         let guide = fixture.root.appending(path: "guide.md")
-        #expect(window.select(guide))
+        #expect(await window.select(guide))
         await window.waitForOpen()
 
         var revealed: [NSRange] = []
@@ -79,7 +79,7 @@ import Testing
         let scratch = try Scratch()
         let fixture = try await scratch.makeWindow(files: ["note.md": "# Hello\n"])
         let window = fixture.window
-        defer { window.close() }
+        defer { window.cleanup() }
 
         let noDocItems = CommandPalette.items(for: .incantations, in: window)
         #expect(noDocItems.contains { $0.id == "file.new" })
@@ -87,15 +87,15 @@ import Testing
         #expect(!noDocItems.contains { $0.id == "file.save" })
         #expect(!noDocItems.contains { $0.id == "file.versions" })
 
-        #expect(window.selectProject(nil))
+        #expect(await window.selectProject(nil))
         let noProjectItems = CommandPalette.items(for: .incantations, in: window)
         #expect(!noProjectItems.contains { $0.id == "file.new" })
         #expect(!noProjectItems.contains { $0.id == "file.bind" })
         #expect(!noProjectItems.contains { $0.id == "file.summon" })
 
-        #expect(window.selectProject(fixture.project.id, openLastFile: false))
+        #expect(await window.selectProject(fixture.project.id, openLastFile: false))
         try await until { window.workspace?.folders.first?.status == .available }
-        #expect(window.select(fixture.root.appending(path: "note.md")))
+        #expect(await window.select(fixture.root.appending(path: "note.md")))
         await window.waitForOpen()
 
         var boundFoldersCalled = 0
@@ -116,14 +116,14 @@ import Testing
         let scratch = try Scratch()
         let fixture = try await scratch.makeWindow(files: ["note.md": "# Hello\n"])
         let window = fixture.window
-        defer { window.close() }
+        defer { window.cleanup() }
 
         let noDocItems = CommandPalette.items(for: .incantations, in: window)
         #expect(noDocItems.contains { $0.id == "view.search" })
         #expect(!noDocItems.contains { $0.id == "view.raw" })
         #expect(!noDocItems.contains { $0.id == "view.headings" })
 
-        #expect(window.select(fixture.root.appending(path: "note.md")))
+        #expect(await window.select(fixture.root.appending(path: "note.md")))
         await window.waitForOpen()
         let items = CommandPalette.items(for: .incantations, in: window)
 
@@ -158,11 +158,11 @@ import Testing
         let scratch = try Scratch()
         let fixture = try await scratch.makeWindow(files: ["note.md": "Body"])
         let window = fixture.window
-        defer { window.close() }
+        defer { window.cleanup() }
 
         #expect(CommandPalette.blockCommands(for: window).isEmpty)
 
-        #expect(window.select(fixture.root.appending(path: "note.md")))
+        #expect(await window.select(fixture.root.appending(path: "note.md")))
         await window.waitForOpen()
         var castSpells: [String] = []
         let handlers = PaletteHandlers(castSpell: { castSpells.append($0.id) })
@@ -192,7 +192,7 @@ import Testing
         let scratch = try Scratch()
         let fixture = try await scratch.makeWindow(files: ["note.md": "Body"])
         let window = fixture.window
-        defer { window.close() }
+        defer { window.cleanup() }
 
         let themeDefaults = TestDefaults()
         let themeLibrary = ThemeLibrary(

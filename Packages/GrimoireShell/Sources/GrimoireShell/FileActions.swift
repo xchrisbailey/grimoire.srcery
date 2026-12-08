@@ -50,10 +50,10 @@ public final class FileActions {
     @ObservationIgnored public var didTrash: ((URL) -> Void)?
     /// Called before a folder or loose file leaves the project and its access ends, so the
     /// window can save what it has open while it still can.
-    @ObservationIgnored public var willRelease: (() -> Bool)?
-    @ObservationIgnored public var willPerformDestructiveOperation: ((DestructiveLifecyclePlan) -> Bool)?
+    @ObservationIgnored public var willRelease: (() async -> Bool)?
+    @ObservationIgnored public var willPerformDestructiveOperation: ((DestructiveLifecyclePlan) async -> Bool)?
     @ObservationIgnored public var didUnbind: (() -> Void)?
-    @ObservationIgnored public var retryReconciliation: (() -> Void)?
+    @ObservationIgnored public var retryReconciliation: (() async -> Void)?
 
     public init(preferences: Preferences = .shared) {
         self.preferences = preferences

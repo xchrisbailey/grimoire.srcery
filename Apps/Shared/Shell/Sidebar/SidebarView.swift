@@ -31,7 +31,10 @@ struct SidebarView: View {
                 } else {
                     FileTreeView(
                         workspace: workspace,
-                        selectedFile: Binding(get: { window.selectedFile }, set: { window.select($0) }),
+                        selectedFile: Binding(
+                            get: { window.selectedFile },
+                            set: { url in Task { await window.select(url) } }
+                        ),
                         actions: window.actions
                     )
                     // A refused switch leaves the list highlighting the row that was clicked.
@@ -42,7 +45,10 @@ struct SidebarView: View {
                 Spacer()
             }
         }
-        .fileActionPrompts(window.actions, workspace: window.workspace, select: { window.select($0) })
+        .fileActionPrompts(
+            window.actions, workspace: window.workspace,
+            select: { url in Task { await window.select(url) } }
+        )
         .fileImporter(
             isPresented: $window.isAddingFolders,
             allowedContentTypes: [.folder],

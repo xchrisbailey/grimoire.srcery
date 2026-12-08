@@ -8,13 +8,19 @@ extension WindowState {
 
     /// Opens `url` in this window, saving and closing whatever was open.
     @discardableResult
-    public func select(_ url: URL?, initialEditorMode: EditorMode? = nil) -> Bool {
-        if url?.standardizedFileURL == selectedFile?.standardizedFileURL,
+    public func select(_ url: URL?, initialEditorMode: EditorMode? = nil) async -> Bool {
+        if closeTask == nil,
+            url?.standardizedFileURL == selectedFile?.standardizedFileURL,
             document != nil || url == nil || openTask != nil
         {
             return true
         }
-        guard closeDocument() || resolveRefusedClose() else { return false }
+        transitionGeneration &+= 1
+        let transition = transitionGeneration
+        if !(await closeDocument()) {
+            guard transitionGeneration == transition, resolveRefusedClose() else { return false }
+        }
+        guard transitionGeneration == transition else { return false }
         cancelPendingOpen()
         selectedFile = url
         selectedLooseFile = url.flatMap { workspace?.looseFile(at: $0)?.id }
@@ -82,6 +88,7 @@ extension WindowState {
 
     /// Waits for any in-flight page open started by `select(_:)` to finish.
     public func waitForOpen() async {
+        await pendingSelectionTask?.value
         await openTask?.value
     }
 
@@ -94,13 +101,13 @@ extension WindowState {
 
     /// Opens a markdown file a link pointed at: in this window when it's inside the
     /// project, otherwise with the platform's external handler.
-    public func openLinkedFile(_ url: URL) {
+    public func openLinkedFile(_ url: URL) async {
         guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else {
             openError = CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: url.path(percentEncoded: false)])
             return
         }
         if workspace?.reference(for: url) != nil {
-            select(url)
+            await select(url)
         } else {
             openExternalURL?(url)
         }
@@ -136,13 +143,17 @@ extension WindowState {
     }
 
     /// Opens `url` and selects `range` in it, for a search result.
-    public func open(_ url: URL, revealing range: NSRange) {
+    public func open(_ url: URL, revealing range: NSRange) async {
         if document?.url.standardizedFileURL == url.standardizedFileURL {
             revealOpened(range)
             return
         }
-        guard select(url) else { return }
-        pendingReveal = (url, range)
+        guard await select(url) else { return }
+        if document?.url.standardizedFileURL == url.standardizedFileURL {
+            revealOpened(range)
+        } else if selectedFile?.standardizedFileURL == url.standardizedFileURL {
+            pendingReveal = (url, range)
+        }
     }
 
     private func revealOpened(_ range: NSRange) {
@@ -180,18 +191,46 @@ extension WindowState {
         actions.createDocument(in: folder, workspace: workspace)
     }
 
-    func openCreatedDocument(_ created: PublishedDocument) {
+    func openCreatedDocument(_ created: PublishedDocument) async {
         deferPublishedDocument(created)
-        resumePublishedDocuments()
+        await resumePublishedDocuments()
     }
 
-    func closeDocument() -> Bool {
-        guard document?.closeSync() ?? true else { return false }
-        cancelPendingOpen()
-        editor.cancelPendingReveal()
-        document = nil
-        openError = nil
-        return true
+    func closeDocument() async -> Bool {
+        if let existing = closeTask {
+            _ = await existing.value
+        }
+        guard let doc = document else {
+            cancelPendingOpen()
+            editor.cancelPendingReveal()
+            openError = nil
+            return true
+        }
+        if !doc.isDirty, doc.conflict == nil, !doc.isWriting {
+            doc.discard()
+            cancelPendingOpen()
+            editor.cancelPendingReveal()
+            document = nil
+            openError = nil
+            return true
+        }
+        closeTaskID &+= 1
+        let taskID = closeTaskID
+        let task = Task<Bool, Never> { @MainActor [weak self] in
+            let closed = await doc.close()
+            guard let self, closed else { return false }
+            if self.document === doc {
+                self.cancelPendingOpen()
+                self.editor.cancelPendingReveal()
+                self.document = nil
+                self.openError = nil
+            }
+            return true
+        }
+        closeTask = task
+        let closed = await task.value
+        if closeTaskID == taskID { closeTask = nil }
+        return closed
     }
 
     public func itemMoved(from: URL, to: URL) {
@@ -241,24 +280,57 @@ extension WindowState {
     }
 
     @discardableResult
-    public func save() -> Bool {
-        guard document?.saveSync() ?? true else { return false }
-        resumePublishedDocuments()
+    public func save() async -> Bool {
+        if let document {
+            guard await document.save() else { return false }
+        }
+        await resumePublishedDocuments()
         return true
     }
 
+    /// Synchronous coordinated save, kept for Mac app termination (#161).
+    @discardableResult
+    public func saveSync() -> Bool {
+        document?.saveSync() ?? true
+    }
+
     /// Root changes must not release access while this window still needs it to save.
-    public func projectRootsChanged() {
-        guard prepareForRelease() else { return }
+    public func projectRootsChanged() async {
+        guard await prepareForRelease() else { return }
         workspace?.sync()
         reportWorkspaceError()
         let listed = selectedLooseFile.map { workspace?.isListed($0) ?? false } ?? false
-        if let url = selectedFile, workspace?.reference(for: url) == nil, !listed { select(nil) }
+        if let url = selectedFile, workspace?.reference(for: url) == nil, !listed { await select(nil) }
+    }
+
+    /// Whether the window can close synchronously without awaiting an async save or prompt.
+    public var canCloseImmediately: Bool {
+        guard deferredDocuments.isEmpty, closeTask == nil else { return false }
+        guard let document else { return true }
+        return !document.isDirty && document.conflict == nil && !document.isWriting
+    }
+
+    /// Closes a window synchronously when it has no unsaved edits, conflict, or pending handoffs.
+    @discardableResult
+    public func closeIfClean() -> Bool {
+        guard canCloseImmediately else { return false }
+        cancelPendingOpen()
+        editor.cancelPendingReveal()
+        document?.discard()
+        document = nil
+        openError = nil
+        workspace?.deactivate()
+        onClosed?()
+        return true
     }
 
     @discardableResult
-    public func close() -> Bool {
-        guard prepareForRelease(offeringDiscard: true), closeDocument() else {
+    public func close() async -> Bool {
+        transitionGeneration &+= 1
+        let transition = transitionGeneration
+        guard await prepareForRelease(offeringDiscard: true), transitionGeneration == transition,
+            await closeDocument(), transitionGeneration == transition
+        else {
             onCloseBlocked?()
             return false
         }

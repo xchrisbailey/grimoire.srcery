@@ -117,7 +117,7 @@ public enum CommandPalette {
                 icon: "doc.text",
                 keywords: document.path
             ) {
-                window.select(document.url)
+                Task { await window.select(document.url) }
             }
         }
     }

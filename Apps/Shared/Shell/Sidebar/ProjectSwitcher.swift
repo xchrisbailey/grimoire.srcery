@@ -21,7 +21,7 @@ struct ProjectSwitcher: View {
                 Toggle(
                     isOn: Binding(
                         get: { project.id == window.projectID },
-                        set: { if $0 { window.selectProject(project.id) } })
+                        set: { if $0 { Task { await window.selectProject(project.id) } } })
                 ) {
                     Label(project.name, systemImage: project.icon)
                 }
@@ -67,7 +67,7 @@ struct ProjectSwitcher: View {
         .confirmationDialog(
             String(localized: "Delete “\(current?.name ?? "")”?"), isPresented: $confirmingDelete
         ) {
-            Button("Delete Project", role: .destructive) { deleteCurrent() }
+            Button("Delete Project", role: .destructive) { Task { await deleteCurrent() } }
         } message: {
             Text("The project is removed from Grimoire. Its folders and files stay on disk.")
         }
@@ -96,7 +96,7 @@ struct ProjectSwitcher: View {
             switch prompt {
             case .new:
                 let project = try library.createProject(named: trimmed)
-                window.selectProject(project.id)
+                Task { await window.selectProject(project.id) }
             case .rename(let id):
                 try library.update(id) { $0.name = trimmed }
             }
@@ -106,10 +106,10 @@ struct ProjectSwitcher: View {
         }
     }
 
-    private func deleteCurrent() {
+    private func deleteCurrent() async {
         guard let current else { return }
         do {
-            try window.deleteProject(current.id)
+            try await window.deleteProject(current.id)
         } catch {
             window.actions.error = error
         }

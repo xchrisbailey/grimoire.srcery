@@ -79,7 +79,7 @@ private struct DocumentEditor: View {
             theme: ThemeLibrary.shared.editorTheme(preferences),
             placeholder: Phrase.blankPagePlaceholder.text(in: preferences.wording)
         ) { url in
-            window.openLinkedFile(url)
+            Task { await window.openLinkedFile(url) }
         }
         .dimmingAroundCaret(window.focusMode && window.editorMode == .preview && preferences.focusDimming)
         .showingAllMarkers(preferences.showsMarkers)

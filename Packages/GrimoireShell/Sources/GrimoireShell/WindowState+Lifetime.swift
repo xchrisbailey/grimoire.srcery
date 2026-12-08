@@ -31,22 +31,27 @@ public extension WindowState {
             if let onDidUnbind {
                 onDidUnbind()
             } else {
-                projectRootsChanged()
+                Task { await self.projectRootsChanged() }
             }
         }
         actions.willPerformDestructiveOperation = { [weak self] plan in
             guard let self else { return false }
-            return onWillPerformDestructiveOperation?(plan) ?? prepareForRelease()
+            if let onWillPerformDestructiveOperation {
+                return await onWillPerformDestructiveOperation(plan)
+            }
+            return await prepareForRelease()
         }
     }
 
-    func prepareProjectDeletion() -> Bool {
+    func prepareProjectDeletion() async -> Bool {
         // Publication handoffs are resolved separately, without changing selection during a staged deletion.
         guard deferredDocuments.isEmpty else { return false }
-        guard document?.saveSync() ?? true else {
-            if let error = document?.saveError { actions.error = error }
-            bringToFront()
-            return false
+        while let doc = document, doc.isDirty || doc.conflict != nil || doc.isWriting {
+            guard await doc.save() else {
+                if let error = document?.saveError { actions.error = error }
+                bringToFront()
+                return false
+            }
         }
         return true
     }
@@ -56,11 +61,11 @@ public extension WindowState {
     /// Saves the document so its window, project access or the app can let go of it.
     /// With `offeringDiscard`, a conflict or a failing save asks the user whether to give up
     /// the edits instead of only refusing. Destructive file operations never offer it.
-    func prepareForRelease(offeringDiscard: Bool = false) -> Bool {
-        if !save() {
+    func prepareForRelease(offeringDiscard: Bool = false) async -> Bool {
+        if !(await saveAllForRelease()) {
             switch offeringDiscard ? offerToDiscard() : .notOffered {
             case .discarded:
-                resumePublishedDocuments()
+                await resumePublishedDocuments()
             case .keptEditing:
                 return false
             case .notOffered:
@@ -76,8 +81,33 @@ public extension WindowState {
         return true
     }
 
-    func prepareWindowClose() -> Bool {
-        prepareForRelease(offeringDiscard: true)
+    private func saveAllForRelease() async -> Bool {
+        while let doc = document, doc.isDirty || doc.conflict != nil || doc.isWriting {
+            guard await doc.save() else { return false }
+        }
+        await resumePublishedDocuments()
+        return true
+    }
+
+    func prepareWindowClose() async -> Bool {
+        await prepareForRelease(offeringDiscard: true)
+    }
+
+    /// Synchronous coordinated release check, kept for Mac app termination (#161).
+    func prepareTermination() -> Bool {
+        if !saveSync() {
+            switch offerToDiscard() {
+            case .discarded:
+                break
+            case .keptEditing:
+                return false
+            case .notOffered:
+                if let error = document?.saveError { actions.error = error }
+                bringToFront()
+                return false
+            }
+        }
+        return true
     }
 
     /// After the open document refused to close: true once its edits were discarded. Otherwise the
@@ -113,10 +143,10 @@ public extension WindowState {
         return .discarded
     }
 
-    func retryRecovery() {
+    func retryRecovery() async {
         workspace?.reconcileLifecycleOperations()
         actions.error = workspace?.lastError
-        save()
+        await save()
     }
 
     func deferPublishedDocument(_ created: PublishedDocument) {
@@ -124,7 +154,7 @@ public extension WindowState {
         deferredDocuments.append(DeferredDocument(url: created.url, publication: created))
     }
 
-    func resumePublishedDocuments() {
+    func resumePublishedDocuments() async {
         var failures: [CreatedDocumentOpenError] = []
         defer {
             if failures.count == 1 {
@@ -138,7 +168,9 @@ public extension WindowState {
                 guard try pending.publication.matchesPublishedItem(at: pending.url) else {
                     throw CreatedDocumentOpenError(url: pending.url)
                 }
-                guard select(pending.url, initialEditorMode: pending.publication.editorCaretUTF16 == nil ? nil : .raw),
+                guard
+                    await select(
+                        pending.url, initialEditorMode: pending.publication.editorCaretUTF16 == nil ? nil : .raw),
                     selectedFile?.standardizedFileURL == pending.url.standardizedFileURL
                 else { return }
                 deferredDocuments.removeFirst()

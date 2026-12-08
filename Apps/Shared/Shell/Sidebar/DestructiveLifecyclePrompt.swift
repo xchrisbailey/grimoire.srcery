@@ -42,7 +42,9 @@ struct DestructiveLifecyclePrompt: ViewModifier {
                         Spacer()
                         Button("Cancel", role: .cancel) { actions.destructivePlan = nil }
                         Button(title(plan), role: .destructive) {
-                            if let workspace { actions.confirmDestructiveOperation(workspace: workspace) }
+                            if let workspace {
+                                Task { await actions.confirmDestructiveOperation(workspace: workspace) }
+                            }
                         }
                     }
                 }
