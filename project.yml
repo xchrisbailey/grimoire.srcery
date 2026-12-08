@@ -3,7 +3,7 @@ options:
   bundleIdPrefix: computer.srcery
   deploymentTarget:
     macOS: "27.0"
-    iOS: "27.0"
+    iOS: "27.1"
   createIntermediateGroups: false
   groupSortPosition: top
 settings:
@@ -130,6 +130,26 @@ targets:
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+  GrimoireiOSTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Apps/GrimoireiOSTests
+        type: syncedFolder
+    dependencies:
+      - target: GrimoireiOS
+      - package: GrimoireCore
+      - package: GrimoireEditor
+      - package: GrimoireShell
+    settings:
+      base:
+        PRODUCT_NAME: GrimoireiOSTests
+        PRODUCT_BUNDLE_IDENTIFIER: computer.srcery.grimoire.tests
+        SDKROOT: iphoneos
+        SUPPORTED_PLATFORMS: "iphoneos iphonesimulator"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Grimoire.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Grimoire"
+        BUNDLE_LOADER: "$(TEST_HOST)"
 schemes:
   GrimoireMac:
     build:
@@ -141,5 +161,10 @@ schemes:
     build:
       targets:
         GrimoireiOS: all
+        GrimoireiOSTests: [test]
     run:
       config: Debug
+    test:
+      config: Debug
+      targets:
+        - GrimoireiOSTests

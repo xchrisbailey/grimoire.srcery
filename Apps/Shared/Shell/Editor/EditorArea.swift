@@ -27,6 +27,9 @@ struct EditorArea: View {
                     .background(Color.brand(\.page))
             } else if let error = window.openError, let url = window.selectedFile {
                 message(String(localized: "Couldn't open \(url.lastPathComponent). \(error.localizedDescription)"))
+            } else if window.selectedFile != nil {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if window.workspace?.project?.roots.isEmpty ?? true {
                 message(Phrase.emptyProject.text(in: preferences.wording))
             } else {
@@ -115,9 +118,13 @@ private struct DocumentEditor: View {
             return true
         }
         #else
-        // Placeholder until the iOS UITextView editor lands (#170/#171).
-        TextEditor(text: $document.text)
-            .scrollContentBackground(.hidden)
+        ReadOnlyMarkdownView(
+            text: document.text,
+            fileURL: document.url,
+            mode: window.editorMode,
+            theme: ThemeLibrary.shared.editorTheme(preferences),
+            placeholder: Phrase.blankPagePlaceholder.text(in: preferences.wording)
+        )
         #endif
     }
 }
