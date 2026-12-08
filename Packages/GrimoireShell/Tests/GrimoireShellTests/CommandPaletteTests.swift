@@ -110,6 +110,10 @@ import Testing
         #expect(!CommandPalette.filter(items, query: "conjure").isEmpty)
         #expect(!CommandPalette.filter(items, query: "summon").isEmpty)
         #expect(!CommandPalette.filter(items, query: "bind").isEmpty)
+        #expect(CommandPalette.filter(items, query: "version history").contains { $0.id == "file.versions" })
+
+        try #require(items.first { $0.id == "file.versions" }).perform()
+        #expect(window.showsVersions)
     }
 
     @Test func viewCommandsToggleWindowStateAndDocumentMode() async throws {

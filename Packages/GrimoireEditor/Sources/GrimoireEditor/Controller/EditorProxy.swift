@@ -33,7 +33,17 @@ public final class EditorProxy {
         TextSearch(findQuery, caseSensitive: caseSensitive, regex: regex, wholeWord: wholeWord)
     }
 
-    @ObservationIgnored weak var core: EditorCore?
+    /// Current streamed-insertion hint, observed by SwiftUI overlays when the keyboard is dismissed.
+    public internal(set) var streamingHint: StreamingHintState?
+    /// True while the editor text view is actively editing (first responder).
+    public internal(set) var isEditing = false
+
+    @ObservationIgnored weak var core: EditorCore? {
+        didSet {
+            streamingHint = core?.streamingHintState
+            isEditing = core?.isEditing ?? false
+        }
+    }
     @ObservationIgnored private var pendingReveal: (url: URL, range: NSRange)?
 
     public init() {}
@@ -46,17 +56,38 @@ public final class EditorProxy {
         isFindVisible = true
         showsReplace = showsReplace || replace
         findFocusRequest += 1
-        core?.updateFindMatches()
+        if let onShowFind = core?.onShowFind {
+            onShowFind(replace, findQuery)
+        } else {
+            core?.updateFindMatches()
+        }
     }
 
     public func hideFind() {
         isFindVisible = false
-        core?.updateFindMatches()
-        core?.focus()
+        if let onHideFind = core?.onHideFind {
+            onHideFind()
+        } else {
+            core?.updateFindMatches()
+            core?.focus()
+        }
     }
 
-    public func findNext() { core?.findNext(backward: false) }
-    public func findPrevious() { core?.findNext(backward: true) }
+    public func findNext() {
+        if let onFindNavigate = core?.onFindNavigate {
+            onFindNavigate(false)
+        } else {
+            core?.findNext(backward: false)
+        }
+    }
+
+    public func findPrevious() {
+        if let onFindNavigate = core?.onFindNavigate {
+            onFindNavigate(true)
+        } else {
+            core?.findNext(backward: true)
+        }
+    }
     public func replaceCurrent() { core?.replaceCurrentMatch() }
     public func replaceAll() { core?.replaceAllMatches() }
 
@@ -86,7 +117,8 @@ public final class EditorProxy {
 
     public func applyPendingReveal() {
         guard let pending = pendingReveal, let core,
-            core.fileURL == pending.url, core.textView.isAttachedToWindow,
+            core.fileURL?.standardizedFileURL == pending.url.standardizedFileURL,
+            core.textView.isAttachedToWindow,
             pending.range.location <= core.textView.editorText.utf16.count
         else { return }
         pendingReveal = nil
@@ -99,6 +131,7 @@ public final class EditorProxy {
     }
 
     public var hasEditor: Bool { core != nil }
+    public var fileURL: URL? { core?.fileURL }
 
     /// The selected text, empty when nothing is selected.
     public var selectedText: String { core?.selectedText ?? "" }
@@ -131,7 +164,20 @@ public final class EditorProxy {
         core?.streamInsertion(stream, replacing: range, actionName: actionName, onError: onError)
     }
 
-    public var isStreaming: Bool { core?.isStreaming ?? false }
+    public var isStreaming: Bool { streamingHint != nil || (core?.isStreaming ?? false) }
+
+    /// True once a response has finished arriving and waits to be kept or discarded.
+    public var isAwaitingKeep: Bool { streamingHint?.isFinished ?? (core?.isAwaitingKeep ?? false) }
+
+    /// Keeps the active streamed response as one undoable edit.
+    public func keepStreamedText() {
+        core?.keepStreamedText()
+    }
+
+    /// Stops or discards the active streamed response and restores the original text.
+    public func discardStreamedText() {
+        core?.discardStreamedText()
+    }
 
     /// Runs a selection action: `rewrite`, `shorten`, `expand` or `explain`.
     public func runIntelligenceAction(_ action: String) {

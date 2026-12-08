@@ -13,31 +13,39 @@ public final class ProjectLibrary {
 
     let store: ProjectStore
     let syncedStore: SyncedProjectStore
+    let parentStore: ParentFolderStore
     let keyValueStore: (any KeyValueStore)?
     let iCloudDriveRoot: URL?
     let now: @MainActor () -> Date
     var syncState: SyncedProjectState
+    var parentState: ParentFolderState
     @ObservationIgnored private var syncObserverToken: AnyObject?
 
     public init(
         store: ProjectStore = .standard(),
         syncedStore: SyncedProjectStore? = nil,
+        parentStore: ParentFolderStore? = nil,
         keyValueStore: (any KeyValueStore)? = nil,
         iCloudDriveRoot: URL? = nil,
         now: @escaping @MainActor () -> Date = { Date() }
     ) {
         self.store = store
         self.syncedStore = syncedStore ?? .alongside(store)
+        self.parentStore = parentStore ?? .alongside(store)
         self.keyValueStore = keyValueStore
         self.iCloudDriveRoot = iCloudDriveRoot
         self.now = now
         self.syncState = SyncedProjectState()
+        self.parentState = ParentFolderState()
         do {
             let connected = try store.load()
             let loadedSyncState = try self.syncedStore.load()
+            let loadedParentState = try self.parentStore.load()
             self.syncState = loadedSyncState
+            self.parentState = loadedParentState
             self.projects = Self.combine(connected: connected, unconnected: loadedSyncState.unconnectedProjects)
             performInitialSync()
+            _ = connectUnconnectedFoldersFromParents()
             startObservingExternalSync()
         } catch {
             projects = []
@@ -51,11 +59,14 @@ public final class ProjectLibrary {
         do {
             let connected = try store.load()
             let loadedSyncState = try syncedStore.load()
+            let loadedParentState = try parentStore.load()
             syncState = loadedSyncState
+            parentState = loadedParentState
             projects = Self.combine(connected: connected, unconnected: loadedSyncState.unconnectedProjects)
             loadError = nil
             lastError = nil
             performInitialSync()
+            _ = connectUnconnectedFoldersFromParents()
             startObservingExternalSync()
         } catch {
             loadError = error
@@ -118,6 +129,10 @@ public final class ProjectLibrary {
             bookmark: try FolderBookmark.make(for: url),
             lastKnownPath: path)
         try commitRootAddition(root, iCloudRelativePath: relativePath, in: projectID)
+        if let relativePath {
+            try? recordParentFolder(url: url, iCloudRelativePath: relativePath)
+            _ = connectUnconnectedFoldersFromParents()
+        }
         return root
     }
 
@@ -146,6 +161,10 @@ public final class ProjectLibrary {
         let relativePath = ICloudDrivePath.relativePath(for: url, iCloudDriveRoot: iCloudDriveRoot)
         try commitBookmarkReplacement(
             of: rootID, in: projectID, bookmark: bookmark, url: url, iCloudRelativePath: relativePath)
+        if let relativePath {
+            try? recordParentFolder(url: url, iCloudRelativePath: relativePath)
+            _ = connectUnconnectedFoldersFromParents()
+        }
     }
 
     private func requireRoot(_ rootID: FolderRoot.ID, in projectID: Project.ID) throws {
@@ -197,6 +216,7 @@ public enum LibraryError: LocalizedError {
     case unknownProject
     case unknownRoot
     case unknownLooseFile
+    case parentFolderNotMatched
     case saveFailed(any Error)
 
     public var errorDescription: String? {
@@ -204,6 +224,14 @@ public enum LibraryError: LocalizedError {
         case .unknownProject: String(localized: "That project no longer exists.")
         case .unknownRoot: String(localized: "That project folder no longer exists in the project.")
         case .unknownLooseFile: String(localized: "That loose file no longer exists in the project.")
+        case .parentFolderNotMatched:
+            String(
+                localized:
+                    """
+                    That folder doesn’t contain any of the project’s iCloud Drive folders. Choose iCloud Drive or a \
+                    parent folder that holds them.
+                    """
+            )
         case .saveFailed(let error):
             String(localized: "Project changes weren’t saved. Check access to the projects file and try again.")
                 + "\n" + error.localizedDescription

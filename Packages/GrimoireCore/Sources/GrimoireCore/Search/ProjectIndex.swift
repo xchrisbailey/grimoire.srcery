@@ -10,6 +10,12 @@ public struct IndexedDocument: Identifiable, Hashable, Sendable {
     public var path: String
 
     public var id: URL { url }
+
+    public init(url: URL, name: String, path: String) {
+        self.url = url
+        self.name = name
+        self.path = path
+    }
 }
 
 /// One match in a file, with its line for showing in results.
@@ -49,6 +55,9 @@ public final class ProjectIndex {
 
     /// Called each time new or changed files have been read.
     @ObservationIgnored public var onRead: (() -> Void)?
+    /// Returns whether the file at `url` is downloaded locally and safe to index without
+    /// triggering an iCloud download.
+    @ObservationIgnored public var isURLDownloaded: @Sendable (URL) -> Bool = ProjectIndex.isDownloaded
 
     @ObservationIgnored private var texts: [URL: (modified: Date, text: String)] = [:]
     @ObservationIgnored private var reading: Task<Void, Never>?
@@ -75,33 +84,56 @@ public final class ProjectIndex {
         readChanged()
     }
 
-    /// Reads files that are new or changed since they were last read, off the main thread.
+    /// Reads files that are new or changed since they were last read, off the main thread,
+    /// skipping files that aren't downloaded locally.
     private func readChanged() {
         reading?.cancel()
         let known = texts.mapValues(\.modified)
         let urls = documents.map(\.url)
+        let isDownloaded = isURLDownloaded
         texts = texts.filter { url, _ in urls.contains(url) }
         isReading = true
         reading = Task { [weak self] in
-            let worker = Task.detached(priority: .utility) { await Self.read(urls, known: known) }
-            let fresh = await withTaskCancellationHandler {
+            let worker = Task.detached(priority: .utility) {
+                await Self.read(urls, known: known, isDownloaded: isDownloaded)
+            }
+            let result = await withTaskCancellationHandler {
                 await worker.value
             } onCancel: {
                 worker.cancel()
             }
             guard !Task.isCancelled, let self else { return }
-            for (url, entry) in fresh { self.texts[url] = entry }
+            for url in result.evicted { self.texts.removeValue(forKey: url) }
+            for (url, entry) in result.fresh { self.texts[url] = entry }
             self.isReading = false
             self.onRead?()
         }
     }
 
-    private nonisolated static func read(_ urls: [URL], known: [URL: Date]) async -> [URL: (
-        modified: Date, text: String
-    )] {
+    /// Returns whether `url` is downloaded locally and safe to read without triggering a download.
+    public nonisolated static func isDownloaded(_ url: URL) -> Bool {
+        let name = url.lastPathComponent
+        if name.hasPrefix("."), name.hasSuffix(".icloud") { return false }
+        var fresh = url
+        fresh.removeAllCachedResourceValues()
+        let values = try? fresh.resourceValues(forKeys: [.isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey])
+        if values?.isUbiquitousItem == true, values?.ubiquitousItemDownloadingStatus == .notDownloaded {
+            return false
+        }
+        return true
+    }
+
+    private nonisolated static func read(
+        _ urls: [URL], known: [URL: Date], isDownloaded: @Sendable (URL) -> Bool
+    ) async -> (fresh: [URL: (modified: Date, text: String)], evicted: [URL]) {
         var fresh: [URL: (modified: Date, text: String)] = [:]
+        var evicted: [URL] = []
         for url in urls {
             guard !Task.isCancelled else { break }
+            guard isDownloaded(url) else {
+                if known[url] != nil { evicted.append(url) }
+                continue
+            }
             // Not URL resource values: those are cached on the URL and miss later edits.
             let attributes = try? FileManager.default.attributesOfItem(atPath: url.path(percentEncoded: false))
             let modified = attributes?[.modificationDate] as? Date ?? .distantPast
@@ -119,7 +151,7 @@ public final class ProjectIndex {
             else { continue }
             fresh[url] = entry
         }
-        return fresh
+        return (fresh, evicted)
     }
 
     /// Waits until every file has been read; for tests and for searching right after opening.

@@ -18,7 +18,7 @@ extension WindowState {
         transitionGeneration &+= 1
         let transition = transitionGeneration
         if !(await closeDocument()) {
-            guard transitionGeneration == transition, resolveRefusedClose() else { return false }
+            guard transitionGeneration == transition, await resolveRefusedClose() else { return false }
         }
         guard transitionGeneration == transition else { return false }
         cancelPendingOpen()
@@ -26,6 +26,7 @@ extension WindowState {
         selectedLooseFile = url.flatMap { workspace?.looseFile(at: $0)?.id }
         openError = nil
         guard let url else { return true }
+        preferredCompactColumn = .detail
         editorMode =
             initialEditorMode
             ?? FileModes.mode(for: url, default: preferences.opensInRaw ? .raw : .preview, defaults: fileModesDefaults)
@@ -85,7 +86,7 @@ extension WindowState {
         if let pendingReveal, pendingReveal.url.standardizedFileURL == url.standardizedFileURL {
             let range = pendingReveal.range
             self.pendingReveal = nil
-            revealOpened(range)
+            revealOpened(range, in: opened.url)
         }
     }
 
@@ -93,6 +94,22 @@ extension WindowState {
     public func waitForOpen() async {
         await pendingSelectionTask?.value
         await openTask?.value
+    }
+
+    /// Presents the version browser when a document is open.
+    public func showVersions() {
+        guard document != nil else { return }
+        showsVersions = true
+    }
+
+    /// Opens `url` if needed and presents its version browser once loaded.
+    public func browseVersions(of url: URL) async {
+        if document?.url.standardizedFileURL != url.standardizedFileURL {
+            guard await select(url) else { return }
+            await waitForOpen()
+        }
+        guard document?.url.standardizedFileURL == url.standardizedFileURL else { return }
+        showVersions()
     }
 
     func cancelPendingOpen() {
@@ -148,26 +165,24 @@ extension WindowState {
     /// Opens `url` and selects `range` in it, for a search result.
     public func open(_ url: URL, revealing range: NSRange) async {
         if document?.url.standardizedFileURL == url.standardizedFileURL {
-            revealOpened(range)
+            preferredCompactColumn = .detail
+            revealOpened(range, in: document?.url ?? url)
             return
         }
         guard await select(url) else { return }
         if document?.url.standardizedFileURL == url.standardizedFileURL {
-            revealOpened(range)
+            revealOpened(range, in: document?.url ?? url)
         } else if selectedFile?.standardizedFileURL == url.standardizedFileURL {
             pendingReveal = (url, range)
         }
     }
 
-    private func revealOpened(_ range: NSRange) {
+    private func revealOpened(_ range: NSRange, in url: URL) {
         if let onRevealRange {
             onRevealRange(range)
             return
         }
-        // The editor takes the new text on its next update.
-        DispatchQueue.main.async { [editor] in
-            DispatchQueue.main.async { editor.reveal(range) }
-        }
+        editor.revealWhenReady(range, in: url)
     }
 
     /// The open document's headings, in order.
@@ -182,6 +197,7 @@ extension WindowState {
 
     /// Selects `range` in the active editor and reveals it.
     public func reveal(_ range: NSRange) {
+        preferredCompactColumn = .detail
         if let onRevealRange {
             onRevealRange(range)
             return

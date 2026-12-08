@@ -60,12 +60,23 @@ struct IntelligenceSettings: View {
                     }
                 }
             }
+            Section {
+                Button("Restore Defaults", action: restoreDefaults)
+            }
         }
         .formStyle(.grouped)
+        #if os(iOS)
+        .scrollContentBackground(.hidden)
+        .background(Colors.bg)
+        #endif
         .onAppear {
             service.refresh()
             project = project ?? library.projects.first?.id
         }
+    }
+
+    private func restoreDefaults() {
+        ShellSettings.resetIntelligence(preferences, capabilities: capabilities)
     }
 
     private var readyStatusText: String {

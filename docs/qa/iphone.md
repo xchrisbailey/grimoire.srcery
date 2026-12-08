@@ -11,7 +11,32 @@ scripts/install-ios.sh --launch
 ## Project folders and relaunch
 
 - [ ] Pick a folder with the system folder picker; confirm it appears in the sidebar and lists its Markdown pages.
-- [ ] Open a page read-only, then force-quit and relaunch; confirm the picked folder, selected project, and open page survive relaunch.
+- [ ] Open and edit a page, wait for autosave, then force-quit and relaunch; confirm the picked folder, selected project, open page, and edited text survive relaunch.
+- [ ] **Project sync & parent-folder access (#150 device check):** Create a project on the Mac with an iCloud Drive folder, wait for it to appear on iPhone needing its folders, grant access to iCloud Drive (or a parent folder), confirm the folder connects without another pick, then **force-quit and relaunch** and confirm the descendant folder still opens and lists its pages automatically.
+- [ ] **Revoked / lost folder access:** Revoke folder access (or remove the folder) and confirm the folder reports lost access with a **Grant Access…** button rather than appearing empty, and picking it again restores its pages.
+- [ ] **Project editing sync:** Rename a project and change its icon and colour from the project switcher menu on iPhone; confirm the changes appear on the Mac (and vice versa).
+
+## Creating and trashing pages
+
+- [ ] **New Page:** Tap **New Page** in the sidebar toolbar (with plain and magic wording); confirm a page is created in the selected folder (or project root folder when no page is selected).
+- [ ] **Folder template assignment:** Create a page in a folder with a Mac-assigned content template; confirm the sheet asks for a name and starts the page from the template with placeholders expanded.
+- [ ] **Trash (#179 device check):** Move a page and a folder to Trash (via context menu and swipe action) on a real iPhone in both **iCloud Drive** and one other file provider (for example, **Working Copy** or **On My iPhone**); confirm the items move to Trash cleanly and any repair prompt (`Retry Reconciliation` / `Finish configuration removal…`) behaves as expected if interrupted.
+
+## Editing
+
+- [ ] Type, undo/redo, auto-pair brackets/quotes, continue lists on Return, and tap task checkboxes and links.
+- [ ] Paste plain text, a URL over selected text (creating a Markdown link), and HTML from Safari (converting to Markdown).
+- [ ] Trigger system Find & Replace, check spelling and grammar underlines, enable typewriter scrolling, and confirm the word count and reading time appear (including when "in focus mode" is chosen).
+- [ ] Toggle Preview/Raw from the page toolbar; confirm the page renders in Preview and Raw, and each page remembers its mode after switching pages and relaunching.
+- [ ] Open the page title headings menu (`toolbarTitleMenu`); confirm it lists the page's headings (or a disabled empty item when none exist) and tapping a heading scrolls and places the caret there.
+- [ ] Confirm the page toolbar orders Preview/Raw, Commands, Share, and Find by priority, moving Find and Share into the overflow menu first when space is short (including in the vertical bar on the outer display and in landscape).
+
+## Sharing
+
+- [ ] Tap **Share** in the page toolbar (and from the overflow menu when space is short) and confirm it offers **Markdown**, **HTML**, and **PDF**.
+- [ ] Share a page with unsaved edits and local images in **Markdown**, **HTML**, and **PDF**; confirm unsaved edits and referenced images appear in the exported output.
+- [ ] From the iOS share sheet for each format (**Markdown**, **HTML**, **PDF**), confirm **Save to Files** saves a valid file with the expected filename and **Print** opens the system print sheet with the expected layout.
+- [ ] Inspect the exported **PDF** output on the device; confirm page breaks avoid splitting blocks awkwardly, headers show the filename, and footers show page numbers (`1 / N`).
 
 ## Folded (outer display)
 
@@ -31,8 +56,8 @@ scripts/install-ios.sh --launch
 
 ## Preserving state across fold and unfold
 
-- [ ] Scroll partway down a long page with headings, quotes, lists, and code blocks, then fold and unfold repeatedly; confirm the same page stays open and the reading position holds with TextKit 2 layout fragments.
-- [ ] Once editing is enabled: place the cursor, make a selection, and keep the software keyboard up while folding and unfolding; confirm the cursor, selection, and keyboard stay up.
+- [ ] Scroll partway down a long page with headings, quotes, lists, and code blocks in the real editor (`MarkdownTextView` with custom `MarkdownLayoutFragment`s), then fold, unfold, and rotate repeatedly; confirm the same page stays open and the reading position holds.
+- [ ] Place the cursor, make a selection, and keep the software keyboard up while folding, unfolding, and rotating; confirm the cursor, selection, and keyboard session stay up.
 
 ## Background and external changes
 

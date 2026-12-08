@@ -43,17 +43,43 @@ struct EditorArea: View {
         .background(window.document == nil ? Colors.bg : Color.brand(\.page))
         #if os(macOS)
         .sheet(item: Bindable(window).imageMarkdown) { draft in ImageMarkdownSheet(draft: draft, window: window) }
-        #endif
         .sheet(isPresented: Bindable(window).showsVersions) {
             if let document = window.document { VersionBrowser(document: document, editor: window.editor) }
         }
+        #endif
         .overlay(alignment: .bottom) {
+            #if os(iOS)
+            if let streaming = window.editor.streamingHint, !window.editor.isEditing {
+                EditorStreamingBarView(
+                    isFinished: streaming.isFinished,
+                    expands: false,
+                    onKeep: keepStreamedText,
+                    onDiscard: discardStreamedText
+                )
+                .glassEffect(.regular, in: .capsule)
+                .padding(.bottom, Space.s3)
+            } else if let text = window.document?.text, showsWordCount {
+                WordCountStatus(
+                    text: text, wordsPerMinute: preferences.readingSpeed, inFocusMode: window.focusMode)
+            }
+            #else
             if let text = window.document?.text, showsWordCount {
                 WordCountStatus(
                     text: text, wordsPerMinute: preferences.readingSpeed, inFocusMode: window.focusMode)
             }
+            #endif
         }
     }
+
+    #if os(iOS)
+    private func keepStreamedText() {
+        window.editor.keepStreamedText()
+    }
+
+    private func discardStreamedText() {
+        window.editor.discardStreamedText()
+    }
+    #endif
 
     private var showsWordCount: Bool {
         ShellSettings.showsWordCount(
@@ -79,55 +105,57 @@ private struct DocumentEditor: View {
     @State private var preferences = Preferences.shared
 
     var body: some View {
-        #if os(macOS)
-        MarkdownEditor(
+        let editor = MarkdownEditor(
             text: $document.text, fileURL: document.url, mode: window.editorMode,
             theme: ThemeLibrary.shared.editorTheme(preferences),
             placeholder: Phrase.blankPagePlaceholder.text(in: preferences.wording)
         ) { url in
             Task { await window.openLinkedFile(url) }
         }
-        .dimmingAroundCaret(window.focusMode && window.editorMode == .preview && preferences.focusDimming)
         .showingAllMarkers(preferences.showsMarkers)
         .typewriterScrolling(preferences.typewriterScrolling)
-        .focus(on: preferences.focusUnit)
         .autoPairs(preferences.autoPairs)
         .wording(preferences.wording)
-        .lineNumbers(preferences.showsLineNumbers)
         .indentsWithTabs(preferences.indentsWithTabs)
-        .keyBindings(
-            EditorKeyBindings(
-                toggleTask: preferences.shortcut(for: .toggleTask),
-                duplicateBlock: preferences.shortcut(for: .duplicateBlock),
-                writingTools: preferences.shortcut(for: .writingTools))
-        )
-        .imageFolder(window.imageFolder(for: document.url))
-        .onImageError { window.actions.error = $0 }
         .proxy(window.editor)
         .onBeforeLargeEdit { reason in document.keepVersion(reason) }
-        .intelligence(enabled: window.intelligenceReady) { cast in window.runIntelligence(cast) }
         .textChecking(preferences.textChecking) { preferences.update(from: $0) }
-        .projectDictionary(window.project?.dictionary ?? []) { word in
-            guard let id = window.projectID else { return }
-            do {
-                try window.library.learnWord(word, in: id)
-            } catch {
-                window.actions.error = error
+
+        #if os(macOS)
+        editor
+            .dimmingAroundCaret(window.focusMode && window.editorMode == .preview && preferences.focusDimming)
+            .focus(on: preferences.focusUnit)
+            .lineNumbers(preferences.showsLineNumbers)
+            .keyBindings(
+                EditorKeyBindings(
+                    toggleTask: preferences.shortcut(for: .toggleTask),
+                    duplicateBlock: preferences.shortcut(for: .duplicateBlock),
+                    writingTools: preferences.shortcut(for: .writingTools))
+            )
+            .imageFolder(window.imageFolder(for: document.url))
+            .onImageError { window.actions.error = $0 }
+            .intelligence(enabled: window.intelligenceReady) { cast in window.runIntelligence(cast) }
+            .projectDictionary(window.project?.dictionary ?? []) { word in
+                guard let id = window.projectID else { return }
+                do {
+                    try window.library.learnWord(word, in: id)
+                } catch {
+                    window.actions.error = error
+                }
             }
-        }
-        .onEscape {
-            guard window.focusMode else { return false }
-            window.setFocusMode(false)
-            return true
-        }
+            .onEscape {
+                guard window.focusMode else { return false }
+                window.setFocusMode(false)
+                return true
+            }
         #else
-        ReadOnlyMarkdownView(
-            text: document.text,
-            fileURL: document.url,
-            mode: window.editorMode,
-            theme: ThemeLibrary.shared.editorTheme(preferences),
-            placeholder: Phrase.blankPagePlaceholder.text(in: preferences.wording)
-        )
+        editor
+            .intelligence(
+                enabled: window.intelligenceReady,
+                unavailableMessage: window.intelligenceUnavailableMessage
+            ) { cast in
+                window.runIntelligence(cast)
+            }
         #endif
     }
 }

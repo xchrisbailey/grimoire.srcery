@@ -11,9 +11,58 @@ import UniformTypeIdentifiers
 struct SidebarView: View {
     @Bindable var window: WindowState
 
-    @State private var preferences = Preferences.shared
-
     var body: some View {
+        let base =
+            sidebarBody
+            .fileImporter(
+                isPresented: $window.isImportingFolder,
+                allowedContentTypes: [.folder],
+                allowsMultipleSelection: window.isAddingFolders
+            ) { result in
+                handleFolderImport(result)
+            }
+
+        #if os(iOS)
+        @Bindable var search = window.search
+        base
+            .searchable(text: $search.query, isPresented: $search.isActive, prompt: Text("Search"))
+            .searchScopes($search.scope, activation: .onSearchPresentation) {
+                ForEach(SidebarSearchScope.allCases) { scope in
+                    Text(scope.title).tag(scope)
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button(
+                        Phrase.newPage.text(in: window.wording),
+                        systemImage: "doc.badge.plus",
+                        action: createNewPage
+                    )
+                    .disabled(window.folderForNewFiles == nil)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Settings", systemImage: "gearshape", action: openSettings)
+                }
+            }
+        #else
+        base
+        #endif
+    }
+
+    @ContentBuilder
+    private var sidebarBody: some View {
+        #if os(iOS)
+        if window.search.isActive {
+            SearchResultsView(window: window)
+        } else {
+            sidebarColumns
+        }
+        #else
+        sidebarColumns
+        #endif
+    }
+
+    private var sidebarColumns: some View {
         VStack(spacing: 0) {
             ProjectSwitcher(window: window)
                 .padding(.horizontal, Space.s3)
@@ -23,7 +72,9 @@ struct SidebarView: View {
             if let workspace = window.workspace, let project = workspace.project {
                 let unconnected = window.library.unconnectedFolders(for: project.id)
                 let needsFolders = window.library.needsFolders(project.id)
+                #if os(macOS)
                 if !project.roots.isEmpty, !window.search.isActive, !window.ask.isActive { summonField }
+                #endif
                 if project.roots.isEmpty && project.looseFiles.isEmpty {
                     if needsFolders {
                         NeedsFoldersView(window: window, folders: unconnected)
@@ -43,7 +94,8 @@ struct SidebarView: View {
                         ),
                         actions: window.actions,
                         unconnectedFolders: unconnected,
-                        onConnectFolder: { window.requestConnectSyncedFolder($0) }
+                        onConnectFolder: { window.requestConnectSyncedFolder($0) },
+                        onBrowseVersions: { url in Task { await window.browseVersions(of: url) } }
                     )
                     // A refused switch leaves the list highlighting the row that was clicked.
                     .id(window.refusedSelections)
@@ -53,36 +105,36 @@ struct SidebarView: View {
                 Spacer()
             }
         }
-        .fileActionPrompts(
-            window.actions, workspace: window.workspace,
-            select: { url in Task { await window.select(url) } }
-        )
-        .fileImporter(
-            isPresented: $window.isAddingFolders,
-            allowedContentTypes: [.folder],
-            allowsMultipleSelection: true
-        ) { result in
-            switch result {
-            case .success(let urls):
+    }
+
+    private func handleFolderImport(_ result: Result<[URL], Error>) {
+        let adding = window.isAddingFolders
+        let connecting = window.connectingSyncedFolder
+        let grantingParent = window.isGrantingParentFolder
+        window.isAddingFolders = false
+        window.connectingSyncedFolder = nil
+        window.isGrantingParentFolder = false
+
+        switch result {
+        case .success(let urls):
+            guard !urls.isEmpty else { return }
+            if adding {
                 window.bindFolders(urls)
-            case .failure(let error):
-                window.actions.error = error
+            } else if let folder = connecting, let url = urls.first {
+                let accessing = url.startAccessingSecurityScopedResource()
+                Task {
+                    defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+                    await window.connectSyncedFolder(folder.id, url: url)
+                }
+            } else if grantingParent, let url = urls.first {
+                let accessing = url.startAccessingSecurityScopedResource()
+                Task {
+                    defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+                    await window.grantParentFolderAccess(url)
+                }
             }
-        }
-        .fileImporter(
-            isPresented: $window.isConnectingSyncedFolder,
-            allowedContentTypes: [.folder],
-            allowsMultipleSelection: false
-        ) { result in
-            guard let folder = window.connectingSyncedFolder else { return }
-            window.connectingSyncedFolder = nil
-            switch result {
-            case .success(let urls):
-                guard let url = urls.first else { return }
-                Task { await window.connectSyncedFolder(folder.id, url: url) }
-            case .failure(let error):
-                window.actions.error = error
-            }
+        case .failure(let error):
+            window.actions.error = error
         }
     }
 
@@ -93,7 +145,7 @@ struct SidebarView: View {
         } label: {
             HStack(spacing: Space.s2) {
                 Image(systemName: "magnifyingglass")
-                Text(Phrase.openPage.text(in: preferences.wording))
+                Text(Phrase.openPage.text(in: window.wording))
                 Spacer()
                 Text(verbatim: "⌘P").bedrockType(.caption)
             }
@@ -132,7 +184,7 @@ struct SidebarView: View {
                     .bedrockType(.callout)
                     .foregroundStyle(Colors.textMuted)
             } else {
-                Text(Phrase.emptyProject.text(in: preferences.wording))
+                Text(Phrase.emptyProject.text(in: window.wording))
                     .bedrockType(.callout)
                     .foregroundStyle(Colors.textMuted)
             }
@@ -147,25 +199,17 @@ struct SidebarView: View {
             Button {
                 window.requestBindFolders()
             } label: {
-                Label(Phrase.addFolder.text(in: preferences.wording), systemImage: "plus")
+                Label(Phrase.addFolder.text(in: window.wording), systemImage: "plus")
                     .bedrockType(.callout)
             }
             .buttonStyle(.plain)
             .foregroundStyle(Colors.textMuted)
-            Spacer()
             #if os(macOS)
+            Spacer()
             SettingsLink {
                 Image(systemName: "gearshape")
                     .accessibilityLabel(Text("Settings"))
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(Colors.textMuted)
-            .help(Text("Settings"))
-            #else
-            Button("Settings", systemImage: "gearshape") {
-                window.showsSettings = true
-            }
-            .labelStyle(.iconOnly)
             .buttonStyle(.plain)
             .foregroundStyle(Colors.textMuted)
             .help(Text("Settings"))
@@ -175,4 +219,34 @@ struct SidebarView: View {
         .padding(.vertical, Space.s2)
         .overlay(alignment: .top) { Divider() }
     }
+
+    #if os(iOS)
+    private func createNewPage() {
+        window.newFile()
+    }
+
+    private func openSettings() {
+        window.showsSettings = true
+    }
+    #endif
+}
+
+#Preview("Sidebar (Light)") {
+    NavigationStack {
+        SidebarView(
+            window: WindowState(
+                library: ProjectLibrary(
+                    store: ProjectStore(fileURL: URL(filePath: "/tmp/grimoire-preview.json")))))
+    }
+    .environment(\.colorScheme, .light)
+}
+
+#Preview("Sidebar (Dark)") {
+    NavigationStack {
+        SidebarView(
+            window: WindowState(
+                library: ProjectLibrary(
+                    store: ProjectStore(fileURL: URL(filePath: "/tmp/grimoire-preview.json")))))
+    }
+    .environment(\.colorScheme, .dark)
 }

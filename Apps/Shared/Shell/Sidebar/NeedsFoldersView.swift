@@ -43,6 +43,23 @@ struct NeedsFoldersView: View {
                                 connect: { window.requestConnectSyncedFolder(folder) })
                         }
                     }
+                    if folders.contains(where: { $0.iCloudRelativePath != nil }) {
+                        VStack(alignment: .leading, spacing: Space.s2) {
+                            Button("Choose Parent Folder…", action: window.requestGrantParentFolder)
+                                .buttonStyle(.bordered)
+                                .controlSize(.small)
+                            Text(
+                                """
+                                Or grant access to iCloud Drive or a parent folder once to connect matching folders \
+                                inside it automatically.
+                                """
+                            )
+                            .bedrockType(.caption)
+                            .foregroundStyle(Colors.textMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(.top, Space.s1)
+                    }
                 }
             }
             .padding(Space.s4)

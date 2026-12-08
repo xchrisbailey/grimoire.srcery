@@ -257,20 +257,12 @@ public struct MarkdownEditor: NSViewRepresentable {
     /// Opens a ⌘-clicked link: web links in the browser, markdown files in the editor,
     /// other files with their default app.
     static func open(_ destination: String, from fileURL: URL?, onOpenFile: (URL) -> Void) {
-        let trimmed = destination.trimmingCharacters(in: .whitespaces)
-        if let url = URL(string: trimmed), let scheme = url.scheme, scheme != "file" {
+        guard let target = EditorLink.resolve(destination, from: fileURL) else { return }
+        switch target {
+        case .external(let url), .localFile(let url):
             NSWorkspace.shared.open(url)
-            return
-        }
-        let path = (trimmed.split(separator: "#", maxSplits: 1).first.map(String.init) ?? "")
-        guard !path.isEmpty, let folder = fileURL?.deletingLastPathComponent() else { return }
-        let decoded = path.removingPercentEncoding ?? path
-        let target =
-            decoded.hasPrefix("/") ? URL(filePath: decoded) : folder.appending(path: decoded).standardizedFileURL
-        if GrimoireCore.documentExtensions.contains(target.pathExtension.lowercased()) {
-            onOpenFile(target)
-        } else {
-            NSWorkspace.shared.open(target)
+        case .document(let url):
+            onOpenFile(url)
         }
     }
 }

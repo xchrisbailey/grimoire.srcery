@@ -1,3 +1,4 @@
+import Bedrock
 import GrimoireCore
 import GrimoireEditor
 import GrimoireShell
@@ -29,8 +30,16 @@ struct GeneralSettings: View {
                 }
             }
             Section {
+                #if os(macOS)
                 TextField("List files ending in", text: $extensionsText, prompt: Text("md, mdx"))
-                    .onSubmit { preferences.fileExtensions = Preferences.parseExtensions(extensionsText) }
+                    .onSubmit(commitExtensions)
+                #else
+                LabeledContent("List files ending in") {
+                    TextField("List files ending in", text: $extensionsText, prompt: Text("md, mdx"))
+                        .multilineTextAlignment(.trailing)
+                        .onSubmit(commitExtensions)
+                }
+                #endif
                 if capabilities.showsImagePasteOptions {
                     Picker("Save pasted images in", selection: $preferences.imageLocation) {
                         imageLocationOptions
@@ -61,15 +70,37 @@ struct GeneralSettings: View {
             if capabilities.showsProjectOverrides {
                 projectSection
             }
+            Section {
+                Button("Restore Defaults", action: restoreDefaults)
+            }
         }
         .formStyle(.grouped)
+        #if os(iOS)
+        .scrollContentBackground(.hidden)
+        .background(Colors.bg)
+        #endif
         .onAppear {
             extensionsText = preferences.fileExtensions.joined(separator: ", ")
             overrideProject = overrideProject ?? library.projects.first?.id
             loadProjectExtensions()
         }
+        .onChange(of: preferences.fileExtensions) { _, updated in
+            extensionsText = updated.joined(separator: ", ")
+        }
         .onChange(of: overrideProject) { loadProjectExtensions() }
-        .onDisappear { preferences.fileExtensions = Preferences.parseExtensions(extensionsText) }
+        .onDisappear(perform: commitExtensions)
+    }
+
+    private func commitExtensions() {
+        let parsed = Preferences.parseExtensions(extensionsText)
+        if parsed != preferences.fileExtensions {
+            preferences.fileExtensions = parsed
+        }
+    }
+
+    private func restoreDefaults() {
+        ShellSettings.resetGeneral(preferences, capabilities: capabilities)
+        extensionsText = preferences.fileExtensions.joined(separator: ", ")
     }
 
     @ViewBuilder private var imageLocationOptions: some View {

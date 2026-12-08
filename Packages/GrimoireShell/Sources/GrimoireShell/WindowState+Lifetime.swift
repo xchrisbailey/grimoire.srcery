@@ -63,7 +63,7 @@ public extension WindowState {
     /// the edits instead of only refusing. Destructive file operations never offer it.
     func prepareForRelease(offeringDiscard: Bool = false) async -> Bool {
         if !(await saveAllForRelease()) {
-            switch offeringDiscard ? offerToDiscard() : .notOffered {
+            switch offeringDiscard ? await offerToDiscardAsync() : .notOffered {
             case .discarded:
                 await resumePublishedDocuments()
             case .keptEditing:
@@ -113,8 +113,8 @@ public extension WindowState {
 
     /// After the open document refused to close: true once its edits were discarded. Otherwise the
     /// refusal stands, and a refusal that wasn't offered for discarding is shown rather than silent.
-    func resolveRefusedClose() -> Bool {
-        switch offerToDiscard() {
+    func resolveRefusedClose() async -> Bool {
+        switch await offerToDiscardAsync() {
         case .discarded:
             return true
         case .keptEditing:
@@ -125,6 +125,48 @@ public extension WindowState {
         }
         refusedSelections += 1
         return false
+    }
+
+    /// Asks about discarding the open document's unsaved edits, supporting async SwiftUI alerts
+    /// as well as synchronous Mac modal alerts.
+    func offerToDiscardAsync() async -> DiscardOffer {
+        guard confirmDiscardAsync != nil || confirmDiscardLossAsync != nil else {
+            return offerToDiscard()
+        }
+        guard let document, let refusal = document.releaseRefusal else { return .notOffered }
+        let expectedDocument = document
+        let expectedTransition = transitionGeneration
+        let name = document.url.lastPathComponent
+        bringToFront()
+        guard let shouldDiscard = await askDiscardDecision(refusal: refusal, name: name),
+            self.document === expectedDocument, transitionGeneration == expectedTransition
+        else {
+            return .keptEditing
+        }
+        guard shouldDiscard else { return .keptEditing }
+        if expectedDocument.discardEdits() == .versionNotKept {
+            let allowLoss = await askDiscardLossDecision(name: name)
+            guard self.document === expectedDocument, transitionGeneration == expectedTransition, allowLoss else {
+                return .keptEditing
+            }
+            expectedDocument.discardEdits(requiringKeptVersion: false)
+        }
+        releaseDiscardedDocument()
+        return .discarded
+    }
+
+    private func askDiscardDecision(refusal: ReleaseRefusal, name: String) async -> Bool? {
+        if let confirmDiscardAsync {
+            return await confirmDiscardAsync(refusal, name)
+        }
+        return confirmDiscard?(refusal, name)
+    }
+
+    private func askDiscardLossDecision(name: String) async -> Bool {
+        if let confirmDiscardLossAsync {
+            return await confirmDiscardLossAsync(name)
+        }
+        return confirmDiscardLoss?(name) ?? false
     }
 
     /// Asks about discarding the open document's unsaved edits, once it has refused to be released.

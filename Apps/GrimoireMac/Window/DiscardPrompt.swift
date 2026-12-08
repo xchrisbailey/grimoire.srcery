@@ -7,40 +7,17 @@ import GrimoireCore
     enum Choice { case keepEditing, discard }
 
     static func ask(about refusal: ReleaseRefusal, name: String) -> Choice {
-        let detail: String
-        switch refusal {
-        case .conflict:
-            detail = String(
-                localized:
-                    """
-                    \(name) changed on disk while you were editing, so Grimoire hasn't saved your changes. \
-                    Keep Editing to choose Keep Mine or Load Theirs.
-                    """)
-        case .saveFailed(let error):
-            detail =
-                saveFailureMessage(error, name: name) + "\n"
-                + String(localized: "Keep Editing to try again.")
-        }
-        return run(
-            title: String(localized: "Your changes to \(name) haven't been saved."),
-            detail: detail + "\n\n"
-                + String(
-                    localized:
-                        """
-                        If you discard them, Grimoire keeps a copy in this file's version history. \
-                        Open a file at this path and choose Browse Versions… to get it back. \
-                        The file itself isn't touched.
-                        """),
+        run(
+            title: DiscardPromptCopy.title(for: name),
+            detail: DiscardPromptCopy.detail(for: refusal, name: name),
             destructive: false)
     }
 
     /// Asked when no copy could be kept, so discarding would lose the changes for good.
     static func confirmLoss(name: String) -> Choice {
         run(
-            title: String(localized: "Grimoire couldn't keep a copy of your changes to \(name)."),
-            detail: String(
-                localized:
-                    "If you discard them now, they will be lost. The file itself isn't touched."),
+            title: DiscardPromptCopy.lossTitle(for: name),
+            detail: DiscardPromptCopy.lossDetail(),
             destructive: true)
     }
 

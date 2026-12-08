@@ -112,4 +112,41 @@ import Testing
         #expect(elapsed < budget(.milliseconds(200)))
         #expect(quickOpen < budget(.milliseconds(100)))
     }
+
+    @Test func skipsUndownloadedPagesWhenIndexingContentsButKeepsThemInDocuments() async throws {
+        let scratch = try Scratch()
+        let (workspace, _) = try await scratch.workspace(
+            files: [
+                "local.md": "Moonwater elixir.\n",
+                "cloud.md": "Moonwater secret.\n",
+            ])
+        defer { workspace.deactivate() }
+
+        let lock = NSLock()
+        nonisolated(unsafe) var downloaded: Set<String> = ["local.md"]
+        let index = ProjectIndex()
+        index.isURLDownloaded = { url in
+            lock.withLock { downloaded.contains(url.lastPathComponent) }
+        }
+        index.update(from: workspace.folders)
+        await index.waitUntilRead()
+
+        #expect(index.documents.map(\.name) == ["cloud", "local"])
+        let cloudURL = try #require(index.documents.first { $0.name == "cloud" }?.url)
+        #expect(index.text(of: cloudURL) == nil)
+        let results = await index.search(TextSearch("Moonwater"))
+        #expect(results.map(\.document.name) == ["local"])
+
+        lock.withLock { _ = downloaded.insert("cloud.md") }
+        index.update(from: workspace.folders)
+        await index.waitUntilRead()
+        let both = await index.search(TextSearch("Moonwater"))
+        #expect(both.map(\.document.name) == ["cloud", "local"])
+
+        lock.withLock { _ = downloaded.remove("cloud.md") }
+        index.update(from: workspace.folders)
+        await index.waitUntilRead()
+        let afterEvict = await index.search(TextSearch("Moonwater"))
+        #expect(afterEvict.map(\.document.name) == ["local"])
+    }
 }

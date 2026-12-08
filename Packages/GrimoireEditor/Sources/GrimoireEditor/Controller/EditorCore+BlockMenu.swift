@@ -50,7 +50,15 @@ extension EditorCore {
 
     public func openBlockMenu(at offset: Int) {
         guard canOpenBlockMenu(at: offset) else { return }
-        blockMenuSession = BlockMenuSession(start: offset, mode: .blocks)
+        blockMenuSession = BlockMenuSession(start: offset, mode: .blocks, hasSlash: true)
+        blockMenu.onChoose = { [weak self] position in self?.chooseBlockMenuItem(position) }
+        updateBlockMenu()
+    }
+
+    /// Opens the block menu at the current caret without requiring a typed `/`.
+    public func openBlockMenu() {
+        let caret = textView.editorSelection.location
+        blockMenuSession = BlockMenuSession(start: caret, mode: .blocks, hasSlash: false)
         blockMenu.onChoose = { [weak self] position in self?.chooseBlockMenuItem(position) }
         updateBlockMenu()
     }
@@ -61,26 +69,34 @@ extension EditorCore {
         guard let session = blockMenuSession else { return }
         let text = textView.editorText as NSString
         let caret = textView.editorSelection.location
-        let queryStart = session.mode == .blocks ? session.start + 1 : session.start
-        guard caret >= queryStart, session.start < text.length || session.mode != .blocks,
-            session.mode != .blocks || text.character(at: session.start) == UInt16(UInt8(ascii: "/"))
+        let hasLeadingSlash = session.mode == .blocks && session.hasSlash
+        let queryStart = hasLeadingSlash ? session.start + 1 : session.start
+        guard caret >= queryStart,
+            !hasLeadingSlash
+                || (session.start < text.length && text.character(at: session.start) == UInt16(UInt8(ascii: "/")))
         else { return closeBlockMenu() }
         let query = text.substring(with: NSRange(location: queryStart, length: caret - queryStart))
         guard query.rangeOfCharacter(from: .whitespacesAndNewlines) == nil, query.count <= 24 else {
             return closeBlockMenu()
         }
+        blockMenu.query = query
         refreshBlockMenuWording()
         switch session.mode {
         case .blocks:
             blockMenu.items = Spellbook.matching(query, in: availableSpells, recent: recentBlockCommands).map {
                 BlockMenuModel.Item(id: $0.id, title: $0.title, subtitle: $0.subtitle, icon: $0.icon, hint: $0.hint)
             }
+            blockMenu.intelligenceUnavailableMessage = intelligenceUnavailableMessage
+            blockMenu.showsIntelligenceUnavailableNote =
+                !intelligenceEnabled && intelligenceUnavailableMessage != nil
+                && (query.isEmpty || !Spellbook.matching(query, in: Spellbook.intelligence).isEmpty)
         case .translation:
             let lowered = query.lowercased()
             blockMenu.title = String(localized: "Translate into")
             blockMenu.items = Spellbook.translationLanguages
                 .filter { lowered.isEmpty || $0.lowercased().hasPrefix(lowered) }
                 .map { BlockMenuModel.Item(id: $0, title: $0, subtitle: "", icon: nil, hint: "") }
+            blockMenu.showsIntelligenceUnavailableNote = false
         case .language:
             let lowered = query.lowercased()
             blockMenu.title = String(localized: "Language")
@@ -88,8 +104,10 @@ extension EditorCore {
                 .filter { lowered.isEmpty || $0.hasPrefix(lowered) || $0.contains(lowered) }
                 .sorted { ($0.hasPrefix(lowered) ? 0 : 1) < ($1.hasPrefix(lowered) ? 0 : 1) }
                 .map { BlockMenuModel.Item(id: $0, title: $0, subtitle: "", icon: nil, hint: "") }
+            blockMenu.showsIntelligenceUnavailableNote = false
         }
         blockMenu.selected = 0
+        blockMenu.isOpen = true
         onBlockMenuShow?(session.start)
     }
 
@@ -104,6 +122,9 @@ extension EditorCore {
 
     public func closeBlockMenu() {
         blockMenuSession = nil
+        blockMenu.isOpen = false
+        blockMenu.query = ""
+        blockMenu.showsIntelligenceUnavailableNote = false
         onBlockMenuClose?()
     }
 

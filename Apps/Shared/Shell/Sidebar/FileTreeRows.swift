@@ -85,6 +85,7 @@ struct LooseFileRow: View {
     let file: BoundFile
     let workspace: Workspace
     let actions: FileActions
+    var onBrowseVersions: ((URL) -> Void)?
 
     var body: some View {
         if let url = file.url {
@@ -113,6 +114,9 @@ struct LooseFileRow: View {
         }
         .help(Text(url?.path(percentEncoded: false) ?? file.file.lastKnownPath))
         .contextMenu {
+            if let url, let onBrowseVersions {
+                Button("Browse Versions…", systemImage: "clock.arrow.circlepath") { onBrowseVersions(url) }
+            }
             #if os(macOS)
             if let url {
                 Button("Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
@@ -128,18 +132,22 @@ struct FileNodeRows: View {
     let node: FileNode
     let workspace: Workspace
     let actions: FileActions
+    var onBrowseVersions: ((URL) -> Void)?
 
     var body: some View {
         ForEach(node.children ?? []) { child in
             if child.isFolder {
                 DisclosureGroup(isExpanded: expansion(of: child)) {
-                    FileNodeRows(node: child, workspace: workspace, actions: actions)
+                    FileNodeRows(
+                        node: child, workspace: workspace, actions: actions, onBrowseVersions: onBrowseVersions)
                 } label: {
                     FolderRow(node: child, workspace: workspace, actions: actions)
                 }
             } else {
-                DocumentRow(node: child, workspace: workspace, actions: actions)
-                    .tag(child.url)
+                DocumentRow(
+                    node: child, workspace: workspace, actions: actions, onBrowseVersions: onBrowseVersions
+                )
+                .tag(child.url)
             }
         }
     }
@@ -155,6 +163,8 @@ private struct FolderRow: View {
     let node: FileNode
     let workspace: Workspace
     let actions: FileActions
+
+    @State private var preferences = Preferences.shared
 
     var body: some View {
         Label {
@@ -172,13 +182,32 @@ private struct FolderRow: View {
             Divider()
             ItemMenu(url: node.url, isFolder: true, workspace: workspace, actions: actions)
         }
+        #if os(iOS)
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button(
+                Phrase.moveToTrashConfirmation.text(in: preferences.wording),
+                systemImage: "trash",
+                role: .destructive,
+                action: banish
+            )
+        }
+        #endif
     }
+
+    #if os(iOS)
+    private func banish() {
+        actions.banish(node.url, workspace: workspace)
+    }
+    #endif
 }
 
 private struct DocumentRow: View {
     let node: FileNode
     let workspace: Workspace
     let actions: FileActions
+    var onBrowseVersions: ((URL) -> Void)?
+
+    @State private var preferences = Preferences.shared
 
     var body: some View {
         HStack(spacing: Space.s2) {
@@ -197,9 +226,27 @@ private struct DocumentRow: View {
         }
         .draggable(node.url)
         .contextMenu {
-            ItemMenu(url: node.url, isFolder: false, workspace: workspace, actions: actions)
+            ItemMenu(
+                url: node.url, isFolder: false, workspace: workspace, actions: actions,
+                onBrowseVersions: onBrowseVersions)
         }
+        #if os(iOS)
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button(
+                Phrase.moveToTrashConfirmation.text(in: preferences.wording),
+                systemImage: "trash",
+                role: .destructive,
+                action: banish
+            )
+        }
+        #endif
     }
+
+    #if os(iOS)
+    private func banish() {
+        actions.banish(node.url, workspace: workspace)
+    }
+    #endif
 }
 
 /// Commands for anything inside a folder: make a page or a folder in it.
@@ -228,11 +275,15 @@ private struct ItemMenu: View {
     let isFolder: Bool
     let workspace: Workspace
     let actions: FileActions
+    var onBrowseVersions: ((URL) -> Void)?
 
     @State private var preferences = Preferences.shared
 
     var body: some View {
         Button("Rename…") { actions.startRename(url) }
+        if !isFolder, let onBrowseVersions {
+            Button("Browse Versions…", systemImage: "clock.arrow.circlepath") { onBrowseVersions(url) }
+        }
         #if os(macOS)
         if !isFolder {
             Button("Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }

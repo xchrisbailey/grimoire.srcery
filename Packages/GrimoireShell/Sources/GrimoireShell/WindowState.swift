@@ -77,6 +77,7 @@ public final class WindowState {
     public var openError: Error?
     public var projectPrompt: ProjectPrompt?
     public var isAddingFolders = false
+    public var isGrantingParentFolder = false
     public var connectingSyncedFolder: SyncedFolder?
     public var isConnectingSyncedFolder: Bool {
         get { connectingSyncedFolder != nil }
@@ -92,8 +93,17 @@ public final class WindowState {
             }
         }
     }
+
+    /// Switches the open page between Preview and Raw, remembering the choice per file.
+    public func toggleEditorMode() {
+        editorMode = editorMode == .preview ? .raw : .preview
+    }
     public var columnVisibility: NavigationSplitViewVisibility = .all
+    public var preferredCompactColumn: NavigationSplitViewColumn = .sidebar
     private var visibilityBeforeFocus: NavigationSplitViewVisibility = .all
+
+    /// The active vocabulary (plain or magic wording) for user-facing labels.
+    public var wording: Wording { preferences.wording }
     @ObservationIgnored var fileModesDefaults: UserDefaults
     @ObservationIgnored let versions: VersionStore
     @ObservationIgnored var openTask: Task<Void, Never>?
@@ -108,7 +118,10 @@ public final class WindowState {
 
     @ObservationIgnored public var confirmDiscard: ((ReleaseRefusal, String) -> Bool)?
     @ObservationIgnored public var confirmDiscardLoss: ((String) -> Bool)?
+    @ObservationIgnored public var confirmDiscardAsync: (@MainActor (ReleaseRefusal, String) async -> Bool)?
+    @ObservationIgnored public var confirmDiscardLossAsync: (@MainActor (String) async -> Bool)?
     @ObservationIgnored public var onBindFolders: (() -> Void)?
+    @ObservationIgnored public var onGrantParentFolder: (() -> Void)?
     @ObservationIgnored public var onConnectSyncedFolder: ((SyncedFolder) -> Void)?
     @ObservationIgnored public var onDeleteProject: ((Project.ID) async throws -> Bool)?
     @ObservationIgnored public var openExternalURL: ((URL) -> Void)?
@@ -238,35 +251,6 @@ public final class WindowState {
         }
     }
 
-    /// Asks the platform folder picker (or SwiftUI `fileImporter` via `connectingSyncedFolder`)
-    /// to connect a synced folder from another device.
-    public func requestConnectSyncedFolder(_ folder: SyncedFolder) {
-        guard projectID != nil else { return }
-        if let onConnectSyncedFolder {
-            onConnectSyncedFolder(folder)
-        } else {
-            connectingSyncedFolder = folder
-        }
-    }
-
-    /// Connects a picked folder URL to an unconnected synced folder slot on this device.
-    public func connectSyncedFolder(_ folderID: FolderRoot.ID, url: URL) async {
-        guard let projectID else { return }
-        do {
-            try library.connectSyncedFolder(folderID, url: url, in: projectID)
-            await projectRootsChanged()
-        } catch {
-            actions.error = error
-        }
-    }
-
-    /// Switches away if the open project was removed by project sync on another device.
-    public func reconcileDeletedProject() async {
-        guard let projectID, library.project(projectID) == nil else { return }
-        let fallback = library.projects.first?.id
-        _ = await selectProject(fallback, openLastFile: false)
-    }
-
     /// Deletes `id`, coordinating multi-window projects through `onDeleteProject` when set.
     @discardableResult
     public func deleteProject(_ id: Project.ID) async throws -> Bool {
@@ -322,6 +306,19 @@ public final class WindowState {
 
     public func showPalette(_ palette: Palette) {
         self.palette = self.palette == palette ? nil : palette
+    }
+
+    /// Toggles sidebar visibility in split view and between sidebar and detail when compact.
+    public func toggleSidebar() {
+        columnVisibility = columnVisibility == .detailOnly ? .all : .detailOnly
+        preferredCompactColumn = preferredCompactColumn == .detail ? .sidebar : .detail
+    }
+
+    /// Starts Find in Project in the sidebar and brings the sidebar column into view.
+    public func beginSearch(with query: String? = nil) {
+        search.begin(with: query, scope: .contents)
+        columnVisibility = .all
+        preferredCompactColumn = .sidebar
     }
 
     /// The trees changed: keep the index (and any search showing) current.

@@ -12,11 +12,34 @@ public enum ICloudDrivePath {
             guard !root.isEmpty, target.starts(with: root) else { return nil }
             return target.dropFirst(root.count).joined(separator: "/")
         }
-        guard let index = target.firstIndex(of: "Mobile Documents"),
+        if let index = target.firstIndex(of: "Mobile Documents"),
             index + 1 < target.count,
             target[index + 1] == "com~apple~CloudDocs"
-        else { return nil }
-        return target.dropFirst(index + 2).joined(separator: "/")
+        {
+            return target.dropFirst(index + 2).joined(separator: "/")
+        }
+        if let fpIndex = target.firstIndex(of: "com.apple.CloudDocs.iCloudDriveFileProvider"),
+            fpIndex + 1 < target.count
+        {
+            return target.dropFirst(fpIndex + 2).joined(separator: "/")
+        }
+        return nil
+    }
+
+    /// Returns the slash-separated suffix from `parentRelativePath` to `targetRelativePath`,
+    /// `""` when they are identical, or `nil` when `parentRelativePath` is not an ancestor.
+    public static func descendantRelativePath(
+        from parentRelativePath: String,
+        to targetRelativePath: String
+    ) -> String? {
+        let parentComponents = components(of: parentRelativePath)
+        let targetComponents = components(of: targetRelativePath)
+        guard targetComponents.starts(with: parentComponents) else { return nil }
+        return targetComponents.dropFirst(parentComponents.count).joined(separator: "/")
+    }
+
+    static func components(of relativePath: String) -> [String] {
+        relativePath.split(separator: "/").map(String.init)
     }
 
     /// Best-effort URL for `relativePath` inside `iCloudDriveRoot` (or the local Mac's

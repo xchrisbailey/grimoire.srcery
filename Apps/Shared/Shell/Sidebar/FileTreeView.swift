@@ -16,6 +16,7 @@ struct FileTreeView: View {
     let actions: FileActions
     var unconnectedFolders: [SyncedFolder] = []
     var onConnectFolder: (SyncedFolder) -> Void = { _ in }
+    var onBrowseVersions: ((URL) -> Void)?
 
     var body: some View {
         List(selection: $selectedFile) {
@@ -53,7 +54,10 @@ struct FileTreeView: View {
             }
             if !workspace.looseFiles.isEmpty {
                 Section {
-                    ForEach(workspace.looseFiles) { LooseFileRow(file: $0, workspace: workspace, actions: actions) }
+                    ForEach(workspace.looseFiles) {
+                        LooseFileRow(
+                            file: $0, workspace: workspace, actions: actions, onBrowseVersions: onBrowseVersions)
+                    }
                 } header: {
                     if !workspace.folders.isEmpty {
                         Text("Loose Files")
@@ -67,7 +71,9 @@ struct FileTreeView: View {
                     switch folder.status {
                     case .available, .loading:
                         if let tree = folder.tree {
-                            FileNodeRows(node: tree, workspace: workspace, actions: actions)
+                            FileNodeRows(
+                                node: tree, workspace: workspace, actions: actions,
+                                onBrowseVersions: onBrowseVersions)
                         }
                     case .needsAccess:
                         needsAccess(folder)
@@ -121,9 +127,13 @@ struct FileTreeView: View {
 
     private func expansion(of folder: BoundFolder) -> Binding<Bool> {
         // Roots start expanded, so a stored reference marks a collapsed root.
+        // Keep lost-access sections expanded so the Grant Access button stays reachable.
         let reference = FileReference(rootID: folder.id, relativePath: "")
         return Binding(
-            get: { !(workspace.project?.expandedFolders.contains(reference) ?? false) },
+            get: {
+                folder.status == .needsAccess
+                    || !(workspace.project?.expandedFolders.contains(reference) ?? false)
+            },
             set: { expanded in
                 guard let url = folder.url else { return }
                 workspace.setExpanded(url, !expanded)

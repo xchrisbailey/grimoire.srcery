@@ -13,9 +13,23 @@ struct NewFileSettings: View {
                 Text("A folder of my choosing").tag(NewFileLocation.subfolder)
             }
             if preferences.newFileLocation == .subfolder {
+                #if os(macOS)
                 TextField("Folder", text: $preferences.newFileFolder, prompt: Text("Inbox"))
+                #else
+                LabeledContent("Folder") {
+                    TextField("Folder", text: $preferences.newFileFolder, prompt: Text("Inbox"))
+                        .multilineTextAlignment(.trailing)
+                }
+                #endif
             }
+            #if os(macOS)
             TextField("Name new files", text: $preferences.newFileName, prompt: Text(FileNaming.defaultTemplate))
+            #else
+            LabeledContent("Name new files") {
+                TextField("Name new files", text: $preferences.newFileName, prompt: Text(FileNaming.defaultTemplate))
+                    .multilineTextAlignment(.trailing)
+            }
+            #endif
         } header: {
             Text("New files")
         } footer: {

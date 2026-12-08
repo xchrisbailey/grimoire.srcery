@@ -1,3 +1,4 @@
+import Bedrock
 import GrimoireCore
 import GrimoireEditor
 import GrimoireShell
@@ -12,6 +13,7 @@ struct EditorSettings: View {
     var body: some View {
         Form {
             Section {
+                #if os(macOS)
                 Slider(value: $preferences.lineHeight, in: 1.2...2.2, step: 0.05) {
                     LabeledContent(
                         "Line height", value: preferences.lineHeight.formatted(.number.precision(.fractionLength(2))))
@@ -21,6 +23,23 @@ struct EditorSettings: View {
                     LabeledContent("Line width", value: points(preferences.maxLineWidth))
                 }
                 .disabled(!preferences.limitsLineWidth)
+                #else
+                VStack(alignment: .leading, spacing: Space.s2) {
+                    LabeledContent(
+                        "Line height", value: preferences.lineHeight.formatted(.number.precision(.fractionLength(2))))
+                    Slider(value: $preferences.lineHeight, in: 1.2...2.2, step: 0.05) {
+                        Text("Line height")
+                    }
+                }
+                Toggle("Limit line length for easier reading", isOn: $preferences.limitsLineWidth)
+                VStack(alignment: .leading, spacing: Space.s2) {
+                    LabeledContent("Line width", value: points(preferences.maxLineWidth))
+                    Slider(value: $preferences.maxLineWidth, in: 480...1200, step: 20) {
+                        Text("Line width")
+                    }
+                }
+                .disabled(!preferences.limitsLineWidth)
+                #endif
             }
             Section {
                 Toggle("Show markdown markers on every line", isOn: $preferences.showsMarkers)
@@ -86,6 +105,10 @@ struct EditorSettings: View {
             }
         }
         .formStyle(.grouped)
+        #if os(iOS)
+        .scrollContentBackground(.hidden)
+        .background(Colors.bg)
+        #endif
     }
 
     private var wordCountSelection: Binding<WordCountDisplay> {
