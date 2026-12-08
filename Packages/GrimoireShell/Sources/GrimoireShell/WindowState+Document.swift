@@ -18,7 +18,7 @@ extension WindowState {
         transitionGeneration &+= 1
         let transition = transitionGeneration
         if !(await closeDocument()) {
-            guard transitionGeneration == transition, resolveRefusedClose() else { return false }
+            guard transitionGeneration == transition, await resolveRefusedClose() else { return false }
         }
         guard transitionGeneration == transition else { return false }
         cancelPendingOpen()
@@ -91,6 +91,22 @@ extension WindowState {
     public func waitForOpen() async {
         await pendingSelectionTask?.value
         await openTask?.value
+    }
+
+    /// Presents the version browser when a document is open.
+    public func showVersions() {
+        guard document != nil else { return }
+        showsVersions = true
+    }
+
+    /// Opens `url` if needed and presents its version browser once loaded.
+    public func browseVersions(of url: URL) async {
+        if document?.url.standardizedFileURL != url.standardizedFileURL {
+            guard await select(url) else { return }
+            await waitForOpen()
+        }
+        guard document?.url.standardizedFileURL == url.standardizedFileURL else { return }
+        showVersions()
     }
 
     func cancelPendingOpen() {

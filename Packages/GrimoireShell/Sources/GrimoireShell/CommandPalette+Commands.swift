@@ -52,9 +52,9 @@ extension CommandPalette {
             items.append(
                 item(
                     "file.versions", String(localized: "Browse Versions…"), "", icon: "clock.arrow.circlepath",
-                    keywords: "history restore", preferences: preferences
+                    keywords: "version history restore", preferences: preferences
                 ) {
-                    window.showsVersions = true
+                    window.showVersions()
                 })
         }
         return items

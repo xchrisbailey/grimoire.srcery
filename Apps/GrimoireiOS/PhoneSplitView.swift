@@ -42,8 +42,21 @@ struct PhoneSplitView: View {
             }
         }
         .modifier(PhoneProjectObserver(window: window))
+        .modifier(PhoneDiscardAlert(prompt: controller.discardPrompt))
+        .fileActionPrompts(
+            window.actions, workspace: window.workspace,
+            select: { url in Task { await window.select(url) } }
+        )
         .sheet(isPresented: $window.showsSettings) {
             PhoneSettingsSheet()
+        }
+        .sheet(isPresented: $window.showsSettings) {
+            PhoneSettingsSheet()
+        }
+        .sheet(isPresented: $window.showsVersions) {
+            if let document = window.document {
+                VersionBrowser(document: document, editor: window.editor)
+            }
         }
         .sheet(item: $window.palette, onDismiss: performPendingPaletteAction) { palette in
             PhonePaletteSheet(

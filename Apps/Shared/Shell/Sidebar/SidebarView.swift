@@ -14,10 +14,6 @@ struct SidebarView: View {
     var body: some View {
         let base =
             sidebarBody
-            .fileActionPrompts(
-                window.actions, workspace: window.workspace,
-                select: { url in Task { await window.select(url) } }
-            )
             .fileImporter(
                 isPresented: $window.isImportingFolder,
                 allowedContentTypes: [.folder],
@@ -33,6 +29,19 @@ struct SidebarView: View {
             .searchScopes($search.scope, activation: .onSearchPresentation) {
                 ForEach(SidebarSearchScope.allCases) { scope in
                     Text(scope.title).tag(scope)
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Button(
+                        Phrase.newPage.text(in: window.wording),
+                        systemImage: "doc.badge.plus",
+                        action: createNewPage
+                    )
+                    .disabled(window.folderForNewFiles == nil)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Settings", systemImage: "gearshape", action: openSettings)
                 }
             }
         #else
@@ -85,7 +94,8 @@ struct SidebarView: View {
                         ),
                         actions: window.actions,
                         unconnectedFolders: unconnected,
-                        onConnectFolder: { window.requestConnectSyncedFolder($0) }
+                        onConnectFolder: { window.requestConnectSyncedFolder($0) },
+                        onBrowseVersions: { url in Task { await window.browseVersions(of: url) } }
                     )
                     // A refused switch leaves the list highlighting the row that was clicked.
                     .id(window.refusedSelections)
@@ -194,20 +204,12 @@ struct SidebarView: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(Colors.textMuted)
-            Spacer()
             #if os(macOS)
+            Spacer()
             SettingsLink {
                 Image(systemName: "gearshape")
                     .accessibilityLabel(Text("Settings"))
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(Colors.textMuted)
-            .help(Text("Settings"))
-            #else
-            Button("Settings", systemImage: "gearshape") {
-                window.showsSettings = true
-            }
-            .labelStyle(.iconOnly)
             .buttonStyle(.plain)
             .foregroundStyle(Colors.textMuted)
             .help(Text("Settings"))
@@ -217,4 +219,34 @@ struct SidebarView: View {
         .padding(.vertical, Space.s2)
         .overlay(alignment: .top) { Divider() }
     }
+
+    #if os(iOS)
+    private func createNewPage() {
+        window.newFile()
+    }
+
+    private func openSettings() {
+        window.showsSettings = true
+    }
+    #endif
+}
+
+#Preview("Sidebar (Light)") {
+    NavigationStack {
+        SidebarView(
+            window: WindowState(
+                library: ProjectLibrary(
+                    store: ProjectStore(fileURL: URL(filePath: "/tmp/grimoire-preview.json")))))
+    }
+    .environment(\.colorScheme, .light)
+}
+
+#Preview("Sidebar (Dark)") {
+    NavigationStack {
+        SidebarView(
+            window: WindowState(
+                library: ProjectLibrary(
+                    store: ProjectStore(fileURL: URL(filePath: "/tmp/grimoire-preview.json")))))
+    }
+    .environment(\.colorScheme, .dark)
 }

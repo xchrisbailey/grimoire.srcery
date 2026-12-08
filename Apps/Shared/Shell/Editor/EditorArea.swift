@@ -40,10 +40,10 @@ struct EditorArea: View {
         .background(window.document == nil ? Colors.bg : Color.brand(\.page))
         #if os(macOS)
         .sheet(item: Bindable(window).imageMarkdown) { draft in ImageMarkdownSheet(draft: draft, window: window) }
-        #endif
         .sheet(isPresented: Bindable(window).showsVersions) {
             if let document = window.document { VersionBrowser(document: document, editor: window.editor) }
         }
+        #endif
         .overlay(alignment: .bottom) {
             if let text = window.document?.text, showsWordCount {
                 WordCountStatus(
