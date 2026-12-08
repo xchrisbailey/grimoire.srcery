@@ -28,15 +28,17 @@ public final class OpenDocument {
     public var text: String {
         didSet {
             guard text != oldValue else { return }
-            if !isClosed { scheduleAutosave() }
+            if !isClosed, !isDeletedElsewhere { scheduleAutosave() }
         }
     }
     /// The text last read from or written to disk.
-    public private(set) var savedText: String
+    public internal(set) var savedText: String
     /// Set when the file changed on disk while there were unsaved edits. Holds the disk text.
-    public private(set) var conflict: String?
+    public internal(set) var conflict: String?
+    /// Set when the file disappeared outside Grimoire while open.
+    public internal(set) var isDeletedElsewhere = false
     /// The last save failure, cleared by the next successful save.
-    public private(set) var saveError: Error?
+    public internal(set) var saveError: Error?
 
     public var isDirty: Bool { text != savedText }
     public var isWriting: Bool { activeWrite != nil }
@@ -45,14 +47,19 @@ public final class OpenDocument {
     public var versions: VersionStore?
     /// Called with the file's URL after each write, since a write replaces the file.
     public var didSave: ((URL) -> Void)?
+    /// Called with old and new URLs when the document follows a move or rename.
+    public var didMove: ((URL, URL) -> Void)?
+    /// This page's `NSFilePresenter`, passed to `FileCoordination` moves so Grimoire moves follow once.
+    public var filePresenter: any NSFilePresenter { presenter }
 
-    private var autosave: Task<Void, Never>?
-    private var activeWrite: Task<Bool, Never>?
-    private var activeWriteID: UInt64 = 0
-    private var writeGeneration: UInt64 = 0
-    private var isClosed = false
-    private var watcher: FolderWatcher?
-    private let authorizeWrite: ((URL) throws -> Void)?
+    var autosave: Task<Void, Never>?
+    var activeWrite: Task<Bool, Never>?
+    var activeWriteID: UInt64 = 0
+    var writeGeneration: UInt64 = 0
+    var isClosed = false
+    var watcher: FolderWatcher?
+    let presenter: PagePresenter
+    let authorizeWrite: ((URL) throws -> Void)?
 
     /// Opens and reads `url` through `NSFileCoordinator` off the main actor. Throws if it can't be read.
     public static func open(
@@ -71,23 +78,58 @@ public final class OpenDocument {
         self.text = text
         self.savedText = text
         self.autosaveDelay = autosaveDelay
+        self.presenter = PagePresenter(url: url)
         self.authorizeWrite = authorizeWrite
+        self.presenter.setDocument(self)
+        resumePresenter()
+    }
+
+    deinit {
+        presenter.detach()
+    }
+
+    static func activePresenter(forOrInside url: URL) -> (any NSFilePresenter)? {
+        PagePresenter.activePresenter(forOrInside: url)
+    }
+
+    /// Detaches this page's `NSFilePresenter` and folder watcher, e.g. while suspended in the background.
+    public func pausePresenter() {
+        presenter.detach()
+        watcher?.stop()
+        watcher = nil
+    }
+
+    /// Re-attaches this page's `NSFilePresenter` and folder watcher when active again.
+    public func resumePresenter() {
+        guard !isClosed else { return }
+        presenter.updateURL(url)
+        presenter.attach()
         watch()
     }
 
     /// Releases the watcher only after all edits are saved. A false result requires retaining this document.
     @discardableResult public func close() async -> Bool {
-        while !isClosed, isDirty || conflict != nil || activeWrite != nil {
-            guard await save() else { return false }
+        if isDeletedElsewhere {
+            discard()
+            return true
+        }
+        while !isClosed, !isDeletedElsewhere, isDirty || conflict != nil || activeWrite != nil {
+            guard await save() else {
+                if isDeletedElsewhere {
+                    discard()
+                    return true
+                }
+                return false
+            }
         }
         if isClosed {
-            return !isDirty && conflict == nil
+            return isDeletedElsewhere || (!isDirty && conflict == nil)
         }
         discard()
         return true
     }
 
-    /// Stops watching without saving, for a file that was moved to the Trash.
+    /// Stops watching without saving, for a file that was moved to the Trash or closed after external deletion.
     public func discard() {
         isClosed = true
         writeGeneration &+= 1
@@ -95,8 +137,7 @@ public final class OpenDocument {
         autosave = nil
         activeWrite?.cancel()
         activeWrite = nil
-        watcher?.stop()
-        watcher = nil
+        pausePresenter()
     }
 
     /// Why the text can't be saved, when giving up the edits is a way out. Nil when nothing
@@ -130,15 +171,15 @@ public final class OpenDocument {
     }
 
     /// Writes the text to disk if it has unsaved changes. Holds off while there's a
-    /// conflict, so the user's choice decides what wins.
+    /// conflict or the file was deleted elsewhere, so the user's choice decides what wins.
     @discardableResult public func save() async -> Bool {
         autosave?.cancel()
         autosave = nil
         while let existing = activeWrite {
             _ = await existing.value
         }
-        guard isDirty else { return conflict == nil }
-        guard !isClosed, conflict == nil else { return false }
+        guard !isClosed, !isDeletedElsewhere, conflict == nil else { return false }
+        guard isDirty else { return true }
         return await write()
     }
 
@@ -148,47 +189,37 @@ public final class OpenDocument {
         autosave = nil
         activeWrite?.cancel()
         activeWrite = nil
-        guard isDirty else { return conflict == nil }
-        guard !isClosed, conflict == nil else { return false }
+        guard !isClosed, !isDeletedElsewhere, conflict == nil else { return false }
+        guard isDirty else { return true }
         return writeSync()
     }
 
-    /// The file was renamed or moved (from the tree); follow it.
-    public func moved(to newURL: URL) {
-        writeGeneration &+= 1
-        versions?.move(from: url, to: newURL)
-        url = newURL
-        watch()
-    }
-
-    /// Checks the disk against the editor and reloads or flags a conflict.
-    public func checkDisk() async {
+    /// Writes the file back after it was deleted elsewhere and clears the deleted state.
+    @discardableResult public func restoreDeletedFile() async -> Bool {
+        autosave?.cancel()
+        autosave = nil
         while let existing = activeWrite {
             _ = await existing.value
         }
-        guard !isClosed else { return }
-        let generation = writeGeneration
-        let targetURL = url
-        guard let disk = try? await FileCoordination.readText(from: targetURL) else { return }
-        guard !isClosed else { return }
-        if writeGeneration != generation || activeWrite != nil || url != targetURL {
-            await checkDisk()
+        guard !isClosed, isDeletedElsewhere else { return false }
+        return await write(restoringDeleted: true)
+    }
+
+    /// The file was renamed or moved (from the tree or externally); follow it.
+    public func moved(to newURL: URL) {
+        let oldPath = url.resolvingSymlinksInPath().standardizedFileURL.path(percentEncoded: false)
+        let newPath = newURL.resolvingSymlinksInPath().standardizedFileURL.path(percentEncoded: false)
+        guard oldPath != newPath else {
+            presenter.updateURL(newURL)
             return
         }
-        switch ExternalChange.resolve(saved: savedText, local: text, disk: disk) {
-        case .none:
-            if disk == text { savedText = disk }
-        case .reload(let disk):
-            autosave?.cancel()
-            autosave = nil
-            versions?.keep(savedText, of: url, reason: .externalChange)
-            savedText = disk
-            text = disk
-        case .conflict(let disk):
-            autosave?.cancel()
-            autosave = nil
-            conflict = disk
-        }
+        let previousURL = url
+        writeGeneration &+= 1
+        versions?.move(from: previousURL, to: newURL)
+        url = newURL
+        presenter.updateURL(newURL)
+        watch()
+        didMove?(previousURL, newURL)
     }
 
     /// Resolves a conflict by writing the editor's text over the disk.
@@ -198,7 +229,7 @@ public final class OpenDocument {
         while let existing = activeWrite {
             _ = await existing.value
         }
-        guard !isClosed else { return false }
+        guard !isClosed, !isDeletedElsewhere else { return false }
         guard let disk = conflict else { return await save() }
         return await write(conflictingText: disk)
     }
@@ -215,121 +246,8 @@ public final class OpenDocument {
         text = disk
     }
 
-    // MARK: - Private
-
     /// Keeps the editor's current text as a version, before a large change.
     public func keepVersion(_ reason: Version.Reason) {
         versions?.keep(text, of: url, reason: reason)
-    }
-
-    private func write(conflictingText: String? = nil) async -> Bool {
-        let targetURL = url
-        let textToWrite = text
-        let previousSaved = savedText
-        writeGeneration &+= 1
-        let generation = writeGeneration
-        do {
-            // Finalize pending filesystem intent before atomic replacement destroys its identity evidence.
-            try authorizeWrite?(targetURL)
-        } catch {
-            saveError = error
-            return false
-        }
-        activeWriteID &+= 1
-        let writeID = activeWriteID
-
-        let task = Task<Bool, Never> { @MainActor [weak self] in
-            guard let self else { return false }
-            defer {
-                if activeWriteID == writeID {
-                    activeWrite = nil
-                }
-            }
-            guard !isClosed else { return false }
-            do {
-                try await FileCoordination.write(Data(textToWrite.utf8), to: targetURL)
-                guard !isClosed, writeGeneration == generation else { return false }
-                applyWriteSuccess(
-                    targetURL: targetURL,
-                    textToWrite: textToWrite,
-                    previousSaved: previousSaved,
-                    conflictingText: conflictingText)
-                if isDirty, autosave == nil {
-                    scheduleAutosave()
-                }
-                return true
-            } catch is CancellationError {
-                return false
-            } catch {
-                guard !isClosed, writeGeneration == generation else { return false }
-                saveError = error
-                return false
-            }
-        }
-        activeWrite = task
-        return await task.value
-    }
-
-    private func writeSync(conflictingText: String? = nil) -> Bool {
-        let targetURL = url
-        let textToWrite = text
-        let previousSaved = savedText
-        writeGeneration &+= 1
-        do {
-            // Finalize pending filesystem intent before atomic replacement destroys its identity evidence.
-            try authorizeWrite?(targetURL)
-            try FileCoordination.writeSync(Data(textToWrite.utf8), to: targetURL)
-            applyWriteSuccess(
-                targetURL: targetURL,
-                textToWrite: textToWrite,
-                previousSaved: previousSaved,
-                conflictingText: conflictingText)
-            return true
-        } catch {
-            saveError = error
-            return false
-        }
-    }
-
-    private func applyWriteSuccess(
-        targetURL: URL,
-        textToWrite: String,
-        previousSaved: String,
-        conflictingText: String?
-    ) {
-        if let conflictingText { versions?.keep(conflictingText, of: targetURL, reason: .conflict) }
-        if previousSaved != textToWrite { versions?.willSave(targetURL, previous: previousSaved) }
-        conflict = nil
-        savedText = textToWrite
-        saveError = nil
-        didSave?(targetURL)
-    }
-}
-
-extension OpenDocument {
-    private func scheduleAutosave() {
-        autosave?.cancel()
-        guard isDirty, !isClosed else { return }
-        let delay = autosaveDelay
-        autosave = Task { [weak self] in
-            try? await Task.sleep(for: delay)
-            guard !Task.isCancelled, let self else { return }
-            autosave = nil
-            await save()
-        }
-    }
-
-    /// Watches the file's folder, since saves from other editors usually replace the file
-    /// rather than write into it.
-    private func watch() {
-        watcher?.stop()
-        let target = url.resolvingSymlinksInPath().path(percentEncoded: false)
-        watcher = FolderWatcher(url: url.deletingLastPathComponent()) { [weak self] paths in
-            let touched = paths.contains {
-                URL(filePath: $0).resolvingSymlinksInPath().path(percentEncoded: false) == target
-            }
-            guard touched else { return }
-            Task { @MainActor in await self?.checkDisk() }
-        }
     }
 }

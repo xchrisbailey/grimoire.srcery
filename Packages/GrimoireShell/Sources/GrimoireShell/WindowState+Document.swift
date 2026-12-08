@@ -77,6 +77,9 @@ extension WindowState {
             reportWorkspaceError()
             onDidSave?()
         }
+        opened.didMove = { [weak self] from, to in
+            self?.itemMoved(from: from, to: to)
+        }
         document = opened
         openError = nil
         rememberLastOpenedFile(url)
@@ -222,7 +225,7 @@ extension WindowState {
             openError = nil
             return true
         }
-        if !doc.isDirty, doc.conflict == nil, !doc.isWriting {
+        if doc.isDeletedElsewhere || (!doc.isDirty && doc.conflict == nil && !doc.isWriting) {
             doc.discard()
             cancelPendingOpen()
             editor.cancelPendingReveal()
@@ -252,8 +255,8 @@ extension WindowState {
     public func itemMoved(from: URL, to: URL) {
         moveDeferredDocuments(from: from, to: to)
         guard let current = selectedFile else { return }
-        let fromPath = from.standardizedFileURL.path(percentEncoded: false)
-        let currentPath = current.standardizedFileURL.path(percentEncoded: false)
+        let fromPath = from.resolvingSymlinksInPath().standardizedFileURL.path(percentEncoded: false)
+        let currentPath = current.resolvingSymlinksInPath().standardizedFileURL.path(percentEncoded: false)
         let newURL: URL
         if currentPath == fromPath {
             newURL = to
@@ -267,6 +270,22 @@ extension WindowState {
         FileModes.remember(editorMode, for: newURL, defaults: fileModesDefaults)
         document?.moved(to: newURL)
         rememberLastOpenedFile(newURL)
+    }
+
+    /// Writes a document deleted elsewhere back to disk and refreshes its folder tree.
+    @discardableResult
+    public func restoreDeletedDocument() async -> Bool {
+        guard let document, document.isDeletedElsewhere else { return false }
+        guard await document.restoreDeletedFile() else { return false }
+        workspace?.refresh(of: document.url)
+        return true
+    }
+
+    /// Closes a document deleted elsewhere without recreating its file on disk.
+    public func closeDeletedDocument() {
+        guard let document, document.isDeletedElsewhere else { return }
+        document.discard()
+        releaseDiscardedDocument()
     }
 
     public func itemTrashed(_ url: URL) {
@@ -323,7 +342,7 @@ extension WindowState {
     public var canCloseImmediately: Bool {
         guard deferredDocuments.isEmpty, closeTask == nil else { return false }
         guard let document else { return true }
-        return !document.isDirty && document.conflict == nil && !document.isWriting
+        return document.isDeletedElsewhere || (!document.isDirty && document.conflict == nil && !document.isWriting)
     }
 
     /// Closes a window synchronously when it has no unsaved edits, conflict, or pending handoffs.

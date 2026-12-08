@@ -20,7 +20,7 @@ public extension FileActions {
         guard let url = renaming else { return }
         renaming = nil
         perform(workspace, near: url) {
-            let result = workspace.rename(url, to: newName)
+            let result = workspace.rename(url, to: newName, filePresenter: filePresenterForURL?(url))
             if let renamed = result.movedURL, renamed != url { didMove?(url, renamed) }
             if let error = result.error { throw error }
         }
@@ -47,7 +47,7 @@ public extension FileActions {
         guard !inside.isEmpty else { return false }
         for url in inside {
             perform(workspace, near: url) {
-                let result = workspace.move(url, into: folder)
+                let result = workspace.move(url, into: folder, filePresenter: filePresenterForURL?(url))
                 if let moved = result.movedURL, moved != url { didMove?(url, moved) }
                 if let legacy = result.legacyMovedURL, legacy != url { didMove?(url, legacy) }
                 if let error = result.error { throw error }

@@ -188,6 +188,16 @@ public final class WindowState {
         }
         configureDestructiveActions()
         actions.retryReconciliation = { [weak self] in await self?.retryRecovery() }
+        actions.filePresenterForURL = { [weak self] url in
+            guard let self, let document else { return nil }
+            let docPath = document.url.resolvingSymlinksInPath().standardizedFileURL.path(percentEncoded: false)
+            let itemPath = url.resolvingSymlinksInPath().standardizedFileURL.path(percentEncoded: false)
+            let prefix = itemPath.hasSuffix("/") ? itemPath : itemPath + "/"
+            if docPath == itemPath || docPath.hasPrefix(prefix) {
+                return document.filePresenter
+            }
+            return nil
+        }
     }
 
     public var project: Project? { projectID.flatMap(library.project) }
@@ -249,7 +259,9 @@ public final class WindowState {
         }
         while true {
             guard await prepareProjectDeletion() else { return false }
-            let needsSave = (document?.isDirty == true) || (document?.isWriting == true)
+            let needsSave =
+                (document?.isDeletedElsewhere == false && document?.isDirty == true)
+                || (document?.isWriting == true)
             if !needsSave && deferredDocuments.isEmpty { break }
         }
         try library.deleteProject(id)

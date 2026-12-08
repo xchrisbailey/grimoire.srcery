@@ -13,7 +13,10 @@ struct EditorArea: View {
     var body: some View {
         VStack(spacing: 0) {
             if let document = window.document {
-                DocumentBanners(document: document)
+                DocumentBanners(
+                    document: document,
+                    onRestore: { await window.restoreDeletedDocument() },
+                    onClose: { window.closeDeletedDocument() })
                 #if os(macOS)
                 if window.editor.isFindVisible { FindBar(proxy: window.editor) }
                 #endif
@@ -205,15 +208,31 @@ func saveFailureMessage(_ error: Error, name: String) -> String {
     return String(localized: "Couldn't save \(name). \(error.localizedDescription)")
 }
 
-/// The conflict banner (keep mine / load theirs) and save errors, above the editor.
+/// The deleted-elsewhere banner, conflict banner (keep mine / load theirs), and save errors,
+/// above the editor.
 private struct DocumentBanners: View {
     let document: OpenDocument
+    let onRestore: @MainActor () async -> Void
+    let onClose: @MainActor () -> Void
 
     var body: some View {
+        if document.isDeletedElsewhere {
+            banner(
+                String(localized: "\(document.url.lastPathComponent) was deleted elsewhere."),
+                iconTint: Colors.warning,
+                textColor: Colors.warningText,
+                surface: Colors.warningSubtle
+            ) {
+                Button("Restore", action: restore)
+                    .buttonStyle(.borderedProminent)
+                Button("Close", action: onClose)
+            }
+        }
         if document.conflict != nil {
             banner(
                 String(localized: "\(document.url.lastPathComponent) changed on disk while you were editing."),
                 iconTint: Colors.warning,
+                textColor: Colors.warningText,
                 surface: Colors.warningSubtle
             ) {
                 Button("Keep Mine") { Task { await document.keepMine() } }
@@ -224,32 +243,53 @@ private struct DocumentBanners: View {
             banner(
                 saveFailureMessage(error, name: document.url.lastPathComponent),
                 iconTint: Colors.danger,
+                textColor: Colors.dangerText,
                 surface: Colors.dangerSubtle
             ) {
-                if document.conflict == nil {
+                if document.conflict == nil, !document.isDeletedElsewhere {
                     Button("Try Again") { Task { await document.save() } }
                 }
             }
         }
     }
 
+    private func restore() {
+        Task { await onRestore() }
+    }
+
     private func banner(
-        _ text: String, iconTint: Color, surface: Color, @ViewBuilder actions: () -> some View
+        _ text: String, iconTint: Color, textColor: Color, surface: Color,
+        @ViewBuilder actions: () -> some View
     ) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Space.s2) {
+                message(text, iconTint: iconTint, textColor: textColor)
+                Spacer(minLength: Space.s2)
+                actions()
+                    .controlSize(.small)
+            }
+            VStack(alignment: .leading, spacing: Space.s2) {
+                message(text, iconTint: iconTint, textColor: textColor)
+                HStack(spacing: Space.s2) {
+                    actions()
+                        .controlSize(.small)
+                }
+            }
+        }
+        .padding(.horizontal, Space.s4)
+        .padding(.vertical, Space.s2)
+        .background(surface)
+        .overlay(alignment: .bottom) { Divider() }
+    }
+
+    private func message(_ text: String, iconTint: Color, textColor: Color) -> some View {
         HStack(spacing: Space.s2) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundStyle(iconTint)
                 .accessibilityHidden(true)
             Text(text)
                 .bedrockType(.callout)
-                .foregroundStyle(Colors.text)
-            Spacer()
-            actions()
-                .controlSize(.small)
+                .foregroundStyle(textColor)
         }
-        .padding(.horizontal, Space.s4)
-        .padding(.vertical, Space.s2)
-        .background(surface)
-        .overlay(alignment: .bottom) { Divider() }
     }
 }

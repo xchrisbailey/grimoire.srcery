@@ -54,6 +54,7 @@ public final class FileActions {
     @ObservationIgnored public var willPerformDestructiveOperation: ((DestructiveLifecyclePlan) async -> Bool)?
     @ObservationIgnored public var didUnbind: (() -> Void)?
     @ObservationIgnored public var retryReconciliation: (() async -> Void)?
+    @ObservationIgnored public var filePresenterForURL: ((URL) -> (any NSFilePresenter)?)?
 
     public init(preferences: Preferences = .shared) {
         self.preferences = preferences
