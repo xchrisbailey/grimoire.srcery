@@ -13,18 +13,22 @@ public struct BlockMenuSession: Equatable, Sendable {
         case translation(trigger: Range<Int>)
     }
 
-    /// The `/` for the block menu, or the end of the opening fence for languages.
+    /// The `/` for the block menu (or caret when opened from the format bar),
+    /// or the end of the opening fence for languages.
     public var start: Int
     public var mode: Mode
+    /// True when opened by typing `/` in the document; false when opened from a button.
+    public var hasSlash: Bool
 
-    public init(start: Int, mode: Mode) {
+    public init(start: Int, mode: Mode, hasSlash: Bool = true) {
         self.start = start
         self.mode = mode
+        self.hasSlash = hasSlash
     }
 
     /// True when nothing has been typed after the `/` yet and `offset` is right after it.
     public func isFresh(at offset: Int) -> Bool {
-        mode == .blocks && offset == start + 1
+        mode == .blocks && hasSlash && offset == start + 1
     }
 }
 
@@ -48,6 +52,7 @@ public final class BlockMenuModel {
     }
 
     public var title = ""
+    public var query = ""
     public var items: [Item] = []
     public var selected = 0
     /// The wording the menu's own labels use, set with the title on every keystroke.

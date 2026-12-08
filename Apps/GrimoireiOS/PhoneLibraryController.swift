@@ -14,6 +14,7 @@ final class PhoneLibraryController {
     let settingsSync: SettingsSync
     let fileModesDefaults: UserDefaults
     let versions: VersionStore
+    let discardPrompt = PhoneDiscardPrompt()
     private let openExternalURL: (URL) -> Void
 
     /// Production initializer wired to iCloud key-value storage for projects and settings.
@@ -86,6 +87,14 @@ final class PhoneLibraryController {
             fileModesDefaults: fileModesDefaults,
             versions: versions)
         window.openExternalURL = openExternalURL
+        window.confirmDiscardAsync = { [weak discardPrompt] refusal, name in
+            guard let discardPrompt else { return false }
+            return await discardPrompt.ask(about: refusal, name: name)
+        }
+        window.confirmDiscardLossAsync = { [weak discardPrompt] name in
+            guard let discardPrompt else { return false }
+            return await discardPrompt.confirmLoss(name: name)
+        }
         return window
     }
 

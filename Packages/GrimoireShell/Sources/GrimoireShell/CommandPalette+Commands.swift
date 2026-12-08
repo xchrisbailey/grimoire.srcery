@@ -93,7 +93,7 @@ extension CommandPalette {
                     "⇧⌘R", icon: "chevron.left.forwardslash.chevron.right",
                     keywords: "raw preview mode", preferences: preferences
                 ) {
-                    window.editorMode = toRaw ? .raw : .preview
+                    window.toggleEditorMode()
                 })
             items.append(
                 item(

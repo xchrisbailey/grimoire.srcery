@@ -93,6 +93,11 @@ public final class WindowState {
             }
         }
     }
+
+    /// Switches the open page between Preview and Raw, remembering the choice per file.
+    public func toggleEditorMode() {
+        editorMode = editorMode == .preview ? .raw : .preview
+    }
     public var columnVisibility: NavigationSplitViewVisibility = .all
     private var visibilityBeforeFocus: NavigationSplitViewVisibility = .all
     @ObservationIgnored var fileModesDefaults: UserDefaults
@@ -109,6 +114,8 @@ public final class WindowState {
 
     @ObservationIgnored public var confirmDiscard: ((ReleaseRefusal, String) -> Bool)?
     @ObservationIgnored public var confirmDiscardLoss: ((String) -> Bool)?
+    @ObservationIgnored public var confirmDiscardAsync: (@MainActor (ReleaseRefusal, String) async -> Bool)?
+    @ObservationIgnored public var confirmDiscardLossAsync: (@MainActor (String) async -> Bool)?
     @ObservationIgnored public var onBindFolders: (() -> Void)?
     @ObservationIgnored public var onGrantParentFolder: (() -> Void)?
     @ObservationIgnored public var onConnectSyncedFolder: ((SyncedFolder) -> Void)?

@@ -16,11 +16,20 @@ scripts/install-ios.sh --launch
 - [ ] **Revoked / lost folder access:** Revoke folder access (or remove the folder) and confirm the folder reports lost access with a **Grant Access…** button rather than appearing empty, and picking it again restores its pages.
 - [ ] **Project editing sync:** Rename a project and change its icon and colour from the project switcher menu on iPhone; confirm the changes appear on the Mac (and vice versa).
 
+## Creating and trashing pages
+
+- [ ] **New Page:** Tap **New Page** in the sidebar toolbar (with plain and magic wording); confirm a page is created in the selected folder (or project root folder when no page is selected).
+- [ ] **Folder template assignment:** Create a page in a folder with a Mac-assigned content template; confirm the sheet asks for a name and starts the page from the template with placeholders expanded.
+- [ ] **Trash (#179 device check):** Move a page and a folder to Trash (via context menu and swipe action) on a real iPhone in both **iCloud Drive** and one other file provider (for example, **Working Copy** or **On My iPhone**); confirm the items move to Trash cleanly and any repair prompt (`Retry Reconciliation` / `Finish configuration removal…`) behaves as expected if interrupted.
+
 ## Editing
 
 - [ ] Type, undo/redo, auto-pair brackets/quotes, continue lists on Return, and tap task checkboxes and links.
 - [ ] Paste plain text, a URL over selected text (creating a Markdown link), and HTML from Safari (converting to Markdown).
 - [ ] Trigger system Find & Replace, check spelling and grammar underlines, enable typewriter scrolling, and confirm the word count and reading time appear (including when "in focus mode" is chosen).
+- [ ] Toggle Preview/Raw from the page toolbar; confirm the page renders in Preview and Raw, and each page remembers its mode after switching pages and relaunching.
+- [ ] Open the page title headings menu (`toolbarTitleMenu`); confirm it lists the page's headings (or a disabled empty item when none exist) and tapping a heading scrolls and places the caret there.
+- [ ] Confirm the page toolbar orders Preview/Raw, Commands, Share, and Find by priority, moving Find and Share into the overflow menu first when space is short (including in the vertical bar on the outer display and in landscape).
 
 ## Folded (outer display)
 

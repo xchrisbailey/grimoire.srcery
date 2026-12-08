@@ -164,6 +164,8 @@ private struct FolderRow: View {
     let workspace: Workspace
     let actions: FileActions
 
+    @State private var preferences = Preferences.shared
+
     var body: some View {
         Label {
             Text(node.name).bedrockType(.callout)
@@ -180,7 +182,23 @@ private struct FolderRow: View {
             Divider()
             ItemMenu(url: node.url, isFolder: true, workspace: workspace, actions: actions)
         }
+        #if os(iOS)
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button(
+                Phrase.moveToTrashConfirmation.text(in: preferences.wording),
+                systemImage: "trash",
+                role: .destructive,
+                action: banish
+            )
+        }
+        #endif
     }
+
+    #if os(iOS)
+    private func banish() {
+        actions.banish(node.url, workspace: workspace)
+    }
+    #endif
 }
 
 private struct DocumentRow: View {
@@ -188,6 +206,8 @@ private struct DocumentRow: View {
     let workspace: Workspace
     let actions: FileActions
     var onBrowseVersions: ((URL) -> Void)?
+
+    @State private var preferences = Preferences.shared
 
     var body: some View {
         HStack(spacing: Space.s2) {
@@ -210,7 +230,23 @@ private struct DocumentRow: View {
                 url: node.url, isFolder: false, workspace: workspace, actions: actions,
                 onBrowseVersions: onBrowseVersions)
         }
+        #if os(iOS)
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button(
+                Phrase.moveToTrashConfirmation.text(in: preferences.wording),
+                systemImage: "trash",
+                role: .destructive,
+                action: banish
+            )
+        }
+        #endif
     }
+
+    #if os(iOS)
+    private func banish() {
+        actions.banish(node.url, workspace: workspace)
+    }
+    #endif
 }
 
 /// Commands for anything inside a folder: make a page or a folder in it.

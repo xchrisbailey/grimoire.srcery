@@ -54,10 +54,6 @@ struct SidebarView: View {
                 Spacer()
             }
         }
-        .fileActionPrompts(
-            window.actions, workspace: window.workspace,
-            select: { url in Task { await window.select(url) } }
-        )
         .fileImporter(
             isPresented: $window.isImportingFolder,
             allowedContentTypes: [.folder],
@@ -65,6 +61,21 @@ struct SidebarView: View {
         ) { result in
             handleFolderImport(result)
         }
+        #if os(iOS)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button(
+                    Phrase.newPage.text(in: preferences.wording),
+                    systemImage: "doc.badge.plus",
+                    action: createNewPage
+                )
+                .disabled(window.folderForNewFiles == nil)
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Settings", systemImage: "gearshape", action: openSettings)
+            }
+        }
+        #endif
     }
 
     private func handleFolderImport(_ result: Result<[URL], Error>) {
@@ -164,20 +175,12 @@ struct SidebarView: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(Colors.textMuted)
-            Spacer()
             #if os(macOS)
+            Spacer()
             SettingsLink {
                 Image(systemName: "gearshape")
                     .accessibilityLabel(Text("Settings"))
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(Colors.textMuted)
-            .help(Text("Settings"))
-            #else
-            Button("Settings", systemImage: "gearshape") {
-                window.showsSettings = true
-            }
-            .labelStyle(.iconOnly)
             .buttonStyle(.plain)
             .foregroundStyle(Colors.textMuted)
             .help(Text("Settings"))
@@ -187,4 +190,34 @@ struct SidebarView: View {
         .padding(.vertical, Space.s2)
         .overlay(alignment: .top) { Divider() }
     }
+
+    #if os(iOS)
+    private func createNewPage() {
+        window.newFile()
+    }
+
+    private func openSettings() {
+        window.showsSettings = true
+    }
+    #endif
+}
+
+#Preview("Sidebar (Light)") {
+    NavigationStack {
+        SidebarView(
+            window: WindowState(
+                library: ProjectLibrary(
+                    store: ProjectStore(fileURL: URL(filePath: "/tmp/grimoire-preview.json")))))
+    }
+    .environment(\.colorScheme, .light)
+}
+
+#Preview("Sidebar (Dark)") {
+    NavigationStack {
+        SidebarView(
+            window: WindowState(
+                library: ProjectLibrary(
+                    store: ProjectStore(fileURL: URL(filePath: "/tmp/grimoire-preview.json")))))
+    }
+    .environment(\.colorScheme, .dark)
 }

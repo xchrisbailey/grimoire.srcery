@@ -18,7 +18,7 @@ extension WindowState {
         transitionGeneration &+= 1
         let transition = transitionGeneration
         if !(await closeDocument()) {
-            guard transitionGeneration == transition, resolveRefusedClose() else { return false }
+            guard transitionGeneration == transition, await resolveRefusedClose() else { return false }
         }
         guard transitionGeneration == transition else { return false }
         cancelPendingOpen()
