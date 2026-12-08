@@ -10,12 +10,19 @@ extension Workspace {
         templateRootIdentities[root.id] = try? LifecycleIdentity(resolvedURL.resolvingSymlinksInPath())
         folder.status = .loading
         let id = root.id
-        watchers[id] = FolderWatcher(url: resolvedURL) { [weak self] _ in
-            Task { @MainActor in self?.refresh(id) }
+        if !isSuspended {
+            startWatching(id, url: resolvedURL)
+            // `folders` may not hold this folder yet; scan once it's in place.
+            Task { [weak self] in self?.refresh(id) }
         }
-        // `folders` may not hold this folder yet; scan once it's in place.
-        Task { [weak self] in self?.refresh(id) }
         return folder
+    }
+
+    func startWatching(_ rootID: FolderRoot.ID, url: URL) {
+        watchers[rootID]?.stop()
+        watchers[rootID] = FolderWatcher(url: url) { [weak self] _ in
+            Task { @MainActor in self?.refresh(rootID) }
+        }
     }
 
     private func resolveRootURL(for folder: inout BoundFolder, root: FolderRoot) -> URL? {

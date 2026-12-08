@@ -144,6 +144,8 @@ public final class WindowState {
     @ObservationIgnored public var onWillPerformDestructiveOperation: ((DestructiveLifecyclePlan) async -> Bool)?
     @ObservationIgnored public var onCloseBlocked: (() -> Void)?
     @ObservationIgnored public var onClosed: (() -> Void)?
+    /// Wraps `suspend()` in platform background execution time (such as `beginBackgroundTask` on iOS).
+    @ObservationIgnored public var withBackgroundTime: ((@MainActor () async -> Void) async -> Void)?
 
     public init(
         library: ProjectLibrary,
