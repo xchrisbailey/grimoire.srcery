@@ -101,7 +101,7 @@ public enum DocumentExport {
         } else {
             return nil
         }
-        guard let data = try? Data(contentsOf: file) else { return nil }
+        guard let data = try? FileCoordination.readSync(from: file) else { return nil }
         let type = UTType(filenameExtension: file.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
         return "data:\(type);base64,\(data.base64EncodedString())"
     }

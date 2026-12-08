@@ -170,6 +170,113 @@ public enum ShellSettings {
         }
     }
 
+    /// Resets only the General settings that the given platform exposes, leaving
+    /// platform-hidden settings (such as image paste location and, on iOS, New Pages) intact.
+    public static func resetGeneral(
+        _ preferences: Preferences,
+        capabilities: PlatformSettingsCapabilities = .current
+    ) {
+        preferences.opensInRaw = false
+        preferences.restoresLastSession = true
+        preferences.autosaveDelay = 1
+        preferences.fileExtensions = Preferences.defaultExtensions
+        preferences.fileSort = .name
+        preferences.foldersFirst = true
+        preferences.showsHiddenFiles = false
+        preferences.strictLineBreaks = true
+        if capabilities.showsImagePasteOptions {
+            preferences.imageLocation = .besideFile
+        }
+        if !SettingsSection.visibleSections(for: capabilities).contains(.newPages) {
+            resetNewPages(preferences)
+        }
+    }
+
+    /// Resets only the Appearance settings that the given platform exposes, leaving
+    /// platform-hidden settings (such as font families and sizes on iOS) intact.
+    public static func resetAppearance(
+        _ preferences: Preferences,
+        themes: ThemeLibrary,
+        capabilities: PlatformSettingsCapabilities = .current
+    ) {
+        themes.setAppearance(.system)
+        themes.setLightTheme(Theme.bedrockLight.id)
+        themes.setDarkTheme(Theme.bedrockDark.id)
+        preferences.usesMagicWording = false
+        if capabilities.showsFontAndTextSize {
+            preferences.resetFonts()
+        }
+    }
+
+    /// Resets the Spelling & Substitutions toggles to their defaults.
+    public static func resetSpelling(_ preferences: Preferences) {
+        preferences.checksSpelling = true
+        preferences.checksGrammar = true
+        preferences.correctsSpelling = true
+        preferences.smartQuotes = true
+        preferences.smartDashes = true
+        preferences.textReplacement = true
+    }
+
+    /// Resets only the Intelligence settings that the given platform exposes, leaving
+    /// platform-hidden settings (such as alt text on iOS) intact.
+    public static func resetIntelligence(
+        _ preferences: Preferences,
+        capabilities: PlatformSettingsCapabilities = .current
+    ) {
+        preferences.intelligenceEnabled = true
+        preferences.allowsPrivateCloud = false
+        if capabilities.showsAltTextSetting {
+            preferences.altText = .ask
+        }
+    }
+
+    /// Resets the New Pages settings to their defaults.
+    public static func resetNewPages(_ preferences: Preferences) {
+        preferences.newFileLocation = .besideSelection
+        preferences.newFileFolder = "Inbox"
+        preferences.newFileName = FileNaming.defaultTemplate
+    }
+
+    /// Resets the settings belonging to `section` that the given platform exposes.
+    public static func reset(
+        _ section: SettingsSection,
+        preferences: Preferences,
+        themes: ThemeLibrary,
+        capabilities: PlatformSettingsCapabilities = .current
+    ) {
+        switch section {
+        case .general:
+            resetGeneral(preferences, capabilities: capabilities)
+        case .editor:
+            resetEditor(preferences, capabilities: capabilities)
+        case .appearance:
+            resetAppearance(preferences, themes: themes, capabilities: capabilities)
+        case .spelling:
+            resetSpelling(preferences)
+        case .intelligence:
+            resetIntelligence(preferences, capabilities: capabilities)
+        case .newPages:
+            resetNewPages(preferences)
+        case .shortcuts:
+            if capabilities.showsShortcutsSection {
+                preferences.resetShortcuts()
+            }
+        }
+    }
+
+    /// Resets all settings visible on the given platform, leaving platform-hidden
+    /// settings untouched locally and in sync.
+    public static func resetAll(
+        _ preferences: Preferences,
+        themes: ThemeLibrary,
+        capabilities: PlatformSettingsCapabilities = .current
+    ) {
+        for section in SettingsSection.visibleSections(for: capabilities) {
+            reset(section, preferences: preferences, themes: themes, capabilities: capabilities)
+        }
+    }
+
     /// Returns the effective light and dark theme IDs for UI pickers, falling back to
     /// Bedrock themes when a synced theme ID isn't present on this device without
     /// altering the stored IDs.
