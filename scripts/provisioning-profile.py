@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Resolves and validates a Developer ID macOS provisioning profile for packaging."""
+"""Resolves and validates a macOS Developer ID or iOS App Store provisioning profile for packaging."""
 import argparse
 import datetime
 import os
@@ -50,18 +50,37 @@ def _matches_identifier(value, team, bundle_id):
     return False
 
 
-def validate_profile_plist(plist, team, bundle_id, now=None):
+def _app_id_key(platform):
+    return "application-identifier" if platform == "iOS" else "com.apple.application-identifier"
+
+
+def validate_profile_plist(plist, team, bundle_id, now=None, platform="macOS"):
+    if platform not in ("macOS", "iOS"):
+        raise ValueError(f"Unsupported platform: {platform!r}")
+
     now = now or datetime.datetime.now(datetime.timezone.utc)
     platforms = plist.get("Platform") or []
-    if "OSX" not in platforms:
-        return False, f"profile platform is {platforms!r}, expected 'OSX'"
+    expected_platform = "iOS" if platform == "iOS" else "OSX"
+    if expected_platform not in platforms:
+        return False, f"profile platform is {platforms!r}, expected {expected_platform!r}"
 
     teams = plist.get("TeamIdentifier") or []
     if team not in teams:
         return False, f"profile team {teams!r} does not include {team}"
 
-    if plist.get("ProvisionsAllDevices") is not True:
-        return False, "profile is not a Developer ID distribution profile (ProvisionsAllDevices is not true)"
+    entitlements = plist.get("Entitlements") or {}
+    if platform == "macOS":
+        if plist.get("ProvisionsAllDevices") is not True:
+            return False, "profile is not a Developer ID distribution profile (ProvisionsAllDevices is not true)"
+    else:
+        if plist.get("ProvisionedDevices"):
+            return False, "profile is not an App Store distribution profile (ProvisionedDevices is present)"
+        if plist.get("ProvisionsAllDevices") is True:
+            return False, "profile is an Enterprise distribution profile (ProvisionsAllDevices is true)"
+        if entitlements.get("get-task-allow") is True:
+            return False, "profile is a development profile (get-task-allow is true)"
+        if entitlements.get("beta-reports-active") is not True:
+            return False, "profile is not an App Store TestFlight profile (beta-reports-active is not true)"
 
     expiration = plist.get("ExpirationDate")
     if not isinstance(expiration, datetime.datetime):
@@ -69,12 +88,12 @@ def validate_profile_plist(plist, team, bundle_id, now=None):
     if _utc(expiration) <= _utc(now):
         return False, f"profile expired on {expiration.isoformat()}"
 
-    entitlements = plist.get("Entitlements") or {}
-    app_id = entitlements.get("com.apple.application-identifier")
+    app_id_key = _app_id_key(platform)
+    app_id = entitlements.get(app_id_key)
     if not _matches_identifier(app_id, team, bundle_id):
         return (
             False,
-            f"profile com.apple.application-identifier is {app_id!r}, expected {team}.{bundle_id}",
+            f"profile {app_id_key} is {app_id!r}, expected {team}.{bundle_id}",
         )
 
     kvstore = entitlements.get("com.apple.developer.ubiquity-kvstore-identifier")
@@ -97,19 +116,27 @@ def _candidate_paths(search_dirs):
         if not os.path.isdir(directory):
             continue
         for entry in sorted(os.listdir(directory)):
-            if entry.endswith(".provisionprofile"):
+            if entry.endswith((".provisionprofile", ".mobileprovision")):
                 paths.append(os.path.join(directory, entry))
     return paths
 
 
-def find_profile(team, bundle_id, specifier=None, search_dirs=None, decode=decode_profile, now=None):
+def find_profile(
+    team,
+    bundle_id,
+    specifier=None,
+    search_dirs=None,
+    decode=decode_profile,
+    now=None,
+    platform="macOS",
+):
     search_dirs = search_dirs if search_dirs is not None else default_search_dirs()
 
     if specifier:
         if os.path.isfile(specifier):
             path = os.path.abspath(specifier)
             plist = decode(path)
-            ok, reason = validate_profile_plist(plist, team, bundle_id, now=now)
+            ok, reason = validate_profile_plist(plist, team, bundle_id, now=now, platform=platform)
             if not ok:
                 raise ProfileError(f"Provisioning profile {path} is unusable: {reason}.")
             return plist["UUID"], path
@@ -123,7 +150,7 @@ def find_profile(team, bundle_id, specifier=None, search_dirs=None, decode=decod
             except ProfileError:
                 continue
             if plist.get("UUID") == specifier or plist.get("Name") == specifier:
-                ok, reason = validate_profile_plist(plist, team, bundle_id, now=now)
+                ok, reason = validate_profile_plist(plist, team, bundle_id, now=now, platform=platform)
                 if not ok:
                     raise ProfileError(f"Provisioning profile {path} is unusable: {reason}.")
                 matched.append((plist, os.path.abspath(path)))
@@ -133,21 +160,24 @@ def find_profile(team, bundle_id, specifier=None, search_dirs=None, decode=decod
         return matched[0][0]["UUID"], matched[0][1]
 
     candidates = []
+    app_id_key = _app_id_key(platform)
     for path in _candidate_paths(search_dirs):
         try:
             plist = decode(path)
         except ProfileError:
             continue
-        ok, _ = validate_profile_plist(plist, team, bundle_id, now=now)
+        ok, _ = validate_profile_plist(plist, team, bundle_id, now=now, platform=platform)
         if ok:
-            app_id = (plist.get("Entitlements") or {}).get("com.apple.application-identifier")
+            app_id = (plist.get("Entitlements") or {}).get(app_id_key)
             is_exact = app_id == f"{team}.{bundle_id}"
             candidates.append((is_exact, _utc(plist["ExpirationDate"]), plist["UUID"], os.path.abspath(path)))
 
     if not candidates:
+        kind = "App Store iOS" if platform == "iOS" else "Developer ID"
+        ext = "mobileprovision" if platform == "iOS" else "provisionprofile"
         raise ProfileError(
-            f"No Developer ID provisioning profile for {team}.{bundle_id} with iCloud key-value storage found. "
-            "Set PROVISIONING_PROFILE=/path/to/profile.provisionprofile or install it in "
+            f"No {kind} provisioning profile for {team}.{bundle_id} with iCloud key-value storage found. "
+            f"Set PROVISIONING_PROFILE=/path/to/profile.{ext} or install it in "
             "~/Library/Developer/Xcode/UserData/Provisioning Profiles/."
         )
 
@@ -161,10 +191,16 @@ def main(argv=None):
     parser.add_argument("--team", required=True)
     parser.add_argument("--bundle-id", required=True)
     parser.add_argument("--profile", default=None)
+    parser.add_argument("--platform", choices=["macOS", "iOS"], default="macOS")
     args = parser.parse_args(argv)
 
     try:
-        uuid, path = find_profile(args.team, args.bundle_id, specifier=args.profile)
+        uuid, path = find_profile(
+            args.team,
+            args.bundle_id,
+            specifier=args.profile,
+            platform=args.platform,
+        )
     except ProfileError as error:
         print(str(error), file=sys.stderr)
         return 1
