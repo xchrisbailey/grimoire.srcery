@@ -11,7 +11,13 @@ scripts/install-ios.sh --launch
 ## Project folders and relaunch
 
 - [ ] Pick a folder with the system folder picker; confirm it appears in the sidebar and lists its Markdown pages.
-- [ ] Open a page read-only, then force-quit and relaunch; confirm the picked folder, selected project, and open page survive relaunch.
+- [ ] Open and edit a page, wait for autosave, then force-quit and relaunch; confirm the picked folder, selected project, open page, and edited text survive relaunch.
+
+## Editing
+
+- [ ] Type, undo/redo, auto-pair brackets/quotes, continue lists on Return, and tap task checkboxes and links.
+- [ ] Paste plain text, a URL over selected text (creating a Markdown link), and HTML from Safari (converting to Markdown).
+- [ ] Trigger system Find & Replace, check spelling and grammar underlines, enable typewriter scrolling, and confirm the word count and reading time appear (including when "in focus mode" is chosen).
 
 ## Folded (outer display)
 
@@ -31,8 +37,8 @@ scripts/install-ios.sh --launch
 
 ## Preserving state across fold and unfold
 
-- [ ] Scroll partway down a long page with headings, quotes, lists, and code blocks, then fold and unfold repeatedly; confirm the same page stays open and the reading position holds with TextKit 2 layout fragments.
-- [ ] Once editing is enabled: place the cursor, make a selection, and keep the software keyboard up while folding and unfolding; confirm the cursor, selection, and keyboard stay up.
+- [ ] Scroll partway down a long page with headings, quotes, lists, and code blocks in the real editor (`MarkdownTextView` with custom `MarkdownLayoutFragment`s), then fold, unfold, and rotate repeatedly; confirm the same page stays open and the reading position holds.
+- [ ] Place the cursor, make a selection, and keep the software keyboard up while folding, unfolding, and rotating; confirm the cursor, selection, and keyboard session stay up.
 
 ## Background and external changes
 
