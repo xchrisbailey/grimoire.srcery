@@ -1,0 +1,55 @@
+import GrimoireCore
+import GrimoireShell
+import SwiftUI
+
+/// The adaptive two-column iPhone shell: sidebar and page side by side when unfolded,
+/// collapsing to a stack when folded without branching on size class.
+struct PhoneSplitView: View {
+    let controller: PhoneLibraryController
+    @Bindable var window: WindowState
+    @SceneStorage("grimoire.project") private var storedProject = ""
+    @SceneStorage("grimoire.file") private var storedFile = ""
+    @AppStorage("lastProjectID") private var lastProject = ""
+
+    var body: some View {
+        NavigationSplitView(columnVisibility: $window.columnVisibility) {
+            SidebarView(window: window)
+                .navigationTitle(window.project?.name ?? String(localized: "Grimoire"))
+                .navigationBarTitleDisplayMode(.inline)
+        } detail: {
+            EditorArea(window: window)
+                .navigationTitle(detailTitle)
+                .navigationBarTitleDisplayMode(.inline)
+        }
+        .task(restoreOnLaunch)
+        .onChange(of: window.projectID, persistProjectSelection)
+        .onChange(of: window.selectedFile, persistFileSelection)
+        .modifier(PhoneProjectObserver(window: window))
+    }
+
+    private var detailTitle: String {
+        window.document?.url.lastPathComponent
+            ?? window.selectedFile?.lastPathComponent
+            ?? window.project?.name
+            ?? String(localized: "Grimoire")
+    }
+
+    @Sendable
+    private func restoreOnLaunch() async {
+        guard window.workspace == nil else { return }
+        await controller.restore(
+            window,
+            projectID: storedProject,
+            file: storedFile,
+            fallbackProject: lastProject)
+    }
+
+    private func persistProjectSelection() {
+        storedProject = window.projectID?.uuidString ?? ""
+        if !storedProject.isEmpty { lastProject = storedProject }
+    }
+
+    private func persistFileSelection() {
+        storedFile = window.restorationFile
+    }
+}

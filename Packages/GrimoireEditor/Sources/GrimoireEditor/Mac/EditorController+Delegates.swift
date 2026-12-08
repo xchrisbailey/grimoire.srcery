@@ -77,12 +77,8 @@ extension EditorController: NSTextLayoutManagerDelegate {
         _ textLayoutManager: NSTextLayoutManager, textLayoutFragmentFor location: any NSTextLocation,
         in textElement: NSTextElement
     ) -> NSTextLayoutFragment {
-        guard let decoration = MarkdownLayoutFragment.decoration(of: textElement) else {
-            return NSTextLayoutFragment(textElement: textElement, range: textElement.elementRange)
-        }
         let theme = MainActor.assumeIsolated { styler.theme }
-        return MarkdownLayoutFragment(
-            textElement: textElement, range: textElement.elementRange, decoration: decoration, theme: theme)
+        return MarkdownLayoutFragment.make(for: textElement, theme: theme)
     }
 }
 #endif
