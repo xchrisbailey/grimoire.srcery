@@ -31,6 +31,13 @@ scripts/install-ios.sh --launch
 - [ ] Open the page title headings menu (`toolbarTitleMenu`); confirm it lists the page's headings (or a disabled empty item when none exist) and tapping a heading scrolls and places the caret there.
 - [ ] Confirm the page toolbar orders Preview/Raw, Commands, Share, and Find by priority, moving Find and Share into the overflow menu first when space is short (including in the vertical bar on the outer display and in landscape).
 
+## Sharing
+
+- [ ] Tap **Share** in the page toolbar (and from the overflow menu when space is short) and confirm it offers **Markdown**, **HTML**, and **PDF**.
+- [ ] Share a page with unsaved edits and local images in **Markdown**, **HTML**, and **PDF**; confirm unsaved edits and referenced images appear in the exported output.
+- [ ] From the iOS share sheet for each format (**Markdown**, **HTML**, **PDF**), confirm **Save to Files** saves a valid file with the expected filename and **Print** opens the system print sheet with the expected layout.
+- [ ] Inspect the exported **PDF** output on the device; confirm page breaks avoid splitting blocks awkwardly, headers show the filename, and footers show page numbers (`1 / N`).
+
 ## Folded (outer display)
 
 - [ ] Portrait: `NavigationSplitView` collapses to one screen at a time (sidebar, then page).

@@ -30,12 +30,7 @@ struct PhonePageToolbar: ToolbarContent {
 
         ToolbarItem(placement: .topBarTrailing) {
             if let document = window.document {
-                ShareLink(item: document.url) {
-                    Label(
-                        PhonePageToolbarAction.share.title(for: window.editorMode, wording: wording),
-                        systemImage: PhonePageToolbarAction.share.systemImage(
-                            for: window.editorMode, wording: wording))
-                }
+                PhoneShareMenu(window: window, document: document)
             } else {
                 Button(
                     PhonePageToolbarAction.share.title(for: window.editorMode, wording: wording),
