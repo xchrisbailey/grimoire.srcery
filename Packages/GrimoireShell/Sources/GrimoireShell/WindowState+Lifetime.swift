@@ -46,7 +46,7 @@ public extension WindowState {
     func prepareProjectDeletion() async -> Bool {
         // Publication handoffs are resolved separately, without changing selection during a staged deletion.
         guard deferredDocuments.isEmpty else { return false }
-        while let doc = document, !doc.isDeletedElsewhere, doc.isDirty || doc.conflict != nil || doc.isWriting {
+        while let doc = document, !doc.isDeletedElsewhere, doc.isDirty || doc.hasConflict || doc.isWriting {
             guard await doc.save() else {
                 if let error = document?.saveError { actions.error = error }
                 bringToFront()
@@ -82,7 +82,7 @@ public extension WindowState {
     }
 
     private func saveAllForRelease() async -> Bool {
-        while let doc = document, !doc.isDeletedElsewhere, doc.isDirty || doc.conflict != nil || doc.isWriting {
+        while let doc = document, !doc.isDeletedElsewhere, doc.isDirty || doc.hasConflict || doc.isWriting {
             guard await doc.save() else { return false }
         }
         await resumePublishedDocuments()

@@ -28,13 +28,17 @@ public final class OpenDocument {
     public var text: String {
         didSet {
             guard text != oldValue else { return }
-            if !isClosed, !isDeletedElsewhere { scheduleAutosave() }
+            if !isClosed, !isDeletedElsewhere, !hasConflict { scheduleAutosave() }
         }
     }
     /// The text last read from or written to disk.
     public internal(set) var savedText: String
     /// Set when the file changed on disk while there were unsaved edits. Holds the disk text.
     public internal(set) var conflict: String?
+    /// Unresolved conflict versions reported by the file provider (such as iCloud Drive).
+    public internal(set) var conflictVersions: [FileConflictVersion] = []
+    /// Whether any local-vs-disk or file-provider conflict is currently unresolved.
+    public var hasConflict: Bool { conflict != nil || !conflictVersions.isEmpty }
     /// Set when the file disappeared outside Grimoire while open.
     public internal(set) var isDeletedElsewhere = false
     /// The last save failure, cleared by the next successful save.
@@ -44,7 +48,11 @@ public final class OpenDocument {
     public var isWriting: Bool { activeWrite != nil }
     public var autosaveDelay: Duration
     /// Where earlier versions are kept; nil keeps none.
-    public var versions: VersionStore?
+    public var versions: VersionStore? {
+        didSet {
+            keepConflictVersions(conflictVersions)
+        }
+    }
     /// Called with the file's URL after each write, since a write replaces the file.
     public var didSave: ((URL) -> Void)?
     /// Called with old and new URLs when the document follows a move or rename.
@@ -58,29 +66,52 @@ public final class OpenDocument {
     var writeGeneration: UInt64 = 0
     var isClosed = false
     var watcher: FolderWatcher?
+    var keptConflictVersionIDs: Set<String> = []
     let presenter: PagePresenter
+    let conflictVersionStore: any ConflictVersionStore
     let authorizeWrite: ((URL) throws -> Void)?
 
     /// Opens and reads `url` through `NSFileCoordinator` off the main actor. Throws if it can't be read.
     public static func open(
-        url: URL, autosaveDelay: Duration = .seconds(1),
+        url: URL,
+        autosaveDelay: Duration = .seconds(1),
+        versions: VersionStore? = nil,
+        conflictVersionStore: any ConflictVersionStore = FileVersionConflictStore(),
         authorizeWrite: ((URL) throws -> Void)? = nil
     ) async throws -> OpenDocument {
         let text = try await FileCoordination.readText(from: url)
-        return OpenDocument(url: url, text: text, autosaveDelay: autosaveDelay, authorizeWrite: authorizeWrite)
+        let unresolvedConflicts = await conflictVersionStore.unresolvedVersions(of: url)
+        return OpenDocument(
+            url: url,
+            text: text,
+            autosaveDelay: autosaveDelay,
+            versions: versions,
+            conflictVersions: unresolvedConflicts,
+            conflictVersionStore: conflictVersionStore,
+            authorizeWrite: authorizeWrite
+        )
     }
 
     private init(
-        url: URL, text: String, autosaveDelay: Duration,
+        url: URL,
+        text: String,
+        autosaveDelay: Duration,
+        versions: VersionStore?,
+        conflictVersions: [FileConflictVersion],
+        conflictVersionStore: any ConflictVersionStore,
         authorizeWrite: ((URL) throws -> Void)?
     ) {
         self.url = url
         self.text = text
         self.savedText = text
         self.autosaveDelay = autosaveDelay
+        self.versions = versions
+        self.conflictVersions = conflictVersions
+        self.conflictVersionStore = conflictVersionStore
         self.presenter = PagePresenter(url: url)
         self.authorizeWrite = authorizeWrite
         self.presenter.setDocument(self)
+        keepConflictVersions(conflictVersions)
         resumePresenter()
     }
 
@@ -102,7 +133,7 @@ public final class OpenDocument {
     /// Saves pending edits and waits for in-flight writes before suspension, never writing
     /// when `isDeletedElsewhere` or in conflict.
     public func flushForSuspension() async {
-        while !isClosed, !isDeletedElsewhere, conflict == nil, isDirty || isWriting {
+        while !isClosed, !isDeletedElsewhere, !hasConflict, isDirty || isWriting {
             guard await save() else { break }
         }
         if isWriting {
@@ -124,7 +155,7 @@ public final class OpenDocument {
             discard()
             return true
         }
-        while !isClosed, !isDeletedElsewhere, isDirty || conflict != nil || activeWrite != nil {
+        while !isClosed, !isDeletedElsewhere, isDirty || hasConflict || activeWrite != nil {
             guard await save() else {
                 if isDeletedElsewhere {
                     discard()
@@ -134,7 +165,7 @@ public final class OpenDocument {
             }
         }
         if isClosed {
-            return isDeletedElsewhere || (!isDirty && conflict == nil)
+            return isDeletedElsewhere || (!isDirty && !hasConflict)
         }
         discard()
         return true
@@ -155,7 +186,7 @@ public final class OpenDocument {
     /// blocks a release, and also while a pending move or trash holds the file: that
     /// hold is settled by recovery, not by discarding.
     public var releaseRefusal: ReleaseRefusal? {
-        if conflict != nil { return .conflict }
+        if hasConflict { return .conflict }
         guard isDirty, let saveError, !Self.isLifecycleHold(saveError) else { return nil }
         return .saveFailed(saveError)
     }
@@ -172,6 +203,7 @@ public final class OpenDocument {
         }
         discard()
         conflict = nil
+        conflictVersions = []
         saveError = nil
         text = savedText
         return .discarded
@@ -189,7 +221,7 @@ public final class OpenDocument {
         while let existing = activeWrite {
             _ = await existing.value
         }
-        guard !isClosed, !isDeletedElsewhere, conflict == nil else { return false }
+        guard !isClosed, !isDeletedElsewhere, !hasConflict else { return false }
         guard isDirty else { return true }
         return await write()
     }
@@ -200,7 +232,7 @@ public final class OpenDocument {
         autosave = nil
         activeWrite?.cancel()
         activeWrite = nil
-        guard !isClosed, !isDeletedElsewhere, conflict == nil else { return false }
+        guard !isClosed, !isDeletedElsewhere, !hasConflict else { return false }
         guard isDirty else { return true }
         return writeSync()
     }
@@ -231,30 +263,6 @@ public final class OpenDocument {
         presenter.updateURL(newURL)
         watch()
         didMove?(previousURL, newURL)
-    }
-
-    /// Resolves a conflict by writing the editor's text over the disk.
-    @discardableResult public func keepMine() async -> Bool {
-        autosave?.cancel()
-        autosave = nil
-        while let existing = activeWrite {
-            _ = await existing.value
-        }
-        guard !isClosed, !isDeletedElsewhere else { return false }
-        guard let disk = conflict else { return await save() }
-        return await write(conflictingText: disk)
-    }
-
-    /// Resolves a conflict by taking the disk's text.
-    public func loadTheirs() {
-        guard let disk = conflict else { return }
-        writeGeneration &+= 1
-        autosave?.cancel()
-        autosave = nil
-        conflict = nil
-        versions?.keep(text, of: url, reason: .conflict)
-        savedText = disk
-        text = disk
     }
 
     /// Keeps the editor's current text as a version, before a large change.

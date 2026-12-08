@@ -106,6 +106,7 @@ public final class WindowState {
     public var wording: Wording { preferences.wording }
     @ObservationIgnored var fileModesDefaults: UserDefaults
     @ObservationIgnored let versions: VersionStore
+    @ObservationIgnored let conflictVersionStore: any ConflictVersionStore
     @ObservationIgnored var openTask: Task<Void, Never>?
     @ObservationIgnored var pendingSelectionTask: Task<Void, Never>?
     @ObservationIgnored var openGeneration: UInt64 = 0
@@ -151,13 +152,15 @@ public final class WindowState {
         library: ProjectLibrary,
         preferences: Preferences = .shared,
         fileModesDefaults: UserDefaults = .standard,
-        versions: VersionStore = .standard
+        versions: VersionStore = .standard,
+        conflictVersionStore: any ConflictVersionStore = FileVersionConflictStore()
     ) {
         self.library = library
         self.preferences = preferences
         self.actions = FileActions(preferences: preferences)
         self.fileModesDefaults = fileModesDefaults
         self.versions = versions
+        self.conflictVersionStore = conflictVersionStore
         search.semantic = { [weak self] in self?.currentSemanticIndex() }
         actions.didCreate = { [weak self] created in
             guard let self else { return }

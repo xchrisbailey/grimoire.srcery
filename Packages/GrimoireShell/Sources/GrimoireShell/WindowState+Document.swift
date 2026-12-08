@@ -45,7 +45,10 @@ extension WindowState {
             }
             do {
                 let opened = try await OpenDocument.open(
-                    url: url, autosaveDelay: .seconds(preferences.autosaveDelay),
+                    url: url,
+                    autosaveDelay: .seconds(preferences.autosaveDelay),
+                    versions: versions,
+                    conflictVersionStore: conflictVersionStore,
                     authorizeWrite: { url in try context?.authorizeDocumentSave(at: url) })
                 guard !Task.isCancelled, isCurrentOpen(url: url, generation: generation, context: context) else {
                     opened.discard()
@@ -226,7 +229,7 @@ extension WindowState {
             openError = nil
             return true
         }
-        if doc.isDeletedElsewhere || (!doc.isDirty && doc.conflict == nil && !doc.isWriting) {
+        if doc.isDeletedElsewhere || (!doc.isDirty && !doc.hasConflict && !doc.isWriting) {
             workspace?.unregister(doc)
             doc.discard()
             cancelPendingOpen()
@@ -350,7 +353,7 @@ extension WindowState {
     public var canCloseImmediately: Bool {
         guard deferredDocuments.isEmpty, closeTask == nil else { return false }
         guard let document else { return true }
-        return document.isDeletedElsewhere || (!document.isDirty && document.conflict == nil && !document.isWriting)
+        return document.isDeletedElsewhere || (!document.isDirty && !document.hasConflict && !document.isWriting)
     }
 
     /// Closes a window synchronously when it has no unsaved edits, conflict, or pending handoffs.
