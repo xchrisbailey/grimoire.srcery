@@ -81,6 +81,7 @@ extension WindowState {
             self?.itemMoved(from: from, to: to)
         }
         document = opened
+        workspace?.register(opened)
         openError = nil
         rememberLastOpenedFile(url)
         if let pendingReveal, pendingReveal.url.standardizedFileURL == url.standardizedFileURL {
@@ -226,6 +227,7 @@ extension WindowState {
             return true
         }
         if doc.isDeletedElsewhere || (!doc.isDirty && doc.conflict == nil && !doc.isWriting) {
+            workspace?.unregister(doc)
             doc.discard()
             cancelPendingOpen()
             editor.cancelPendingReveal()
@@ -238,6 +240,7 @@ extension WindowState {
         let task = Task<Bool, Never> { @MainActor [weak self] in
             let closed = await doc.close()
             guard let self, closed else { return false }
+            self.workspace?.unregister(doc)
             if self.document === doc {
                 self.cancelPendingOpen()
                 self.editor.cancelPendingReveal()
@@ -284,6 +287,7 @@ extension WindowState {
     /// Closes a document deleted elsewhere without recreating its file on disk.
     public func closeDeletedDocument() {
         guard let document, document.isDeletedElsewhere else { return }
+        workspace?.unregister(document)
         document.discard()
         releaseDiscardedDocument()
     }
@@ -292,7 +296,10 @@ extension WindowState {
         guard let current = selectedFile else { return }
         guard (try? DestructiveLifecyclePlan.affects(url, document: current)) == true else { return }
         cancelPendingOpen()
-        document?.discard()
+        if let doc = document {
+            workspace?.unregister(doc)
+            doc.discard()
+        }
         document = nil
         selectedFile = nil
     }
@@ -301,6 +308,7 @@ extension WindowState {
     public func releaseDiscardedDocument() {
         cancelPendingOpen()
         editor.cancelPendingReveal()
+        if let doc = document { workspace?.unregister(doc) }
         document = nil
         openError = nil
         selectedFile = nil
@@ -351,7 +359,10 @@ extension WindowState {
         guard canCloseImmediately else { return false }
         cancelPendingOpen()
         editor.cancelPendingReveal()
-        document?.discard()
+        if let doc = document {
+            workspace?.unregister(doc)
+            doc.discard()
+        }
         document = nil
         openError = nil
         workspace?.deactivate()

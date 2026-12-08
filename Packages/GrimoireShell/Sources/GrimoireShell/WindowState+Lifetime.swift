@@ -111,6 +111,50 @@ public extension WindowState {
         return true
     }
 
+    /// Saves pending edits (waiting for in-flight writes) and removes folder watchers and
+    /// page presenters, holding platform background time when `withBackgroundTime` is provided.
+    func suspend() async {
+        if let withBackgroundTime {
+            await withBackgroundTime { [weak self] in
+                await self?.performSuspend()
+            }
+        } else {
+            await performSuspend()
+        }
+    }
+
+    /// Re-attaches folder watchers and page presenters, rescans project folders, updates the
+    /// search index, and checks the open page against the disk.
+    func resume() async {
+        let docs = document.map { [$0] } ?? []
+        if let workspace {
+            let moves = workspace.refreshLooseFiles()
+            for move in moves where move.id == selectedLooseFile {
+                if let selectedFile { itemMoved(from: selectedFile, to: move.to) }
+            }
+            reportWorkspaceError()
+            await workspace.resume(documents: docs)
+            workspaceScanned()
+        } else {
+            for doc in docs {
+                doc.resumePresenter()
+                await doc.checkDisk()
+            }
+        }
+    }
+
+    private func performSuspend() async {
+        let docs = document.map { [$0] } ?? []
+        if let workspace {
+            await workspace.suspend(documents: docs)
+        } else {
+            for doc in docs {
+                await doc.flushForSuspension()
+                doc.pausePresenter()
+            }
+        }
+    }
+
     /// After the open document refused to close: true once its edits were discarded. Otherwise the
     /// refusal stands, and a refusal that wasn't offered for discarding is shown rather than silent.
     func resolveRefusedClose() async -> Bool {

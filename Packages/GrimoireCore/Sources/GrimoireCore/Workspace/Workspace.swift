@@ -22,9 +22,15 @@ public final class Workspace {
     var watchers: [FolderRoot.ID: FolderWatcher] = [:]
     var scans: [FolderRoot.ID: Task<Void, Never>] = [:]
     public private(set) var isActive = false
+    public internal(set) var isSuspended = false
     /// Counts finished scans, so observers (the search index) can follow file changes even
     /// when a tree's shape stays the same.
     public private(set) var scanCount = 0
+    @ObservationIgnored var trackedDocuments: [ObjectIdentifier: WeakDocument] = [:]
+    @ObservationIgnored var desiredSuspended = false
+    @ObservationIgnored var lifecycleTask: Task<Void, Never>?
+    @ObservationIgnored var lifecycleTaskID: UInt64 = 0
+    @ObservationIgnored var suspensionGeneration: UInt64 = 0
     @ObservationIgnored var publishedCreations: [UUID: PublishedDocument] = [:]
     @ObservationIgnored var emptyOnceCreations: Set<UUID> = []
     @ObservationIgnored var templateAuthoringResults: [UUID: TemplateAuthoringResult] = [:]
@@ -43,6 +49,9 @@ public final class Workspace {
     /// bound since the last call.
     public func activate() {
         isActive = true
+        isSuspended = false
+        desiredSuspended = false
+        suspensionGeneration &+= 1
         sync()
         refreshTemplateAssignments()
     }
@@ -50,6 +59,9 @@ public final class Workspace {
     /// Stops watchers and gives up folder access.
     public func deactivate() {
         isActive = false
+        isSuspended = false
+        desiredSuspended = false
+        suspensionGeneration &+= 1
         for id in Array(accessed.keys) { release(id) }
         for id in Array(accessedFiles.keys) { releaseFile(id) }
         folders = []
@@ -163,6 +175,7 @@ public final class Workspace {
 
     /// Rescans one folder now, for example after a file operation.
     public func refresh(_ rootID: FolderRoot.ID) {
+        guard !isSuspended else { return }
         guard let url = folders.first(where: { $0.id == rootID })?.url else { return }
         scans[rootID]?.cancel()
         let scanner = scanner

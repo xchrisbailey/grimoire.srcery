@@ -99,6 +99,17 @@ public final class OpenDocument {
         watcher = nil
     }
 
+    /// Saves pending edits and waits for in-flight writes before suspension, never writing
+    /// when `isDeletedElsewhere` or in conflict.
+    public func flushForSuspension() async {
+        while !isClosed, !isDeletedElsewhere, conflict == nil, isDirty || isWriting {
+            guard await save() else { break }
+        }
+        if isWriting {
+            _ = await save()
+        }
+    }
+
     /// Re-attaches this page's `NSFilePresenter` and folder watcher when active again.
     public func resumePresenter() {
         guard !isClosed else { return }
