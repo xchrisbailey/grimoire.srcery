@@ -114,6 +114,8 @@ public final class WindowState {
 
     @ObservationIgnored public var confirmDiscard: ((ReleaseRefusal, String) -> Bool)?
     @ObservationIgnored public var confirmDiscardLoss: ((String) -> Bool)?
+    @ObservationIgnored public var confirmDiscardAsync: (@MainActor (ReleaseRefusal, String) async -> Bool)?
+    @ObservationIgnored public var confirmDiscardLossAsync: (@MainActor (String) async -> Bool)?
     @ObservationIgnored public var onBindFolders: (() -> Void)?
     @ObservationIgnored public var onGrantParentFolder: (() -> Void)?
     @ObservationIgnored public var onConnectSyncedFolder: ((SyncedFolder) -> Void)?
