@@ -116,19 +116,28 @@ extension EditorCore {
     }
 
     public func copyIntoAssets(_ file: URL, assets: URL) throws -> URL {
-        try FileManager.default.createDirectory(at: assets, withIntermediateDirectories: true)
+        try ensureAssetsDirectory(assets)
         let destination = FileOperations.uniqueURL(
             in: assets, baseName: file.deletingPathExtension().lastPathComponent, extension: file.pathExtension)
-        try FileManager.default.copyItem(at: file, to: destination)
+        try FileCoordination.copySync(from: file, to: destination)
         return destination
     }
 
     private func writePastedImage(_ data: Data, named name: String, assets: URL) throws -> URL {
-        try FileManager.default.createDirectory(at: assets, withIntermediateDirectories: true)
+        try ensureAssetsDirectory(assets)
         let base = (name as NSString).deletingPathExtension
         let destination = FileOperations.uniqueURL(in: assets, baseName: base, extension: "png")
-        try data.write(to: destination)
+        try FileCoordination.writeSync(data, to: destination, options: [])
         return destination
+    }
+
+    private func ensureAssetsDirectory(_ assets: URL) throws {
+        var isDirectory: ObjCBool = false
+        if !FileManager.default.fileExists(atPath: assets.path(percentEncoded: false), isDirectory: &isDirectory)
+            || !isDirectory.boolValue
+        {
+            try FileCoordination.createDirectorySync(at: assets, withIntermediateDirectories: true)
+        }
     }
 
     private static func timestamp() -> String {

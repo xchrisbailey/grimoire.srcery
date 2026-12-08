@@ -108,6 +108,52 @@ func syntheticProject(count: Int) -> [IndexSource] {
         second.update(from: Array(sources.dropLast()))
         #expect(second.passageCount < first.passageCount)
     }
+
+    @Test func semanticStoreFileStaysUncoordinated() async throws {
+        let file = FileManager.default.temporaryDirectory
+            .appending(path: "semantic-uncoordinated-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        let presenter = SemanticStorePresenter(url: file)
+        NSFileCoordinator.addFilePresenter(presenter)
+        defer { NSFileCoordinator.removeFilePresenter(presenter) }
+
+        let sources = syntheticProject(count: 4)
+        let first = SemanticIndex(file: file)
+        first.update(from: sources)
+        await first.waitUntilIndexed()
+        try await Task.sleep(for: .milliseconds(300))
+
+        let second = SemanticIndex(file: file)
+        #expect(second.passageCount == first.passageCount)
+        #expect(presenter.readCount == 0)
+        #expect(presenter.writeCount == 0)
+    }
+}
+
+private final class SemanticStorePresenter: NSObject, NSFilePresenter, @unchecked Sendable {
+    let presentedItemURL: URL?
+    let presentedItemOperationQueue = OperationQueue()
+    private let lock = NSLock()
+    private var _readCount = 0
+    private var _writeCount = 0
+
+    var readCount: Int { lock.withLock { _readCount } }
+    var writeCount: Int { lock.withLock { _writeCount } }
+
+    init(url: URL) {
+        self.presentedItemURL = url
+        self.presentedItemOperationQueue.maxConcurrentOperationCount = 2
+    }
+
+    func relinquishPresentedItem(toReader reader: @escaping @Sendable ((@Sendable () -> Void)?) -> Void) {
+        lock.withLock { _readCount += 1 }
+        reader(nil)
+    }
+
+    func relinquishPresentedItem(toWriter writer: @escaping @Sendable ((@Sendable () -> Void)?) -> Void) {
+        lock.withLock { _writeCount += 1 }
+        writer(nil)
+    }
 }
 
 /// The "done when" for #21: about a thousand pages, a question, an answer with citations,

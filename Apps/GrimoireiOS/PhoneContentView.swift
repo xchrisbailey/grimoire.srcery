@@ -27,7 +27,7 @@ struct PhoneContentView: View {
                 Colors.bg
             }
         }
-        .preferredColorScheme(preferredColorScheme)
+        .preferredColorScheme(ThemeLibrary.shared.appearance.colorScheme)
         .onAppear(perform: createWindowIfReady)
         .onChange(of: library.loadError == nil, createWindowIfReady)
     }
@@ -35,14 +35,6 @@ struct PhoneContentView: View {
     private func createWindowIfReady() {
         if window == nil, library.loadError == nil {
             window = controller.makeWindow()
-        }
-    }
-
-    private var preferredColorScheme: ColorScheme? {
-        switch ThemeLibrary.shared.appearance {
-        case .system: nil
-        case .light: .light
-        case .dark: .dark
         }
     }
 }

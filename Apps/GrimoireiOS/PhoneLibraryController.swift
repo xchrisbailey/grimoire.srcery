@@ -10,9 +10,10 @@ import UIKit
 final class PhoneLibraryController {
     let library: ProjectLibrary
     let preferences: Preferences
+    let themes: ThemeLibrary
+    let settingsSync: SettingsSync
     let fileModesDefaults: UserDefaults
     let versions: VersionStore
-    let settingsSync: SettingsSync?
     private let openExternalURL: (URL) -> Void
 
     /// Production initializer wired to iCloud key-value storage for projects and settings.
@@ -24,9 +25,9 @@ final class PhoneLibraryController {
             library: ProjectLibrary(keyValueStore: keyValueStore),
             preferences: preferences,
             themes: themes,
+            keyValueStore: keyValueStore,
             fileModesDefaults: .standard,
-            versions: .standard,
-            settingsSync: SettingsSync(preferences: preferences, themes: themes, keyValueStore: keyValueStore))
+            versions: .standard)
     }
 
     convenience init(
@@ -45,35 +46,36 @@ final class PhoneLibraryController {
             store: store,
             keyValueStore: keyValueStore,
             iCloudDriveRoot: iCloudDriveRoot)
-        let sync = keyValueStore.map {
-            SettingsSync(preferences: preferences, themes: themes, keyValueStore: $0)
-        }
         self.init(
             library: library,
             preferences: preferences,
             themes: themes,
+            keyValueStore: keyValueStore ?? InMemoryKeyValueStore(),
             fileModesDefaults: fileModesDefaults,
             versions: versions,
-            settingsSync: sync,
             openExternalURL: openExternalURL)
     }
 
     init(
         library: ProjectLibrary,
         preferences: Preferences = .shared,
-        themes _: ThemeLibrary = .shared,
+        themes: ThemeLibrary = .shared,
+        keyValueStore: any KeyValueStore = InMemoryKeyValueStore(),
         fileModesDefaults: UserDefaults = .standard,
         versions: VersionStore = .standard,
-        settingsSync: SettingsSync? = nil,
         openExternalURL: @escaping (URL) -> Void = { url in
             UIApplication.shared.open(url)
         }
     ) {
         self.library = library
         self.preferences = preferences
+        self.themes = themes
+        self.settingsSync = SettingsSync(
+            preferences: preferences,
+            themes: themes,
+            keyValueStore: keyValueStore)
         self.fileModesDefaults = fileModesDefaults
         self.versions = versions
-        self.settingsSync = settingsSync
         self.openExternalURL = openExternalURL
     }
 

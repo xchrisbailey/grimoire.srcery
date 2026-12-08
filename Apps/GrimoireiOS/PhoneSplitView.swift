@@ -31,6 +31,9 @@ struct PhoneSplitView: View {
             }
         }
         .modifier(PhoneProjectObserver(window: window))
+        .sheet(isPresented: $window.showsSettings) {
+            PhoneSettingsSheet()
+        }
     }
 
     private var detailTitle: String {

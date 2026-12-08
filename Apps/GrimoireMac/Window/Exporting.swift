@@ -28,7 +28,7 @@ extension WindowState {
     func exportHTML() {
         guard let html = screenHTML(), let url = askWhereToSave(type: .html, extension: "html") else { return }
         do {
-            try Data(html.utf8).write(to: url, options: .atomic)
+            try FileCoordination.writeSync(Data(html.utf8), to: url)
         } catch {
             actions.error = error
         }
@@ -38,7 +38,8 @@ extension WindowState {
         guard let url = askWhereToSave(type: .pdf, extension: "pdf") else { return }
         Task {
             do {
-                try await makePDF().write(to: url, options: .atomic)
+                let pdf = try await makePDF()
+                try await FileCoordination.write(pdf, to: url)
             } catch {
                 actions.error = error
             }

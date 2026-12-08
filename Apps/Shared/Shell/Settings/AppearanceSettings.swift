@@ -44,6 +44,7 @@ struct AppearanceSettings: View {
         ScrollView {
             content
         }
+        .background(Colors.bg)
         #endif
     }
 
@@ -56,11 +57,13 @@ struct AppearanceSettings: View {
                 Text("Dark").tag(AppearanceMode.dark)
             }
             .pickerStyle(.segmented)
+            #if os(macOS)
             .fixedSize()
+            #endif
 
             #if os(macOS)
             if capabilities.showsFontAndTextSize {
-                fonts
+                AppearanceFontsSection(preferences: preferences)
             }
             #endif
 
@@ -117,6 +120,9 @@ struct AppearanceSettings: View {
             #endif
 
             wording
+
+            Button("Restore Defaults", action: restoreDefaults)
+                .buttonStyle(.bordered)
         }
         .padding(Space.s5)
     }
@@ -127,6 +133,7 @@ struct AppearanceSettings: View {
                 ThemeRow(
                     theme: theme, isLight: theme.id == themes.lightTheme.id,
                     isDark: theme.id == themes.darkTheme.id,
+                    allowsRemoval: capabilities.showsThemeImport,
                     useForLight: { themes.setLightTheme(theme.id) },
                     useForDark: { themes.setDarkTheme(theme.id) },
                     remove: { removing = theme })
@@ -150,61 +157,11 @@ struct AppearanceSettings: View {
         }
     }
 
-    #if os(macOS)
-    /// The prose and code families and sizes, applied to open editors as they change.
-    private var fonts: some View {
-        VStack(alignment: .leading, spacing: Space.s3) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Fonts")
-                    .bedrockType(.title3)
-                Spacer()
-                Button("Restore Default Fonts") { preferences.resetFonts() }
-                    .disabled(usesDefaultFonts)
-            }
-            Grid(alignment: .leading, horizontalSpacing: Space.s3, verticalSpacing: Space.s2) {
-                GridRow {
-                    Text("Prose")
-                        .gridColumnAlignment(.trailing)
-                    FontPicker(
-                        title: String(localized: "Prose font"), family: $preferences.proseFont,
-                        brandFamily: Preferences.defaultProseFont, monospacedOnly: false
-                    )
-                    .labelsHidden()
-                    sizeStepper(String(localized: "Prose size"), value: $preferences.proseSize, in: 11...28)
-                }
-                GridRow {
-                    Text("Code")
-                    FontPicker(
-                        title: String(localized: "Code font"), family: $preferences.codeFont,
-                        brandFamily: Preferences.defaultCodeFont, monospacedOnly: true
-                    )
-                    .labelsHidden()
-                    sizeStepper(String(localized: "Code size"), value: $preferences.codeSize, in: 10...24)
-                }
-            }
-        }
-    }
-
-    private var usesDefaultFonts: Bool {
-        preferences.proseFont == Preferences.defaultProseFont && preferences.proseSize == 15.5
-            && preferences.codeFont == Preferences.defaultCodeFont && preferences.codeSize == 14
-    }
-
-    private func sizeStepper(_ title: String, value: Binding<Double>, in range: ClosedRange<Double>) -> some View {
-        Stepper(value: value, in: range, step: 0.5) {
-            Text("\(value.wrappedValue.formatted(.number.precision(.fractionLength(0...1)))) pt")
-                .monospacedDigit()
-                .frame(minWidth: 44, alignment: .trailing)
-        }
-        .accessibilityLabel(title)
-        .fixedSize()
-    }
-    #endif
-
     /// Themes made for this appearance first, then the rest.
     private func themePicker(
         _ title: String, dark: Bool, selection: String, set: @escaping @Sendable @MainActor (String) -> Void
     ) -> some View {
+        #if os(macOS)
         Picker(title, selection: Binding(get: { selection }, set: set)) {
             ForEach(themes.themes.filter { $0.isDark == dark }) { theme in
                 Text(theme.name).tag(theme.id)
@@ -215,6 +172,20 @@ struct AppearanceSettings: View {
             }
         }
         .fixedSize()
+        #else
+        LabeledContent(title) {
+            Picker(title, selection: Binding(get: { selection }, set: set)) {
+                ForEach(themes.themes.filter { $0.isDark == dark }) { theme in
+                    Text(theme.name).tag(theme.id)
+                }
+                Divider()
+                ForEach(themes.themes.filter { $0.isDark != dark }) { theme in
+                    Text(theme.name).tag(theme.id)
+                }
+            }
+            .labelsHidden()
+        }
+        #endif
     }
 
     #if os(macOS)
@@ -254,6 +225,13 @@ struct AppearanceSettings: View {
         #endif
     }
 
+    private func restoreDefaults() {
+        ShellSettings.resetAppearance(preferences, themes: themes, capabilities: capabilities)
+        #if os(macOS)
+        themes.applyAppearance()
+        #endif
+    }
+
     #if os(macOS)
     private func chooseFile() {
         let panel = NSOpenPanel()
@@ -278,85 +256,5 @@ struct AppearanceSettings: View {
     private struct ImportFailure {
         var title: String
         var message: String
-    }
-}
-
-/// One theme: a strip of its colors, its name and where it came from, and which
-/// appearance uses it.
-private struct ThemeRow: View {
-    let theme: Theme
-    let isLight: Bool
-    let isDark: Bool
-    let useForLight: () -> Void
-    let useForDark: () -> Void
-    let remove: () -> Void
-
-    var body: some View {
-        HStack(spacing: Space.s3) {
-            HStack(spacing: Space.s0) {
-                ForEach(Array(swatches.enumerated()), id: \.offset) { _, color in
-                    Rectangle().fill(Color(color))
-                }
-            }
-            .frame(width: 110, height: 26)
-            .clipShape(.rect(cornerRadius: Radius.sm))
-            .overlay { RoundedRectangle(cornerRadius: Radius.sm).strokeBorder(Colors.border) }
-
-            VStack(alignment: .leading, spacing: Space.s0) {
-                Text(theme.name)
-                    .bedrockType(.callout)
-                    .foregroundStyle(Colors.text)
-                Text(origin)
-                    .bedrockType(.caption)
-                    .foregroundStyle(Colors.textMuted)
-            }
-            Spacer(minLength: Space.s2)
-            pill(String(localized: "Light"), isOn: isLight, action: useForLight)
-            pill(String(localized: "Dark"), isOn: isDark, action: useForDark)
-        }
-        .padding(.horizontal, Space.s3)
-        .padding(.vertical, Space.s3)
-        .background(Colors.bgSurface, in: .rect(cornerRadius: Radius.md))
-        .overlay {
-            RoundedRectangle(cornerRadius: Radius.md)
-                .strokeBorder(isLight || isDark ? Colors.primary : Colors.border)
-        }
-        .contextMenu {
-            Button("Use for Light", action: useForLight)
-            Button("Use for Dark", action: useForDark)
-            if case .imported = theme.origin {
-                Divider()
-                Button("Remove Theme…", role: .destructive, action: remove)
-            }
-        }
-    }
-
-    private var swatches: [PaletteColor] {
-        let palette = theme.palette
-        return [palette.page, palette.ink, palette.magic, palette.caret, palette.callout]
-    }
-
-    private var origin: String {
-        switch theme.origin {
-        case .builtIn: String(localized: "Built in")
-        case .imported(let fileName): String(localized: "Imported from \(fileName)")
-        }
-    }
-
-    private func pill(_ title: String, isOn: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title.uppercased())
-                .bedrockType(.caption)
-                .padding(.horizontal, Space.s2)
-                .padding(.vertical, Space.s1)
-                .foregroundStyle(isOn ? Colors.onPrimary : Colors.textMuted)
-                .background(isOn ? Colors.primary : Colors.bgSubtle, in: .capsule)
-                #if os(iOS)
-            .frame(minWidth: 44, minHeight: 44)
-            .contentShape(.rect)
-                #endif
-        }
-        .buttonStyle(.plain)
-        .help(isOn ? Text("Used in \(title) mode") : Text("Use in \(title) mode"))
     }
 }

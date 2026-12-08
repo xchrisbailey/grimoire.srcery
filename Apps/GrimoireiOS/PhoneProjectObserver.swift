@@ -14,8 +14,8 @@ struct PhoneProjectObserver: ViewModifier {
             .onChange(of: window.project == nil) { Task { await window.reconcileDeletedProject() } }
             .onChange(of: window.workspace?.scanCount) { window.workspaceScanned() }
             .onChange(of: window.workspace?.lastError != nil) { window.reportWorkspaceError() }
-            .onChange(of: Preferences.shared.fileExtensions(for: window.project)) { window.preferencesChanged() }
-            .onChange(of: Preferences.shared.autosaveDelay) { window.preferencesChanged() }
-            .onChange(of: Preferences.shared.fileListing) { window.preferencesChanged() }
+            .onChange(of: window.preferences.fileExtensions(for: window.project)) { window.preferencesChanged() }
+            .onChange(of: window.preferences.autosaveDelay) { window.preferencesChanged() }
+            .onChange(of: window.preferences.fileListing) { window.preferencesChanged() }
     }
 }
