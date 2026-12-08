@@ -6,6 +6,7 @@ import Observation
 @MainActor @Observable
 final class EditorAccessoryModel {
     var isShowingBlockMenu = false
+    var streaming: StreamingHintState?
     var canUndo = false
     var canRedo = false
     var wording: Wording = .plain

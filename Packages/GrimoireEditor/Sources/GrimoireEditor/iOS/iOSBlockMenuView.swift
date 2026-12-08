@@ -37,7 +37,7 @@ struct EditorBlockMenuView: View {
             Divider()
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Space.s0) {
-                    if model.items.isEmpty {
+                    if model.items.isEmpty && !model.showsIntelligenceUnavailableNote {
                         Text(model.emptyState)
                             .bedrockType(.callout)
                             .foregroundStyle(Colors.textMuted)
@@ -50,6 +50,13 @@ struct EditorBlockMenuView: View {
                                 choose(at: position)
                             }
                         }
+                    }
+                    if model.showsIntelligenceUnavailableNote, let message = model.intelligenceUnavailableMessage {
+                        if !model.items.isEmpty {
+                            Divider()
+                                .padding(.vertical, Space.s1)
+                        }
+                        EditorBlockMenuUnavailableRow(message: message)
                     }
                 }
                 .padding(.vertical, Space.s1)

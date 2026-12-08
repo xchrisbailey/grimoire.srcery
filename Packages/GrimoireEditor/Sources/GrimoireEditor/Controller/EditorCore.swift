@@ -19,6 +19,16 @@ public final class EditorCore {
     public var onBeforeLargeEdit: ((Version.Reason) -> Void)?
     /// Whether the AI commands and selection actions are offered.
     public var intelligenceEnabled = false
+    /// Explanation shown when AI commands are unavailable in the block menu.
+    public var intelligenceUnavailableMessage: String?
+    /// True while system Writing Tools is actively editing the text view.
+    public var isWritingToolsActive = false
+    /// True while the editor text view is first responder (on-screen keyboard / accessory active).
+    public var isEditing = false {
+        didSet {
+            if isEditing != oldValue { proxy?.isEditing = isEditing }
+        }
+    }
     /// Whether brackets, quotes and backticks pair themselves and markers wrap a selection.
     public var autoPairs = true
     /// Whether straight quotes pair with curly quotes in prose.
@@ -233,6 +243,11 @@ public final class EditorCore {
 
     /// Prepares shortcut expansion and block-menu opening before a text change.
     public func shouldChangeText(in range: NSRange, replacementString text: String?) -> Bool {
+        if isWritingToolsActive {
+            pendingShortcut = false
+            pendingSlash = nil
+            return true
+        }
         // Shortcuts expand right after the character that completes them.
         pendingShortcut = !isApplying && mode == .preview && (text == " " || text == "`" || text == "~")
         pendingSlash = !isApplying && text == "/" ? range.location : nil

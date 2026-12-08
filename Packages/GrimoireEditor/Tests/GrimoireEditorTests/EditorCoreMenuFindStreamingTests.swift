@@ -135,6 +135,15 @@ import Testing
 
         core.intelligenceEnabled = false
         #expect(!core.editMenuItems(at: imageOffset).map(\.menuLabel).contains("Describe Image"))
+
+        core.intelligenceEnabled = true
+        let noImagesMenu = core.editMenuItems(at: imageOffset, includeImageActions: false).map(\.menuLabel)
+        #expect(!noImagesMenu.contains("Describe Image"))
+        #expect(!noImagesMenu.contains("Image to Markdown…"))
+        #expect(EditorCore.menuSymbol(for: "Rewrite") == "sparkles")
+        #expect(EditorCore.menuSymbol(for: "Shorten") == "sparkles")
+        #expect(EditorCore.menuSymbol(for: "Expand") == "sparkles")
+        #expect(EditorCore.menuSymbol(for: "Explain Code") == "sparkles")
     }
 }
 
@@ -228,6 +237,39 @@ import Testing
         #expect(failure != nil)
         #expect(failCore.text == sample)
         #expect(!failCore.isStreaming)
+    }
+
+    @Test func proxyExposesStreamingKeepDiscardAndWritingToolsPausesSlashAndShortcuts() async {
+        let (core, fake) = makeCore("Hello world", caret: 0)
+        let proxy = EditorProxy()
+        core.proxy = proxy
+        proxy.core = core
+
+        core.isWritingToolsActive = true
+        fake.simulateTyping("/h1 ")
+        #expect(core.blockMenuSession == nil)
+        #expect(core.text.hasPrefix("/h1 "))
+        core.isWritingToolsActive = false
+
+        core.load("Hello world", flavor: .markdown)
+        core.streamInsertion(
+            makeStream(["Hi ", "there"]), replacing: NSRange(location: 0, length: 5), actionName: "Rewrite")
+        await waitUntilStreamingFinishes(core)
+        #expect(proxy.streamingHint?.isFinished == true)
+        #expect(proxy.isAwaitingKeep)
+
+        proxy.keepStreamedText()
+        #expect(!proxy.isStreaming)
+        #expect(proxy.streamingHint == nil)
+        #expect(core.text == "Hi there world")
+
+        core.streamInsertion(
+            makeStream(["Bye"]), replacing: NSRange(location: 0, length: 2), actionName: "Rewrite")
+        await waitUntilStreamingFinishes(core)
+        #expect(proxy.isAwaitingKeep)
+        proxy.discardStreamedText()
+        #expect(!proxy.isStreaming)
+        #expect(core.text == "Hi there world")
     }
 
     // MARK: - Find Matching & EditorProxy

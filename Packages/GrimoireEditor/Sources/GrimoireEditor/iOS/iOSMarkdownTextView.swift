@@ -17,6 +17,9 @@ public final class MarkdownTextView: UITextView {
 
     var onShouldChangeText: ((NSRange, String?) -> Bool)?
     var onDidChangeText: (() -> Void)?
+    var isStreamingActive: (() -> Bool)?
+    var onStreamingEscape: (() -> Bool)?
+    var onStreamingConfirm: (() -> Bool)?
     var editorUndoManager: UndoManager?
 
     var maxLineWidth: CGFloat = 680 {
@@ -162,6 +165,33 @@ public final class MarkdownTextView: UITextView {
     public override func paste(_ sender: Any?) {
         if onPaste?() == true { return }
         super.paste(sender)
+    }
+
+    public override var keyCommands: [UIKeyCommand]? {
+        var commands = super.keyCommands ?? []
+        if isStreamingActive?() == true {
+            commands.append(
+                UIKeyCommand(
+                    title: String(localized: "Discard"),
+                    action: #selector(handleStreamingEscapeCommand),
+                    input: UIKeyCommand.inputEscape,
+                    modifierFlags: []))
+            commands.append(
+                UIKeyCommand(
+                    title: String(localized: "Keep"),
+                    action: #selector(handleStreamingConfirmCommand),
+                    input: "\r",
+                    modifierFlags: []))
+        }
+        return commands.isEmpty ? nil : commands
+    }
+
+    @objc private func handleStreamingEscapeCommand() {
+        _ = onStreamingEscape?()
+    }
+
+    @objc private func handleStreamingConfirmCommand() {
+        _ = onStreamingConfirm?()
     }
 
     public override func scrollRangeToVisible(_ range: NSRange) {

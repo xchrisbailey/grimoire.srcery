@@ -159,6 +159,33 @@ import Testing
         #expect(tableMenu.map(\.itemTitle).contains("Insert Row Above"))
         #expect(tableMenu.map(\.itemTitle).contains("Format Table"))
     }
+
+    @Test func blockMenuExplainsUnavailableIntelligenceOnlyWhenRelevant() {
+        let (core, fake) = makeCore("", caret: 0, freshDefaults: true)
+        core.intelligenceEnabled = false
+        core.intelligenceUnavailableMessage = "This iPhone can't run Apple Intelligence."
+
+        core.openBlockMenu()
+        #expect(core.blockMenu.showsIntelligenceUnavailableNote)
+        #expect(core.blockMenu.intelligenceUnavailableMessage == "This iPhone can't run Apple Intelligence.")
+        #expect(!core.blockMenu.items.contains { $0.id == "summarize" })
+
+        fake.simulateTyping("h2")
+        #expect(!core.blockMenu.showsIntelligenceUnavailableNote)
+
+        core.closeBlockMenu()
+        core.load("", flavor: .markdown)
+        fake.editorSelection = NSRange(location: 0, length: 0)
+        core.openBlockMenu()
+        fake.simulateTyping("sum")
+        #expect(core.blockMenu.showsIntelligenceUnavailableNote)
+
+        core.closeBlockMenu()
+        core.intelligenceEnabled = true
+        core.openBlockMenu()
+        #expect(!core.blockMenu.showsIntelligenceUnavailableNote)
+        #expect(core.blockMenu.items.contains { $0.id == "summarize" })
+    }
 }
 
 extension EditorMenuItem {

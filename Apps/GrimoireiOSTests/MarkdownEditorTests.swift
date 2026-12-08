@@ -1,6 +1,7 @@
 import Foundation
 import GrimoireCore
 import GrimoireShell
+import SwiftUI
 import Testing
 import UIKit
 
@@ -271,6 +272,72 @@ struct MarkdownEditorTests {
             x: textView.textContainerInset.left + textView.textContainer.lineFragmentPadding + 4,
             y: line?.midY ?? 0)
         #expect(textView.taskLine(at: point) == taskOffset)
+    }
+
+    @Test func writingToolsBehaviorAndLifecycleReflectIntelligenceSettingAndPauseMarkdownShortcuts() {
+        let controller = EditorController()
+        let textView = controller.textView
+        #expect(!controller.intelligenceEnabled)
+        #expect(textView.writingToolsBehavior == .none)
+
+        controller.intelligenceEnabled = true
+        #expect(textView.writingToolsBehavior == .complete)
+
+        controller.intelligenceEnabled = false
+        #expect(textView.writingToolsBehavior == .none)
+
+        var reasons: [Version.Reason] = []
+        var changes: [String] = []
+        controller.onBeforeLargeEdit = { reasons.append($0) }
+        controller.onTextChange = { changes.append($0) }
+        controller.intelligenceEnabled = true
+        controller.load("Hello world", flavor: .markdown)
+
+        controller.openBlockMenuFromAccessory()
+        #expect(controller.isBlockMenuOpen)
+
+        controller.textViewWritingToolsWillBegin(textView)
+        #expect(!controller.isBlockMenuOpen)
+        #expect(reasons == [.intelligence])
+        #expect(controller.core.isWritingToolsActive)
+
+        let replaceRange = (controller.text as NSString).range(of: "world")
+        let allowSlash = controller.textView(
+            textView, shouldChangeTextInRanges: [NSValue(range: replaceRange)], replacementText: "/h1 (")
+        #expect(allowSlash)
+        textView.textStorage.replaceCharacters(in: replaceRange, with: "/h1 (")
+        controller.textViewDidChange(textView)
+        #expect(!controller.isBlockMenuOpen)
+        #expect(controller.text == "Hello /h1 (")
+
+        controller.textViewWritingToolsDidEnd(textView)
+        #expect(!controller.core.isWritingToolsActive)
+        #expect(changes.last == "Hello /h1 (")
+    }
+
+    @Test func markdownEditorIntelligenceModifierWiresControllerAndStatus() {
+        var text = "Hello"
+        let binding = Binding(get: { text }, set: { text = $0 })
+        let proxy = EditorProxy()
+        var receivedCasts: [IntelligenceCast] = []
+        let editor = MarkdownEditor(text: binding, fileURL: nil)
+            .proxy(proxy)
+            .intelligence(enabled: true, unavailableMessage: "Unavailable") { cast in
+                receivedCasts.append(cast)
+            }
+
+        let uiWindow = UIWindow(frame: CGRect(x: 0, y: 0, width: 400, height: 600))
+        let host = UIHostingController(rootView: editor)
+        host.view.frame = uiWindow.bounds
+        uiWindow.addSubview(host.view)
+        uiWindow.makeKeyAndVisible()
+        host.view.layoutIfNeeded()
+
+        #expect(proxy.hasEditor)
+        #expect(proxy.core?.intelligenceEnabled == true)
+        #expect(proxy.core?.intelligenceUnavailableMessage == "Unavailable")
+        proxy.core?.castIntelligence(named: "continue", trigger: 5..<5)
+        #expect(receivedCasts.last?.command == "continue")
     }
 
     // MARK: - Helpers

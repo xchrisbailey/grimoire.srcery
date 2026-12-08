@@ -1,0 +1,47 @@
+#if os(iOS)
+import Foundation
+
+extension EditorController {
+    /// Streams `stream`'s text (the whole response so far, each time) in place of `range`.
+    /// When it finishes, Keep keeps it as one undoable edit and Discard removes it.
+    public func streamInsertion(
+        _ stream: AsyncThrowingStream<String, Error>, replacing range: NSRange, actionName: String,
+        onError: @escaping (Error) -> Void = { _ in }
+    ) {
+        core.streamInsertion(stream, replacing: range, actionName: actionName, onError: onError)
+    }
+
+    public var isStreaming: Bool { core.isStreaming }
+
+    /// True once a response has finished arriving and waits to be kept or discarded.
+    public var isAwaitingKeep: Bool { core.isAwaitingKeep }
+
+    /// Keeps the response as one undoable edit.
+    public func keepStreamedText() {
+        core.keepStreamedText()
+        syncUndoState()
+    }
+
+    /// Stops the response and puts back what it replaced.
+    public func discardStreamedText() {
+        core.discardStreamedText()
+        syncUndoState()
+    }
+
+    /// Handles hardware-keyboard Escape while streaming or awaiting keep.
+    @discardableResult
+    public func handleStreamingEscape() -> Bool {
+        let handled = core.handleStreamingKey(.escape)
+        if handled { syncUndoState() }
+        return handled
+    }
+
+    /// Handles hardware-keyboard Return while awaiting keep.
+    @discardableResult
+    public func handleStreamingConfirm() -> Bool {
+        let handled = core.handleStreamingKey(.confirm)
+        if handled { syncUndoState() }
+        return handled
+    }
+}
+#endif

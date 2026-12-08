@@ -40,6 +40,28 @@ public final class EditorController: NSObject {
         set { core.proxy = newValue }
     }
 
+    /// Whether Apple Intelligence commands and Writing Tools are offered in this editor.
+    public var intelligenceEnabled: Bool {
+        get { core.intelligenceEnabled }
+        set {
+            guard newValue != core.intelligenceEnabled else { return }
+            core.intelligenceEnabled = newValue
+            applyWritingToolsBehavior()
+        }
+    }
+
+    /// Plain explanation shown in the block menu when Apple Intelligence isn't available.
+    public var intelligenceUnavailableMessage: String? {
+        get { core.intelligenceUnavailableMessage }
+        set { core.intelligenceUnavailableMessage = newValue }
+    }
+
+    /// Runs an AI command the editor planned.
+    public var onIntelligence: ((IntelligenceCast) -> Void)? {
+        get { core.onIntelligence }
+        set { core.onIntelligence = newValue }
+    }
+
     public var revealsAllMarkers: Bool {
         get { core.revealsAllMarkers }
         set { core.revealsAllMarkers = newValue }
@@ -126,6 +148,7 @@ public final class EditorController: NSObject {
         configureAccessory()
         applyChrome(styler.theme)
         applyTextChecking()
+        applyWritingToolsBehavior()
     }
 
     private func configureTextView() {
@@ -139,6 +162,15 @@ public final class EditorController: NSObject {
         }
         textView.onDidChangeText = { [weak self] in
             self?.core.didChangeText()
+        }
+        textView.isStreamingActive = { [weak self] in
+            self?.core.isStreaming ?? false
+        }
+        textView.onStreamingEscape = { [weak self] in
+            self?.handleStreamingEscape() ?? false
+        }
+        textView.onStreamingConfirm = { [weak self] in
+            self?.handleStreamingConfirm() ?? false
         }
         textView.onToggleTask = { [weak self] offset in
             self?.core.toggleTask(at: offset)
@@ -227,6 +259,10 @@ public final class EditorController: NSObject {
         }
     }
 
+    private func applyWritingToolsBehavior() {
+        textView.writingToolsBehavior = intelligenceEnabled ? .complete : .none
+    }
+
     public func load(_ text: String, flavor: DocumentFlavor) {
         textView.caretLineColor = mode == .raw ? styler.theme.lineHighlight : nil
         core.load(text, flavor: flavor)
@@ -268,6 +304,19 @@ extension EditorController: UITextViewDelegate {
         replacementText text: String
     ) -> Bool {
         guard ranges.count == 1, let range = ranges.first?.rangeValue else { return true }
+        if core.isWritingToolsActive || self.textView.isWritingToolsActive {
+            return core.shouldChangeText(in: range, replacementString: text)
+        }
+        if !core.isApplying, core.isStreaming {
+            if text == "\n" {
+                _ = handleStreamingConfirm()
+                return false
+            }
+            if core.handleStreamingKey(.other) {
+                return false
+            }
+            syncUndoState()
+        }
         if !core.isApplying, !self.textView.isComposingText,
             handleKeyboardEdit(in: range, replacementText: text)
         {
@@ -322,10 +371,34 @@ extension EditorController: UITextViewDelegate {
         syncUndoState()
     }
 
+    public func textViewDidBeginEditing(_ textView: UITextView) {
+        core.isEditing = true
+    }
+
+    public func textViewDidEndEditing(_ textView: UITextView) {
+        core.isEditing = false
+    }
+
     public func textViewDidChangeSelection(_ textView: UITextView) {
         guard !isLoading else { return }
+        core.keepStreamedTextIfFinished()
         self.textView.updateSelectionDisplay()
         core.didChangeSelection()
+    }
+
+    public func textViewWritingToolsWillBegin(_ textView: UITextView) {
+        core.closeBlockMenu()
+        core.keepStreamedTextIfFinished()
+        core.isWritingToolsActive = true
+        core.onBeforeLargeEdit?(.intelligence)
+    }
+
+    public func textViewWritingToolsDidEnd(_ textView: UITextView) {
+        core.isWritingToolsActive = false
+        self.textView.updatePlaceholderVisibility()
+        core.restyleAll()
+        core.didChangeText()
+        syncUndoState()
     }
 
     public func textView(

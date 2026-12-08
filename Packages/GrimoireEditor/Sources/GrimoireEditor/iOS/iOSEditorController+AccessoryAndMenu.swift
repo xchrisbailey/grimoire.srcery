@@ -23,6 +23,9 @@ extension EditorController {
         core.onBlockMenuClose = { [weak self] in
             self?.accessory.closeBlockMenu(for: self?.textView)
         }
+        core.onStreamingChange = { [weak self] state in
+            self?.accessory.updateStreaming(state, for: self?.textView)
+        }
 
         let center = NotificationCenter.default
         let names: [Notification.Name] = [
@@ -58,6 +61,10 @@ extension EditorController {
             performRedo()
         case .dismissKeyboard:
             dismissKeyboard()
+        case .keepStreamed:
+            keepStreamedText()
+        case .discardStreamed:
+            discardStreamedText()
         }
     }
 
@@ -102,7 +109,8 @@ extension EditorController {
             misspelledWord: spelling?.word,
             spellingRange: spelling?.range,
             spellingSuggestions: spelling?.suggestions ?? [],
-            includeBlockMenu: true)
+            includeBlockMenu: true,
+            includeImageActions: false)
         let availability = core.blockMoveAvailability(at: range.location)
         let elements = uiMenuElements(from: items, moveAvailability: availability)
         return UIMenu(children: elements + suggestedActions)

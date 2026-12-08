@@ -57,6 +57,9 @@ public final class BlockMenuModel {
     public var selected = 0
     /// The wording the menu's own labels use, set with the title on every keystroke.
     public var wording: Wording = .plain
+    /// Explanation shown when Apple Intelligence actions are unavailable.
+    public var intelligenceUnavailableMessage: String?
+    public var showsIntelligenceUnavailableNote = false
     public var onChoose: ((Int) -> Void)?
 
     public init() {}

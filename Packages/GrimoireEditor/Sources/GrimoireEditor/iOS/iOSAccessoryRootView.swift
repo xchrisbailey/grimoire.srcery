@@ -14,6 +14,11 @@ struct EditorAccessoryRootView: View {
         Group {
             if model.isShowingBlockMenu {
                 EditorBlockMenuView(model: blockMenu, onClose: closeBlockMenu)
+            } else if let streaming = model.streaming {
+                EditorStreamingBarView(
+                    isFinished: streaming.isFinished,
+                    onKeep: keepStreamed,
+                    onDiscard: discardStreamed)
             } else {
                 EditorFormatBarView(
                     canUndo: model.canUndo,
@@ -23,10 +28,19 @@ struct EditorAccessoryRootView: View {
             }
         }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: model.isShowingBlockMenu)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: model.streaming != nil)
     }
 
     private func closeBlockMenu() {
         perform(.closeBlockMenu)
+    }
+
+    private func keepStreamed() {
+        perform(.keepStreamed)
+    }
+
+    private func discardStreamed() {
+        perform(.discardStreamed)
     }
 }
 
