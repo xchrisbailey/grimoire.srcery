@@ -9,8 +9,8 @@ public enum FileCoordination {
         attributes: .concurrent)
 
     /// Reads the file at `url` through `NSFileCoordinator` off the main actor.
-    public static func read(from url: URL) async throws -> Data {
-        try await coordinateRead(at: url) { actualURL in
+    public static func read(from url: URL, filePresenter: (any NSFilePresenter)? = nil) async throws -> Data {
+        try await coordinateRead(at: url, filePresenter: filePresenter) { actualURL in
             try Data(contentsOf: actualURL)
         }
     }
@@ -19,10 +19,12 @@ public enum FileCoordination {
     public static func coordinateRead<T: Sendable>(
         at url: URL,
         options: NSFileCoordinator.ReadingOptions = [],
+        filePresenter: (any NSFilePresenter)? = nil,
         _ body: @Sendable @escaping (URL) throws -> T
     ) async throws -> T {
         try Task.checkCancellation()
         let gate = CancelGate()
+        let presenterBox = UncheckedPresenter(filePresenter)
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 queue.async {
@@ -30,7 +32,7 @@ public enum FileCoordination {
                         continuation.resume(throwing: CancellationError())
                         return
                     }
-                    let coordinator = NSFileCoordinator(filePresenter: nil)
+                    let coordinator = NSFileCoordinator(filePresenter: presenterBox.value)
                     guard gate.setCoordinator(coordinator) else {
                         continuation.resume(throwing: CancellationError())
                         return
@@ -60,19 +62,20 @@ public enum FileCoordination {
     }
 
     /// Reads UTF-8 text from `url` through `NSFileCoordinator` off the main actor.
-    public static func readText(from url: URL) async throws -> String {
-        String(decoding: try await read(from: url), as: UTF8.self)
+    public static func readText(from url: URL, filePresenter: (any NSFilePresenter)? = nil) async throws -> String {
+        String(decoding: try await read(from: url, filePresenter: filePresenter), as: UTF8.self)
     }
 
     /// Synchronously executes `body` inside a coordinated read of `url`.
     public static func coordinateReadSync<T>(
         at url: URL,
         options: NSFileCoordinator.ReadingOptions = [],
+        filePresenter: (any NSFilePresenter)? = nil,
         _ body: (URL) throws -> T
     ) throws -> T {
         var coordinationError: NSError?
         var result: Result<T, any Error>?
-        NSFileCoordinator(filePresenter: nil).coordinate(
+        NSFileCoordinator(filePresenter: filePresenter).coordinate(
             readingItemAt: url, options: options, error: &coordinationError
         ) { actualURL in
             result = Result { try body(actualURL) }
@@ -83,21 +86,26 @@ public enum FileCoordination {
     }
 
     /// Synchronously reads `url` through `NSFileCoordinator`.
-    public static func readSync(from url: URL, options: Data.ReadingOptions = []) throws -> Data {
-        try coordinateReadSync(at: url) { actualURL in
+    public static func readSync(
+        from url: URL, options: Data.ReadingOptions = [], filePresenter: (any NSFilePresenter)? = nil
+    ) throws -> Data {
+        try coordinateReadSync(at: url, filePresenter: filePresenter) { actualURL in
             try Data(contentsOf: actualURL, options: options)
         }
     }
 
     /// Synchronously reads UTF-8 text from `url` through `NSFileCoordinator`.
-    public static func readTextSync(from url: URL) throws -> String {
-        String(decoding: try readSync(from: url), as: UTF8.self)
+    public static func readTextSync(from url: URL, filePresenter: (any NSFilePresenter)? = nil) throws -> String {
+        String(decoding: try readSync(from: url, filePresenter: filePresenter), as: UTF8.self)
     }
 
     /// Atomically writes `data` to `url` through `NSFileCoordinator` off the main actor.
-    public static func write(_ data: Data, to url: URL) async throws {
+    public static func write(
+        _ data: Data, to url: URL, filePresenter: (any NSFilePresenter)? = nil
+    ) async throws {
         try Task.checkCancellation()
         let gate = CancelGate()
+        let presenterBox = UncheckedPresenter(filePresenter)
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, any Error>) in
                 queue.async {
@@ -105,7 +113,7 @@ public enum FileCoordination {
                         continuation.resume(throwing: CancellationError())
                         return
                     }
-                    let coordinator = NSFileCoordinator(filePresenter: nil)
+                    let coordinator = NSFileCoordinator(filePresenter: presenterBox.value)
                     guard gate.setCoordinator(coordinator) else {
                         continuation.resume(throwing: CancellationError())
                         return
@@ -137,8 +145,11 @@ public enum FileCoordination {
     }
 
     /// Synchronously writes `data` to `url` through `NSFileCoordinator`, for termination.
-    public static func writeSync(_ data: Data, to url: URL, options: Data.WritingOptions = .atomic) throws {
-        try coordinateWriteSync(at: url) { actualURL in
+    public static func writeSync(
+        _ data: Data, to url: URL, options: Data.WritingOptions = .atomic,
+        filePresenter: (any NSFilePresenter)? = nil
+    ) throws {
+        try coordinateWriteSync(at: url, filePresenter: filePresenter) { actualURL in
             try data.write(to: actualURL, options: options)
         }
     }
@@ -147,11 +158,12 @@ public enum FileCoordination {
     public static func coordinateWriteSync<T>(
         at url: URL,
         options: NSFileCoordinator.WritingOptions = [],
+        filePresenter: (any NSFilePresenter)? = nil,
         _ body: (URL) throws -> T
     ) throws -> T {
         var coordinationError: NSError?
         var result: Result<T, any Error>?
-        NSFileCoordinator(filePresenter: nil).coordinate(
+        NSFileCoordinator(filePresenter: filePresenter).coordinate(
             writingItemAt: url, options: options, error: &coordinationError
         ) { actualURL in
             result = Result { try body(actualURL) }
@@ -190,10 +202,12 @@ public enum FileCoordination {
     }
 
     /// Moves or renames `source` to `destination` through `NSFileCoordinator`.
-    public static func moveSync(from source: URL, to destination: URL) throws {
+    public static func moveSync(
+        from source: URL, to destination: URL, filePresenter: (any NSFilePresenter)? = nil
+    ) throws {
         var coordinationError: NSError?
         var moveError: (any Error)?
-        let coordinator = NSFileCoordinator(filePresenter: nil)
+        let coordinator = NSFileCoordinator(filePresenter: filePresenter ?? scopedMovePresenter.value)
         coordinator.coordinate(
             writingItemAt: source, options: .forMoving,
             writingItemAt: destination, options: .forReplacing,
@@ -220,12 +234,25 @@ public enum FileCoordination {
 
     /// Moves the item at `url` to the Trash through `NSFileCoordinator`.
     @discardableResult
-    public static func trashSync(at url: URL) throws -> URL? {
-        try coordinateWriteSync(at: url, options: .forDeleting) { actualURL in
+    public static func trashSync(at url: URL, filePresenter: (any NSFilePresenter)? = nil) throws -> URL? {
+        try coordinateWriteSync(at: url, options: .forDeleting, filePresenter: filePresenter) { actualURL in
             var trashed: NSURL?
             try FileManager.default.trashItem(at: actualURL, resultingItemURL: &trashed)
             return trashed as URL?
         }
+    }
+    @TaskLocal static var scopedMovePresenter = UncheckedPresenter(nil)
+
+    static func withScopedMovePresenter<T>(_ presenter: (any NSFilePresenter)?, _ body: () throws -> T) rethrows -> T {
+        try $scopedMovePresenter.withValue(UncheckedPresenter(presenter), operation: body)
+    }
+}
+
+struct UncheckedPresenter: @unchecked Sendable {
+    let value: (any NSFilePresenter)?
+
+    init(_ value: (any NSFilePresenter)?) {
+        self.value = value
     }
 }
 

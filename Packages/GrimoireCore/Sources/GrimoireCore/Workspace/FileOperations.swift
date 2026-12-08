@@ -20,7 +20,9 @@ public enum FileOperations {
     /// Renames the item at `url`. A document renamed without an extension keeps its old one,
     /// so `potions` becomes `potions.md`.
     @discardableResult
-    public static func rename(_ url: URL, to newName: String) throws -> URL {
+    public static func rename(_ url: URL, to newName: String, filePresenter: (any NSFilePresenter)? = nil) throws
+        -> URL
+    {
         let destination = try renameDestination(url, to: newName)
         if destination.lastPathComponent == url.lastPathComponent { return url }
         // A case-only rename is allowed on case-insensitive volumes.
@@ -28,7 +30,7 @@ public enum FileOperations {
         if !isCaseChange, exists(destination) {
             throw FileOperationError.alreadyExists(destination.lastPathComponent)
         }
-        try FileCoordination.moveSync(from: url, to: destination)
+        try FileCoordination.moveSync(from: url, to: destination, filePresenter: filePresenter)
         return destination
     }
 
@@ -47,7 +49,7 @@ public enum FileOperations {
 
     /// Moves the item at `url` into `folder`.
     @discardableResult
-    public static func move(_ url: URL, into folder: URL) throws -> URL {
+    public static func move(_ url: URL, into folder: URL, filePresenter: (any NSFilePresenter)? = nil) throws -> URL {
         let source = url.standardizedFileURL
         let target = folder.standardizedFileURL
         if source.deletingLastPathComponent() == target { return url }
@@ -58,15 +60,15 @@ public enum FileOperations {
         if exists(destination) {
             throw FileOperationError.alreadyExists(url.lastPathComponent)
         }
-        try FileCoordination.moveSync(from: url, to: destination)
+        try FileCoordination.moveSync(from: url, to: destination, filePresenter: filePresenter)
         return destination
     }
 
     /// Moves the item at `url` to the Trash. Returns its URL in the Trash, when the system
     /// reports one.
     @discardableResult
-    public static func moveToTrash(_ url: URL) throws -> URL? {
-        try FileCoordination.trashSync(at: url)
+    public static func moveToTrash(_ url: URL, filePresenter: (any NSFilePresenter)? = nil) throws -> URL? {
+        try FileCoordination.trashSync(at: url, filePresenter: filePresenter)
     }
 
     /// `baseName.ext` in `folder`, or `baseName 2.ext`, `baseName 3.ext`… when taken.

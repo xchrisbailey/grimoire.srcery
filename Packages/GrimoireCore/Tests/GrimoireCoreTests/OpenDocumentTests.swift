@@ -167,6 +167,7 @@ import Testing
         #expect(try String(contentsOf: file, encoding: .utf8) == "saved async")
 
         presenter.holdWrites = false
+        try await until { !presenter.isWriteRelinquished }
         document.text = "saved sync"
         #expect(document.saveSync())
         #expect(presenter.writeCount == 2)
@@ -190,6 +191,7 @@ import Testing
 
         // Type while the coordinated write of "first" is waiting off the main actor.
         document.text = "second"
+        presenter.holdWrites = false
         presenter.releaseNextWrite()
 
         #expect(await firstSave.value)
@@ -199,8 +201,6 @@ import Testing
         #expect(try String(contentsOf: file, encoding: .utf8) == "first")
 
         // Autosave triggers the next coordinated write for "second".
-        try await until { presenter.writeHoldCount == 1 }
-        presenter.releaseNextWrite()
         try await until { !document.isDirty }
         #expect(document.savedText == "second")
         #expect(try String(contentsOf: file, encoding: .utf8) == "second")
@@ -227,10 +227,9 @@ import Testing
         try await Task.sleep(for: .milliseconds(30))
         #expect(presenter.writeHoldCount == 1)
 
+        presenter.holdWrites = false
         presenter.releaseNextWrite()
         #expect(await firstSave.value)
-        try await until { presenter.writeHoldCount == 1 }
-        presenter.releaseNextWrite()
         #expect(await secondSave.value)
 
         #expect(!document.isDirty)
@@ -274,6 +273,7 @@ final class CoordinatedTestPresenter: NSObject, NSFilePresenter, @unchecked Send
     private let lock = NSLock()
     private var _holdReads = false
     private var _holdWrites = false
+    private var _isWriteRelinquished = false
     private var _readCount = 0
     private var _writeCount = 0
     private var pendingReads: [() -> Void] = []
@@ -293,6 +293,7 @@ final class CoordinatedTestPresenter: NSObject, NSFilePresenter, @unchecked Send
     var writeCount: Int { lock.withLock { _writeCount } }
     var readHoldCount: Int { lock.withLock { pendingReads.count } }
     var writeHoldCount: Int { lock.withLock { pendingWrites.count } }
+    var isWriteRelinquished: Bool { lock.withLock { _isWriteRelinquished } }
 
     init(url: URL) {
         self.presentedItemURL = url
@@ -313,15 +314,19 @@ final class CoordinatedTestPresenter: NSObject, NSFilePresenter, @unchecked Send
     }
 
     func relinquishPresentedItem(toWriter writer: @escaping @Sendable ((@Sendable () -> Void)?) -> Void) {
+        let reacquire: @Sendable () -> Void = { [weak self] in
+            self?.lock.withLock { self?._isWriteRelinquished = false }
+        }
         let shouldHold: Bool = lock.withLock {
             _writeCount += 1
+            _isWriteRelinquished = true
             if _holdWrites {
-                pendingWrites.append { writer(nil) }
+                pendingWrites.append { writer(reacquire) }
                 return true
             }
             return false
         }
-        if !shouldHold { writer(nil) }
+        if !shouldHold { writer(reacquire) }
     }
 
     func releaseNextRead() {

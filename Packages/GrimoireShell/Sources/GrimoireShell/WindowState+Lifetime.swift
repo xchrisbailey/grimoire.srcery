@@ -46,7 +46,7 @@ public extension WindowState {
     func prepareProjectDeletion() async -> Bool {
         // Publication handoffs are resolved separately, without changing selection during a staged deletion.
         guard deferredDocuments.isEmpty else { return false }
-        while let doc = document, doc.isDirty || doc.conflict != nil || doc.isWriting {
+        while let doc = document, !doc.isDeletedElsewhere, doc.isDirty || doc.conflict != nil || doc.isWriting {
             guard await doc.save() else {
                 if let error = document?.saveError { actions.error = error }
                 bringToFront()
@@ -82,7 +82,7 @@ public extension WindowState {
     }
 
     private func saveAllForRelease() async -> Bool {
-        while let doc = document, doc.isDirty || doc.conflict != nil || doc.isWriting {
+        while let doc = document, !doc.isDeletedElsewhere, doc.isDirty || doc.conflict != nil || doc.isWriting {
             guard await doc.save() else { return false }
         }
         await resumePublishedDocuments()
@@ -95,6 +95,7 @@ public extension WindowState {
 
     /// Synchronous coordinated release check, kept for Mac app termination (#161).
     func prepareTermination() -> Bool {
+        if document?.isDeletedElsewhere == true { return true }
         if !saveSync() {
             switch offerToDiscard() {
             case .discarded:

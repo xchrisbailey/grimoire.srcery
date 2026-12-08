@@ -189,7 +189,8 @@ extension Workspace {
         do {
             let resolved = url.resolvingSymlinksInPath()
             _ = try eligibleTemplateReference(for: resolved)
-            bytes = try FileCoordination.coordinateReadSync(at: resolved) { coordinatedURL in
+            let presenter = OpenDocument.activePresenter(forOrInside: resolved)
+            bytes = try FileCoordination.coordinateReadSync(at: resolved, filePresenter: presenter) { coordinatedURL in
                 let target = coordinatedURL.resolvingSymlinksInPath()
                 // Pin the validated file, rejecting a last-component link substituted before opening.
                 let descriptor = open(

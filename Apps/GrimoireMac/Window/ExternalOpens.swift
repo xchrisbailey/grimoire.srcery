@@ -207,7 +207,8 @@ final class ExternalOpens {
             for window in affected where await !window.prepareProjectDeletion() { allowed = false }
             guard allowed else { return false }
             let needsSave = affected.contains {
-                $0.document?.isDirty == true || $0.document?.isWriting == true || !$0.deferredDocuments.isEmpty
+                ($0.document?.isDeletedElsewhere == false && $0.document?.isDirty == true)
+                    || $0.document?.isWriting == true || !$0.deferredDocuments.isEmpty
             }
             if !needsSave { break }
         }
