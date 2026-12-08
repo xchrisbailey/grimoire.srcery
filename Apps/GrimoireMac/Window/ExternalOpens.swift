@@ -12,10 +12,18 @@ import SwiftUI
 final class ExternalOpens {
     static let shared = ExternalOpens()
 
+    private let keyValueStore = UbiquitousKeyValueStore()
     /// The one library of the app, since files can arrive before any window exists.
-    let library = ProjectLibrary(keyValueStore: UbiquitousKeyValueStore())
+    let library: ProjectLibrary
+    /// Keeps shared preferences and theme selections in step through iCloud key-value storage.
+    let settingsSync: SettingsSync
     /// Opens a new project window. Set by the first window to appear.
     var openWindow: (() -> Void)?
+
+    private init() {
+        library = ProjectLibrary(keyValueStore: keyValueStore)
+        settingsSync = SettingsSync(preferences: .shared, themes: .shared, keyValueStore: keyValueStore)
+    }
 
     /// Finder's files arrive after the first windows appear but before launching ends, so
     /// windows hold off restoring until then.

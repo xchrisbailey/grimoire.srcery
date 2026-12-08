@@ -153,6 +153,8 @@ import Testing
         #expect(editorTheme.maxLineWidth == 100_000)
         #expect(editorTheme.tabWidth == 2)
         #expect(editorTheme.partsOfSpeech == [.verb, .noun])
+        #expect(editorTheme.proseFamily == Preferences.defaultProseFont)
+        #expect(editorTheme.codeFamily == Preferences.defaultCodeFont)
 
         preferences.checksSpelling = true
         preferences.checksGrammar = true
@@ -168,5 +170,120 @@ import Testing
         #expect(!preferences.checksSpelling)
         // Grammar preference stays as it was when spelling is off.
         #expect(preferences.checksGrammar)
+    }
+
+    @Test func syncedMissingThemeAndUninstalledFontsFallBackWithoutOverwritingSync() throws {
+        let scratch = try Scratch()
+        let cloud = InMemoryKeyValueCloud()
+        let macDefaults = TestDefaults()
+        let phoneDefaults = TestDefaults()
+        let macPrefs = Preferences(defaults: macDefaults)
+        let phonePrefs = Preferences(defaults: phoneDefaults)
+        let macThemes = ThemeLibrary(
+            folder: scratch.url.appending(path: "mac/themes", directoryHint: .isDirectory),
+            defaults: macDefaults)
+        let phoneThemes = ThemeLibrary(
+            folder: scratch.url.appending(path: "phone/themes", directoryHint: .isDirectory),
+            defaults: phoneDefaults)
+
+        let macKVS = InMemoryKeyValueStore(cloud: cloud)
+        let phoneKVS = InMemoryKeyValueStore(cloud: cloud)
+        let macSync = SettingsSync(preferences: macPrefs, themes: macThemes, keyValueStore: macKVS)
+        let phoneSync = SettingsSync(preferences: phonePrefs, themes: phoneThemes, keyValueStore: phoneKVS)
+        _ = (macSync, phoneSync)
+
+        macThemes.setLightTheme("imported.mac-only-light")
+        macThemes.setDarkTheme("imported.mac-only-dark")
+        macPrefs.proseFont = "Not Installed Prose"
+        macPrefs.codeFont = "Not Installed Code"
+
+        // Phone keeps synced choices intact for pass-through.
+        #expect(phoneThemes.lightThemeID == "imported.mac-only-light")
+        #expect(phoneThemes.darkThemeID == "imported.mac-only-dark")
+        #expect(phonePrefs.proseFont == "Not Installed Prose")
+        #expect(phonePrefs.codeFont == "Not Installed Code")
+
+        // Effective resolution falls back to defaults for each role.
+        let effectiveThemes = ShellSettings.effectiveThemeIDs(in: phoneThemes)
+        #expect(effectiveThemes.light == Theme.bedrockLight.id)
+        #expect(effectiveThemes.dark == Theme.bedrockDark.id)
+
+        let effectiveFonts = ShellSettings.effectiveFontFamilies(in: phonePrefs)
+        #expect(effectiveFonts.prose == Preferences.defaultProseFont)
+        #expect(effectiveFonts.code == Preferences.defaultCodeFont)
+
+        let editorTheme = phoneThemes.editorTheme(phonePrefs)
+        #expect(editorTheme.light.id == Theme.bedrockLight.id)
+        #expect(editorTheme.dark.id == Theme.bedrockDark.id)
+        #expect(editorTheme.proseFamily == Preferences.defaultProseFont)
+        #expect(editorTheme.codeFamily == Preferences.defaultCodeFont)
+    }
+
+    @Test func restoreDefaultsOnIOSResetsOnlyVisibleSettingsAcrossSyncedStores() throws {
+        let scratch = try Scratch()
+        let cloud = InMemoryKeyValueCloud()
+        let macDefaults = TestDefaults()
+        let phoneDefaults = TestDefaults()
+        let macPrefs = Preferences(defaults: macDefaults)
+        let phonePrefs = Preferences(defaults: phoneDefaults)
+        let macThemes = ThemeLibrary(
+            folder: scratch.url.appending(path: "mac/themes", directoryHint: .isDirectory),
+            defaults: macDefaults)
+        let phoneThemes = ThemeLibrary(
+            folder: scratch.url.appending(path: "phone/themes", directoryHint: .isDirectory),
+            defaults: phoneDefaults)
+        let macSync = SettingsSync(
+            preferences: macPrefs, themes: macThemes, keyValueStore: InMemoryKeyValueStore(cloud: cloud))
+        let phoneSync = SettingsSync(
+            preferences: phonePrefs, themes: phoneThemes, keyValueStore: InMemoryKeyValueStore(cloud: cloud))
+        _ = (macSync, phoneSync)
+
+        customizeEditorAndHiddenSettings(macPrefs, macThemes)
+        ShellSettings.resetEditor(phonePrefs, capabilities: .iOS)
+
+        expectVisibleEditorDefaults(macPrefs)
+        #expect(macPrefs.wordCount == .focusMode)
+        #expect(phonePrefs.wordCount == .focusMode)
+        #expect(macPrefs.proseFont == "Palatino")
+        #expect(macPrefs.codeFont == "Menlo")
+        #expect(macPrefs.showsLineNumbers)
+        #expect(!macPrefs.focusDimming)
+        #expect(macPrefs.focusUnit == .sentence)
+        #expect(macThemes.lightThemeID == "imported.custom-light")
+    }
+
+    private func customizeEditorAndHiddenSettings(_ prefs: Preferences, _ themes: ThemeLibrary) {
+        prefs.lineHeight = 2.1
+        prefs.maxLineWidth = 900
+        prefs.limitsLineWidth = false
+        prefs.autoPairs = false
+        prefs.highlightsSyntax = true
+        prefs.partsOfSpeech = [.noun]
+        prefs.showsMarkers = true
+        prefs.typewriterScrolling = true
+        prefs.readingSpeed = 310
+        prefs.tabWidth = 2
+        prefs.indentsWithTabs = true
+        prefs.wordCount = .focusMode
+        prefs.proseFont = "Palatino"
+        prefs.codeFont = "Menlo"
+        prefs.showsLineNumbers = true
+        prefs.focusDimming = false
+        prefs.focusUnit = .sentence
+        themes.setLightTheme("imported.custom-light")
+    }
+
+    private func expectVisibleEditorDefaults(_ prefs: Preferences) {
+        #expect(prefs.lineHeight == 1.7)
+        #expect(prefs.maxLineWidth == 680)
+        #expect(prefs.limitsLineWidth)
+        #expect(prefs.autoPairs)
+        #expect(!prefs.highlightsSyntax)
+        #expect(prefs.partsOfSpeech == Set(PartOfSpeech.allCases))
+        #expect(!prefs.showsMarkers)
+        #expect(!prefs.typewriterScrolling)
+        #expect(prefs.readingSpeed == 230)
+        #expect(prefs.tabWidth == 4)
+        #expect(!prefs.indentsWithTabs)
     }
 }

@@ -176,6 +176,18 @@ public enum ShellSettings {
     public static func effectiveThemeIDs(in library: ThemeLibrary) -> (light: String, dark: String) {
         (library.lightTheme.id, library.darkTheme.id)
     }
+
+    /// Returns the effective prose and code font families for this device, falling back to
+    /// the default font for each role when a synced font isn't installed without altering
+    /// the stored preference values.
+    public static func effectiveFontFamilies(
+        in preferences: Preferences,
+        isInstalled: (String) -> Bool = BrandFont.isFamilyInstalled
+    ) -> (prose: String, code: String) {
+        let prose = isInstalled(preferences.proseFont) ? preferences.proseFont : Preferences.defaultProseFont
+        let code = isInstalled(preferences.codeFont) ? preferences.codeFont : Preferences.defaultCodeFont
+        return (prose, code)
+    }
 }
 
 @MainActor
@@ -213,8 +225,9 @@ public extension ThemeLibrary {
         var theme = EditorTheme(light: lightTheme, dark: darkTheme)
         theme.bodySize = preferences.proseSize
         theme.codeSize = preferences.codeSize
-        theme.proseFamily = preferences.proseFont
-        theme.codeFamily = preferences.codeFont
+        let fonts = ShellSettings.effectiveFontFamilies(in: preferences)
+        theme.proseFamily = fonts.prose
+        theme.codeFamily = fonts.code
         theme.setLineHeight(preferences.lineHeight)
         // Without the limit the column fills the window.
         theme.maxLineWidth = preferences.limitsLineWidth ? preferences.maxLineWidth : 100_000

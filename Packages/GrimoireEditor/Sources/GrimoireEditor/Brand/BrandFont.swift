@@ -181,6 +181,17 @@ public enum BrandFont {
     /// The font files registered, for embedding in exported pages.
     public private(set) nonisolated(unsafe) static var registeredFontURLs: [URL] = []
 
+    /// Whether `family` is available on this device (either the bundled Geist/Geist Mono or
+    /// an installed system font).
+    public static func isFamilyInstalled(_ family: String) -> Bool {
+        guard !family.isEmpty else { return false }
+        if family == Self.family || family == Self.monoFamily { return true }
+        let attributes: [CFString: Any] = [kCTFontFamilyNameAttribute: family]
+        let font = CTFontCreateWithFontDescriptor(
+            CTFontDescriptorCreateWithAttributes(attributes as CFDictionary), 14, nil)
+        return (CTFontCopyFamilyName(font) as String) == family
+    }
+
     /// Whether Geist and Geist Mono have been registered.
     public static var isRegistered: Bool {
         lock.withLock { variableFonts[family] != nil && variableFonts[monoFamily] != nil }

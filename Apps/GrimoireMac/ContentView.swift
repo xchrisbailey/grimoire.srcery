@@ -159,6 +159,7 @@ private struct FollowsProject: ViewModifier {
             .onChange(of: Preferences.shared.fileExtensions(for: window.project)) { window.preferencesChanged() }
             .onChange(of: Preferences.shared.autosaveDelay) { window.preferencesChanged() }
             .onChange(of: Preferences.shared.fileListing) { window.preferencesChanged() }
+            .onChange(of: ThemeLibrary.shared.appearance) { ThemeLibrary.shared.applyAppearance() }
     }
 }
 
