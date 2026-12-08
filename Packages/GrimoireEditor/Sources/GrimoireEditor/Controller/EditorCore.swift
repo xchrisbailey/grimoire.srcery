@@ -159,6 +159,7 @@ public final class EditorCore {
     /// Replaces the whole text (opening a file, or a reload from disk). Clears undo.
     public func load(_ text: String, flavor: DocumentFlavor) {
         isLoading = true
+        if blockMenuSession != nil { closeBlockMenu() }
         lastText = text
         textView.editorText = text
         index = BlockIndex(text: text, flavor: flavor)
@@ -175,6 +176,7 @@ public final class EditorCore {
         load(text, flavor: flavor)
         let location = min(selection.location, (text as NSString).length)
         textView.editorSelection = NSRange(location: location, length: 0)
+        didChangeSelection()
     }
 
     // MARK: - Styling

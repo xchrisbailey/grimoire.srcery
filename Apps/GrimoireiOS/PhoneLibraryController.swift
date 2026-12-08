@@ -2,10 +2,11 @@ import Foundation
 import GrimoireCore
 import GrimoireShell
 import Observation
+import SwiftUI
 import UIKit
 
 /// Coordinates the iPhone app's `ProjectLibrary`, settings sync, `WindowState` creation,
-/// external link opening, and launch restoration.
+/// external link opening, scene suspension/resume, and launch restoration.
 @MainActor @Observable
 final class PhoneLibraryController {
     let library: ProjectLibrary
@@ -14,8 +15,13 @@ final class PhoneLibraryController {
     let settingsSync: SettingsSync
     let fileModesDefaults: UserDefaults
     let versions: VersionStore
+    let conflictVersionStore: any ConflictVersionStore
     let discardPrompt = PhoneDiscardPrompt()
     private let openExternalURL: (URL) -> Void
+    private let backgroundTaskManager: any BackgroundTaskManaging
+    @ObservationIgnored private var backgroundedWindowIDs: Set<ObjectIdentifier> = []
+    @ObservationIgnored private var sceneLifecycleTasks: [ObjectIdentifier: Task<Void, Never>] = [:]
+    @ObservationIgnored private var sceneLifecycleTaskIDs: [ObjectIdentifier: UInt64] = [:]
 
     /// Production initializer wired to iCloud key-value storage for projects and settings.
     convenience init() {
@@ -37,11 +43,13 @@ final class PhoneLibraryController {
         themes: ThemeLibrary = .shared,
         fileModesDefaults: UserDefaults = .standard,
         versions: VersionStore = .standard,
+        conflictVersionStore: any ConflictVersionStore = FileVersionConflictStore(),
         keyValueStore: (any KeyValueStore)? = nil,
         iCloudDriveRoot: URL? = nil,
         openExternalURL: @escaping (URL) -> Void = { url in
             UIApplication.shared.open(url)
-        }
+        },
+        backgroundTaskManager: (any BackgroundTaskManaging)? = nil
     ) {
         let library = ProjectLibrary(
             store: store,
@@ -54,7 +62,9 @@ final class PhoneLibraryController {
             keyValueStore: keyValueStore ?? InMemoryKeyValueStore(),
             fileModesDefaults: fileModesDefaults,
             versions: versions,
-            openExternalURL: openExternalURL)
+            conflictVersionStore: conflictVersionStore,
+            openExternalURL: openExternalURL,
+            backgroundTaskManager: backgroundTaskManager)
     }
 
     init(
@@ -64,9 +74,11 @@ final class PhoneLibraryController {
         keyValueStore: any KeyValueStore = InMemoryKeyValueStore(),
         fileModesDefaults: UserDefaults = .standard,
         versions: VersionStore = .standard,
+        conflictVersionStore: any ConflictVersionStore = FileVersionConflictStore(),
         openExternalURL: @escaping (URL) -> Void = { url in
             UIApplication.shared.open(url)
-        }
+        },
+        backgroundTaskManager: (any BackgroundTaskManaging)? = nil
     ) {
         self.library = library
         self.preferences = preferences
@@ -77,7 +89,9 @@ final class PhoneLibraryController {
             keyValueStore: keyValueStore)
         self.fileModesDefaults = fileModesDefaults
         self.versions = versions
+        self.conflictVersionStore = conflictVersionStore
         self.openExternalURL = openExternalURL
+        self.backgroundTaskManager = backgroundTaskManager ?? SystemBackgroundTaskManager()
     }
 
     func makeWindow() -> WindowState {
@@ -85,7 +99,8 @@ final class PhoneLibraryController {
             library: library,
             preferences: preferences,
             fileModesDefaults: fileModesDefaults,
-            versions: versions)
+            versions: versions,
+            conflictVersionStore: conflictVersionStore)
         window.openExternalURL = openExternalURL
         window.confirmDiscardAsync = { [weak discardPrompt] refusal, name in
             guard let discardPrompt else { return false }
@@ -95,7 +110,29 @@ final class PhoneLibraryController {
             guard let discardPrompt else { return false }
             return await discardPrompt.confirmLoss(name: name)
         }
+        window.withBackgroundTime = { [backgroundTaskManager] work in
+            await Self.runWithBackgroundTime(using: backgroundTaskManager, name: "Suspend Grimoire Workspace", work)
+        }
         return window
+    }
+
+    private static func runWithBackgroundTime(
+        using manager: any BackgroundTaskManaging,
+        name: String,
+        _ work: @MainActor () async -> Void
+    ) async {
+        var taskID: UIBackgroundTaskIdentifier = .invalid
+        let finish: @MainActor () -> Void = {
+            guard taskID != .invalid else { return }
+            let current = taskID
+            taskID = .invalid
+            manager.endBackgroundTask(current)
+        }
+        taskID = manager.beginBackgroundTask(withName: name) {
+            finish()
+        }
+        await work()
+        finish()
     }
 
     /// Ensures at least one project exists, selects the restored or fallback project, and
@@ -121,7 +158,88 @@ final class PhoneLibraryController {
         await window.selectProject(id, openLastFile: reopens)
         guard reopens, !storedFile.isEmpty, let url = window.restorationURL(for: storedFile),
             FileManager.default.fileExists(atPath: url.path(percentEncoded: false))
-        else { return }
+        else {
+            if backgroundedWindowIDs.contains(ObjectIdentifier(window)) {
+                await window.suspend()
+            }
+            return
+        }
         await window.select(url)
+        if backgroundedWindowIDs.contains(ObjectIdentifier(window)) {
+            await window.suspend()
+        }
+    }
+
+    func handleScenePhase(_ phase: ScenePhase, for window: WindowState) {
+        switch phase {
+        case .background:
+            suspendForBackground(window)
+        case .active:
+            library.synchronizeSync()
+            let id = ObjectIdentifier(window)
+            let wasBackgrounded = backgroundedWindowIDs.remove(id) != nil
+            if wasBackgrounded || window.workspace?.isSuspended == true {
+                resumeFromBackground(window)
+            }
+        case .inactive:
+            break
+        @unknown default:
+            break
+        }
+    }
+
+    func handleDidEnterBackground(for window: WindowState) {
+        suspendForBackground(window)
+    }
+
+    func waitForSceneLifecycle(for window: WindowState) async {
+        await sceneLifecycleTasks[ObjectIdentifier(window)]?.value
+    }
+
+    private func suspendForBackground(_ window: WindowState) {
+        let id = ObjectIdentifier(window)
+        guard backgroundedWindowIDs.insert(id).inserted else { return }
+        var outerTaskID: UIBackgroundTaskIdentifier = .invalid
+        let endOuterTask: @MainActor () -> Void = { [backgroundTaskManager] in
+            guard outerTaskID != .invalid else { return }
+            let current = outerTaskID
+            outerTaskID = .invalid
+            backgroundTaskManager.endBackgroundTask(current)
+        }
+        // Claim background execution time synchronously before returning from the scene/notification
+        // callback so iOS does not suspend the process before `window.suspend()` begins.
+        outerTaskID = backgroundTaskManager.beginBackgroundTask(withName: "Suspend Grimoire Scene") {
+            endOuterTask()
+        }
+        enqueueSceneLifecycleTask(for: id) { [weak window] in
+            defer { endOuterTask() }
+            guard let window else { return }
+            await window.suspend()
+        }
+    }
+
+    private func resumeFromBackground(_ window: WindowState) {
+        let id = ObjectIdentifier(window)
+        enqueueSceneLifecycleTask(for: id) { [weak window] in
+            guard let window else { return }
+            await window.resume()
+        }
+    }
+
+    private func enqueueSceneLifecycleTask(
+        for id: ObjectIdentifier,
+        operation: @escaping @MainActor () async -> Void
+    ) {
+        let previous = sceneLifecycleTasks[id]
+        let nextID = (sceneLifecycleTaskIDs[id] ?? 0) &+ 1
+        sceneLifecycleTaskIDs[id] = nextID
+        let task = Task { @MainActor [weak self] in
+            _ = await previous?.value
+            await operation()
+            if self?.sceneLifecycleTaskIDs[id] == nextID {
+                self?.sceneLifecycleTasks.removeValue(forKey: id)
+            }
+        }
+        sceneLifecycleTasks[id] = task
     }
 }
