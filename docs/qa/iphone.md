@@ -12,6 +12,9 @@ scripts/install-ios.sh --launch
 
 - [ ] Pick a folder with the system folder picker; confirm it appears in the sidebar and lists its Markdown pages.
 - [ ] Open a page read-only, then force-quit and relaunch; confirm the picked folder, selected project, and open page survive relaunch.
+- [ ] **Project sync & parent-folder access (#150 device check):** Create a project on the Mac with an iCloud Drive folder, wait for it to appear on iPhone needing its folders, grant access to iCloud Drive (or a parent folder), confirm the folder connects without another pick, then **force-quit and relaunch** and confirm the descendant folder still opens and lists its pages automatically.
+- [ ] **Revoked / lost folder access:** Revoke folder access (or remove the folder) and confirm the folder reports lost access with a **Grant Access…** button rather than appearing empty, and picking it again restores its pages.
+- [ ] **Project editing sync:** Rename a project and change its icon and colour from the project switcher menu on iPhone; confirm the changes appear on the Mac (and vice versa).
 
 ## Folded (outer display)
 

@@ -58,31 +58,42 @@ struct SidebarView: View {
             select: { url in Task { await window.select(url) } }
         )
         .fileImporter(
-            isPresented: $window.isAddingFolders,
+            isPresented: $window.isImportingFolder,
             allowedContentTypes: [.folder],
-            allowsMultipleSelection: true
+            allowsMultipleSelection: window.isAddingFolders
         ) { result in
-            switch result {
-            case .success(let urls):
-                window.bindFolders(urls)
-            case .failure(let error):
-                window.actions.error = error
-            }
+            handleFolderImport(result)
         }
-        .fileImporter(
-            isPresented: $window.isConnectingSyncedFolder,
-            allowedContentTypes: [.folder],
-            allowsMultipleSelection: false
-        ) { result in
-            guard let folder = window.connectingSyncedFolder else { return }
-            window.connectingSyncedFolder = nil
-            switch result {
-            case .success(let urls):
-                guard let url = urls.first else { return }
-                Task { await window.connectSyncedFolder(folder.id, url: url) }
-            case .failure(let error):
-                window.actions.error = error
+    }
+
+    private func handleFolderImport(_ result: Result<[URL], Error>) {
+        let adding = window.isAddingFolders
+        let connecting = window.connectingSyncedFolder
+        let grantingParent = window.isGrantingParentFolder
+        window.isAddingFolders = false
+        window.connectingSyncedFolder = nil
+        window.isGrantingParentFolder = false
+
+        switch result {
+        case .success(let urls):
+            guard !urls.isEmpty else { return }
+            if adding {
+                window.bindFolders(urls)
+            } else if let folder = connecting, let url = urls.first {
+                let accessing = url.startAccessingSecurityScopedResource()
+                Task {
+                    defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+                    await window.connectSyncedFolder(folder.id, url: url)
+                }
+            } else if grantingParent, let url = urls.first {
+                let accessing = url.startAccessingSecurityScopedResource()
+                Task {
+                    defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+                    await window.grantParentFolderAccess(url)
+                }
             }
+        case .failure(let error):
+            window.actions.error = error
         }
     }
 

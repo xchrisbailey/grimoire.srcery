@@ -5,12 +5,13 @@ import GrimoireShell
 import SwiftUI
 
 /// The card at the top of the sidebar: the current project, with a menu to switch,
-/// create, rename or delete projects.
+/// create, rename, customize icon and colour, or delete projects.
 struct ProjectSwitcher: View {
     let window: WindowState
 
     @State private var name = ""
     @State private var confirmingDelete = false
+    @State private var editingProject: Project?
 
     private var library: ProjectLibrary { window.library }
     private var current: Project? { window.project }
@@ -39,12 +40,13 @@ struct ProjectSwitcher: View {
             Button("New Project…") { window.projectPrompt = .new }
             if let current {
                 Button("Rename Project…") { window.projectPrompt = .rename(current.id) }
+                Button("Edit Icon & Colour…") { editingProject = current }
                 Button("Delete Project…", role: .destructive) { confirmingDelete = true }
             }
         } label: {
             HStack(spacing: Space.s2) {
                 Image(systemName: current?.icon ?? "book.closed")
-                    .foregroundStyle(Colors.primary)
+                    .foregroundStyle(current.map { Color.brand($0.color.brandRole) } ?? Colors.primary)
                 Text(current?.name ?? String(localized: "No Project"))
                     .bedrockType(.callout)
                     .fontWeight(.semibold)
@@ -79,6 +81,11 @@ struct ProjectSwitcher: View {
             Button("Cancel", role: .cancel) {}
             Button(namingConfirm) { finishNaming() }
                 .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+        }
+        .sheet(item: $editingProject) { project in
+            ProjectAppearanceSheet(project: project) { updatedName, icon, color in
+                saveAppearance(for: project.id, name: updatedName, icon: icon, color: color)
+            }
         }
         .confirmationDialog(
             String(localized: "Delete “\(current?.name ?? "")”?"), isPresented: $confirmingDelete
@@ -117,6 +124,18 @@ struct ProjectSwitcher: View {
                 try library.update(id) { $0.name = trimmed }
             }
             window.projectPrompt = nil
+        } catch {
+            window.actions.error = error
+        }
+    }
+
+    private func saveAppearance(for id: Project.ID, name: String, icon: String, color: ProjectColor) {
+        do {
+            try library.update(id) {
+                $0.name = name
+                $0.icon = icon
+                $0.color = color
+            }
         } catch {
             window.actions.error = error
         }
