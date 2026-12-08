@@ -1,3 +1,4 @@
+import Bedrock
 import GrimoireCore
 import GrimoireEditor
 import GrimoireShell
@@ -31,9 +32,20 @@ struct SpellingSettings: View {
             if capabilities.showsProjectDictionary && !library.projects.isEmpty {
                 dictionarySection
             }
+            Section {
+                Button("Restore Defaults", action: restoreDefaults)
+            }
         }
         .formStyle(.grouped)
+        #if os(iOS)
+        .scrollContentBackground(.hidden)
+        .background(Colors.bg)
+        #endif
         .onAppear { project = project ?? library.projects.first?.id }
+    }
+
+    private func restoreDefaults() {
+        ShellSettings.resetSpelling(preferences)
     }
 
     private var dictionarySection: some View {
