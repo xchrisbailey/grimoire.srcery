@@ -61,7 +61,14 @@ scripts/install-ios.sh --launch
 
 ## Background and external changes
 
-- [ ] Edit or open a page, send the app to the background, modify the file from another app or device, and return to the foreground; confirm the page catches up (reloads clean pages or surfaces the conflict banner without data loss).
+- [ ] **Unsaved edits on background:** Edit a page without waiting for autosave, immediately switch to another app or lock the phone, and confirm the pending edits are saved to disk before suspension completes.
+- [ ] **External changes on return:** Edit or open a page, send the app to the background, modify the file from another app or device (and also add/rename/delete a sibling page in the folder), and return to the foreground; confirm the sidebar catches up, clean open pages reload, dirty open pages surface the conflict banner (**Keep Mine** / **Load Theirs**), and externally deleted open pages show the deleted banner (**Restore** / **Close**) without recreating the file unless **Restore** is tapped.
+- [ ] **iCloud Drive conflict versions:** Edit the same iCloud Drive page offline on two devices (or create an iCloud conflict version), bring both online, and open or resume the page on iPhone; confirm the conflict banner lists each unresolved iCloud conflict version (`Load <device/time>`), **Keep Mine** / **Load Current Disk** / **Load <version>** resolve cleanly, and the replaced text stays in kept versions.
+- [ ] **Working Copy (#176 / #150 device check):** Open a repository folder from **Working Copy**, pull or switch branches / check out changes in Working Copy while Grimoire is open or backgrounded, and confirm the updates reach the open page and sidebar; confirm whether page identity (`st_dev` / `st_ino`) survives a Working Copy checkout and a device restart, and record the results on issue #176.
+
+## Pages that aren't downloaded
+
+- [ ] **iCloud Drive undownloaded pages & Remove Download:** In Files on an iCloud Drive project folder, tap **Remove Download** on both a closed page and an open page; confirm the sidebar shows `icloud.and.arrow.down`, an open page is never treated as deleted during eviction, opening an undownloaded page shows the cancellable downloading state, **Cancel** aborts and returns cleanly, offline download failure shows an error with **Retry**, and searching **Contents** does not trigger downloads of undownloaded pages.
 
 ## Accessibility and appearance
 

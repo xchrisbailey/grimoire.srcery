@@ -11,7 +11,6 @@ struct PhoneSplitView: View {
     @SceneStorage("grimoire.project") private var storedProject = ""
     @SceneStorage("grimoire.file") private var storedFile = ""
     @AppStorage("lastProjectID") private var lastProject = ""
-    @Environment(\.scenePhase) private var scenePhase
     @State private var pendingPaletteAction: (() -> Void)?
 
     var body: some View {
@@ -37,20 +36,13 @@ struct PhoneSplitView: View {
         .task(restoreOnLaunch)
         .onChange(of: window.projectID, persistProjectSelection)
         .onChange(of: window.selectedFile, persistFileSelection)
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active {
-                controller.library.synchronizeSync()
-            }
-        }
+        .modifier(PhoneSceneLifecycleObserver(controller: controller, window: window))
         .modifier(PhoneProjectObserver(window: window))
         .modifier(PhoneDiscardAlert(prompt: controller.discardPrompt))
         .fileActionPrompts(
             window.actions, workspace: window.workspace,
             select: { url in Task { await window.select(url) } }
         )
-        .sheet(isPresented: $window.showsSettings) {
-            PhoneSettingsSheet()
-        }
         .sheet(isPresented: $window.showsSettings) {
             PhoneSettingsSheet()
         }
