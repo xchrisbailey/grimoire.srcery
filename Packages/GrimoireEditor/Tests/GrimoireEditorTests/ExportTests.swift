@@ -1,8 +1,9 @@
-#if os(macOS)
-import AppKit
+import CoreGraphics
+import Foundation
 import GrimoireCore
-import PDFKit
+import ImageIO
 import Testing
+import UniformTypeIdentifiers
 
 @testable import GrimoireEditor
 
@@ -40,21 +41,39 @@ import Testing
     func writeSample() throws -> URL {
         let folder = FileManager.default.temporaryDirectory.appending(path: "grimoire-export-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder.appending(path: "assets"), withIntermediateDirectories: true)
-        let image = NSImage(size: NSSize(width: 120, height: 60), flipped: false) { rect in
-            NSColor.systemPurple.setFill()
-            rect.fill()
-            return true
-        }
-        let png = NSBitmapImageRep(data: image.tiffRepresentation!)!.representation(using: .png, properties: [:])!
+        let png = try makePNG(width: 120, height: 60)
         try png.write(to: folder.appending(path: "assets/ink.png"))
         let file = folder.appending(path: "ledger.mdx")
         try Data(Self.sample.utf8).write(to: file)
         return file
     }
 
+    private func makePNG(width: Int, height: Int) throws -> Data {
+        let space = CGColorSpaceCreateDeviceRGB()
+        guard
+            let context = CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
+            let cgImage = context.makeImage()
+        else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(data, UTType.png.identifier as CFString, 1, nil)
+        else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        CGImageDestinationAddImage(destination, cgImage, nil)
+        guard CGImageDestinationFinalize(destination) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        return data as Data
+    }
+
     @Test func rendersASelfContainedPage() throws {
         BrandFontTests.registerRepoFonts()
         let file = try writeSample()
+        defer { try? FileManager.default.removeItem(at: file.deletingLastPathComponent()) }
         let html = DocumentExport.html(markdown: Self.sample, fileURL: file, title: "ledger", style: .theme(.mocha))
         #expect(html.contains("<h1 id=\"potion-ledger\">Potion ledger</h1>"))
         #expect(html.contains("<strong>autumn</strong>"))
@@ -89,4 +108,3 @@ import Testing
         #expect(!html.contains("@font-face"))
     }
 }
-#endif
