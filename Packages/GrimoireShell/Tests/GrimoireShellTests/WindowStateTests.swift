@@ -74,7 +74,8 @@ import Testing
         #expect(await window.select(alpha))
         await window.waitForOpen()
         #expect(window.editorMode == .preview)
-        window.editorMode = .raw
+        window.toggleEditorMode()
+        #expect(window.editorMode == .raw)
 
         #expect(await window.select(beta))
         await window.waitForOpen()
@@ -82,6 +83,10 @@ import Testing
 
         #expect(await window.select(alpha))
         await window.waitForOpen()
+        #expect(window.editorMode == .raw)
+        window.toggleEditorMode()
+        #expect(window.editorMode == .preview)
+        window.toggleEditorMode()
         #expect(window.editorMode == .raw)
 
         // Fresh window inherits remembered mode from FileModes.

@@ -93,6 +93,11 @@ public final class WindowState {
             }
         }
     }
+
+    /// Switches the open page between Preview and Raw, remembering the choice per file.
+    public func toggleEditorMode() {
+        editorMode = editorMode == .preview ? .raw : .preview
+    }
     public var columnVisibility: NavigationSplitViewVisibility = .all
     private var visibilityBeforeFocus: NavigationSplitViewVisibility = .all
     @ObservationIgnored var fileModesDefaults: UserDefaults

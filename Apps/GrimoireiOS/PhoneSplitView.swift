@@ -1,3 +1,4 @@
+import Bedrock
 import GrimoireCore
 import GrimoireShell
 import SwiftUI
@@ -21,6 +22,12 @@ struct PhoneSplitView: View {
             EditorArea(window: window)
                 .navigationTitle(detailTitle)
                 .navigationBarTitleDisplayMode(.inline)
+                .toolbarTitleMenu {
+                    PhoneHeadingsMenu(window: window)
+                }
+                .toolbar {
+                    PhonePageToolbar(window: window)
+                }
         }
         .task(restoreOnLaunch)
         .onChange(of: window.projectID, persistProjectSelection)
@@ -66,4 +73,20 @@ struct PhoneSplitView: View {
     private func persistFileSelection() {
         storedFile = window.restorationFile
     }
+}
+
+#Preview("Split View (Light)") {
+    let controller = PhoneLibraryController()
+    PhoneSplitView(controller: controller, window: controller.makeWindow())
+        .tint(Colors.primary)
+        .bedrockFontSet(.geist)
+        .environment(\.colorScheme, .light)
+}
+
+#Preview("Split View (Dark)") {
+    let controller = PhoneLibraryController()
+    PhoneSplitView(controller: controller, window: controller.makeWindow())
+        .tint(Colors.primary)
+        .bedrockFontSet(.geist)
+        .environment(\.colorScheme, .dark)
 }
