@@ -12,9 +12,13 @@ struct PhoneSplitView: View {
     @SceneStorage("grimoire.file") private var storedFile = ""
     @AppStorage("lastProjectID") private var lastProject = ""
     @Environment(\.scenePhase) private var scenePhase
+    @State private var pendingPaletteAction: (() -> Void)?
 
     var body: some View {
-        NavigationSplitView(columnVisibility: $window.columnVisibility) {
+        NavigationSplitView(
+            columnVisibility: $window.columnVisibility,
+            preferredCompactColumn: $window.preferredCompactColumn
+        ) {
             SidebarView(window: window)
                 .navigationTitle(window.project?.name ?? String(localized: "Grimoire"))
                 .navigationBarTitleDisplayMode(.inline)
@@ -46,11 +50,38 @@ struct PhoneSplitView: View {
         .sheet(isPresented: $window.showsSettings) {
             PhoneSettingsSheet()
         }
+        .sheet(isPresented: $window.showsSettings) {
+            PhoneSettingsSheet()
+        }
         .sheet(isPresented: $window.showsVersions) {
             if let document = window.document {
                 VersionBrowser(document: document, editor: window.editor)
             }
         }
+        .sheet(item: $window.palette, onDismiss: performPendingPaletteAction) { palette in
+            PhonePaletteSheet(
+                window: window,
+                palette: palette,
+                onSelect: handlePaletteSelection)
+        }
+    }
+
+    private func handlePaletteSelection(_ item: PaletteItem) {
+        switch item.id {
+        case "file.summon":
+            window.palette = .summon
+        case "view.headings":
+            window.palette = .headings
+        default:
+            pendingPaletteAction = item.perform
+            window.palette = nil
+        }
+    }
+
+    private func performPendingPaletteAction() {
+        let action = pendingPaletteAction
+        pendingPaletteAction = nil
+        action?()
     }
 
     private var detailTitle: String {

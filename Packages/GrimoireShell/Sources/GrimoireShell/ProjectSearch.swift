@@ -3,11 +3,38 @@ import GrimoireCore
 import GrimoireIntelligence
 import Observation
 
+/// Which mode the sidebar search field searches over: page names or page contents.
+public enum SidebarSearchScope: String, CaseIterable, Identifiable, Hashable, Sendable {
+    case pages
+    case contents
+
+    public var id: Self { self }
+
+    public var title: String {
+        switch self {
+        case .pages: String(localized: "Pages")
+        case .contents: String(localized: "Contents")
+        }
+    }
+}
+
 /// Find in Project (⇧⌘E): a query over every page in the window's project, with results
-/// listed in the sidebar by file.
+/// listed in the sidebar by file or filtered by page name.
 @MainActor @Observable
 public final class ProjectSearch {
-    public var isActive = false
+    public var isActive = false {
+        didSet {
+            if !isActive {
+                task?.cancel()
+                isSearching = false
+            } else if oldValue != isActive {
+                schedule()
+            }
+        }
+    }
+    public var scope: SidebarSearchScope = .pages {
+        didSet { if scope != oldValue { schedule() } }
+    }
     public var query = "" {
         didSet { if query != oldValue { schedule() } }
     }
@@ -37,9 +64,16 @@ public final class ProjectSearch {
         TextSearch(query, caseSensitive: caseSensitive, regex: regex, wholeWord: wholeWord)
     }
 
+    /// Pages matching `query` by name and path, for the Pages sidebar scope.
+    public var pageResults: [IndexedDocument] {
+        guard let index else { return [] }
+        return FuzzyMatch.rank(index.documents, by: query) { $0.name + " " + $0.path }
+    }
+
     public var matchCount: Int { results.reduce(0) { $0 + $1.matches.count } }
 
-    public func begin(with query: String? = nil) {
+    public func begin(with query: String? = nil, scope: SidebarSearchScope = .contents) {
+        self.scope = scope
         if let query, !query.isEmpty { self.query = query }
         isActive = true
         focusRequest += 1
@@ -54,7 +88,7 @@ public final class ProjectSearch {
     /// Searches again after a short pause in typing, or now when the index changed.
     public func schedule(after delay: Duration = .milliseconds(120)) {
         task?.cancel()
-        guard isActive, let index, !search.isInvalid, !query.isEmpty else {
+        guard isActive, scope == .contents, let index, !search.isInvalid, !query.isEmpty else {
             results = []
             related = []
             isSearching = false

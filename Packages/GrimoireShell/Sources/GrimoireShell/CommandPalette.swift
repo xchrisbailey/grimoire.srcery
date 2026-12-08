@@ -43,6 +43,8 @@ public struct PaletteHandlers {
     public var runImageAction: ((String) -> Void)?
     public var applyAppearance: ((AppearanceMode) -> Void)?
     public var includesAsk: Bool
+    public var includesFocusMode: Bool
+    public var includesIntelligence: Bool
     public var extraFileCommands: [PaletteItem]
     public var editCommands: [PaletteItem]
     public var extraIntelligenceCommands: [PaletteItem]
@@ -56,6 +58,8 @@ public struct PaletteHandlers {
         runImageAction: ((String) -> Void)? = nil,
         applyAppearance: ((AppearanceMode) -> Void)? = nil,
         includesAsk: Bool = true,
+        includesFocusMode: Bool = true,
+        includesIntelligence: Bool = true,
         extraFileCommands: [PaletteItem] = [],
         editCommands: [PaletteItem] = [],
         extraIntelligenceCommands: [PaletteItem] = [],
@@ -68,6 +72,8 @@ public struct PaletteHandlers {
         self.runImageAction = runImageAction
         self.applyAppearance = applyAppearance
         self.includesAsk = includesAsk
+        self.includesFocusMode = includesFocusMode
+        self.includesIntelligence = includesIntelligence
         self.extraFileCommands = extraFileCommands
         self.editCommands = editCommands
         self.extraIntelligenceCommands = extraIntelligenceCommands
@@ -93,19 +99,47 @@ public enum CommandPalette {
             fileCommands(for: window, bindFolders: handlers.bindFolders)
                 + handlers.extraFileCommands
                 + handlers.editCommands
-                + viewCommands(for: window)
+                + viewCommands(for: window, includesFocusMode: handlers.includesFocusMode)
                 + blockCommands(for: window, cast: handlers.castSpell)
-                + intelligenceCommands(
-                    for: window,
-                    cast: handlers.castSpell,
-                    runIntelligenceAction: handlers.runIntelligenceAction,
-                    runImageAction: handlers.runImageAction,
-                    includesAsk: handlers.includesAsk)
+                + (handlers.includesIntelligence
+                    ? intelligenceCommands(
+                        for: window,
+                        cast: handlers.castSpell,
+                        runIntelligenceAction: handlers.runIntelligenceAction,
+                        runImageAction: handlers.runImageAction,
+                        includesAsk: handlers.includesAsk)
+                    : [])
                 + handlers.extraIntelligenceCommands
                 + themeCommands(themeLibrary: themeLibrary, applyAppearance: handlers.applyAppearance)
                 + appCommands(preferences: window.preferences, openSettings: handlers.openSettings)
                 + handlers.extraAppCommands
         }
+    }
+
+    /// Handlers for the iPhone command palette sheet, excluding Mac-only and out-of-scope items.
+    public static func phoneHandlers(for window: WindowState) -> PaletteHandlers {
+        PaletteHandlers(
+            openSettings: { window.showsSettings = true },
+            bindFolders: { window.requestBindFolders() },
+            castSpell: { window.editor.cast($0) },
+            includesAsk: false,
+            includesFocusMode: false,
+            includesIntelligence: false,
+            editCommands: phoneEditCommands(for: window)
+        )
+    }
+
+    /// Builds palette items for the iPhone command palette sheet.
+    public static func phoneItems(
+        for palette: Palette,
+        in window: WindowState,
+        themeLibrary: ThemeLibrary = .shared
+    ) -> [PaletteItem] {
+        items(
+            for: palette,
+            in: window,
+            themeLibrary: themeLibrary,
+            handlers: phoneHandlers(for: window))
     }
 
     public static func summonItems(for window: WindowState) -> [PaletteItem] {

@@ -117,7 +117,8 @@ public final class EditorProxy {
 
     public func applyPendingReveal() {
         guard let pending = pendingReveal, let core,
-            core.fileURL == pending.url, core.textView.isAttachedToWindow,
+            core.fileURL?.standardizedFileURL == pending.url.standardizedFileURL,
+            core.textView.isAttachedToWindow,
             pending.range.location <= core.textView.editorText.utf16.count
         else { return }
         pendingReveal = nil

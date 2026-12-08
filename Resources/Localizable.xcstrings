@@ -517,6 +517,10 @@
     "Content Templates" : {
       "extractionState" : "manual"
     },
+    "Contents" : {
+      "comment" : "plain: sidebar search scope for page contents",
+      "extractionState" : "manual"
+    },
     "Continue writing" : {
       "comment" : "plain: /continue spell title (#19)",
       "extractionState" : "manual"
@@ -742,7 +746,8 @@
       "comment" : "plain: shortcut group for find and navigation"
     },
     "Find and Replace…" : {
-      "comment" : "plain: Edit › Find item"
+      "comment" : "plain: Edit › Find item",
+      "extractionState" : "manual"
     },
     "Find in project" : {
       "comment" : "plain: placeholder of the project search field"
@@ -752,17 +757,20 @@
       "extractionState" : "manual"
     },
     "Find Next" : {
-      "comment" : "plain: Edit › Find item"
+      "comment" : "plain: Edit › Find item",
+      "extractionState" : "manual"
     },
     "Find Previous" : {
-      "comment" : "plain: Edit › Find item"
+      "comment" : "plain: Edit › Find item",
+      "extractionState" : "manual"
     },
     "Find the to-dos in this section" : {
       "comment" : "plain: /todo spell subtitle (#19)",
       "extractionState" : "manual"
     },
     "Find…" : {
-      "comment" : "plain: Edit › Find item"
+      "comment" : "plain: Edit › Find item",
+      "extractionState" : "manual"
     },
     "Finish configuration removal…" : {
       "extractionState" : "manual"
@@ -1306,6 +1314,10 @@
     },
     "Pair brackets, quotes and markdown markers" : {
 
+    },
+    "Pages" : {
+      "comment" : "plain: sidebar search scope for page names",
+      "extractionState" : "manual"
     },
     "Paragraph" : {
       "comment" : "A label for a picker that lets the user choose whether to keep the",

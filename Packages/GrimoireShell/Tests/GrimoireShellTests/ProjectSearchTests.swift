@@ -122,4 +122,57 @@ import Testing
         try await until { !window.search.isSearching && window.search.related.isEmpty }
         #expect(window.search.related.isEmpty)
     }
+
+    @Test func pagesScopeMatchesByNameAndContentsScopeSkipsUndownloadedPages() async throws {
+        let scratch = try Scratch()
+        let fixture = try await scratch.makeWindow(files: [
+            "potions/felix.md": "# Felix Felicis\n\nLiquid luck.\n",
+            "charms/lumos.md": "# Lumos\n\nLight spell.\n",
+            "cloud/hidden.md": "# Hidden\n\nLiquid luck.\n",
+        ])
+        let window = fixture.window
+        defer { window.cleanup() }
+
+        window.index.isURLDownloaded = { $0.lastPathComponent != "hidden.md" }
+        window.workspaceScanned()
+        await window.index.waitUntilRead()
+
+        var revealed: [NSRange] = []
+        window.onRevealRange = { revealed.append($0) }
+
+        // Pages scope filters by name/path without triggering content search, and includes undownloaded names.
+        window.search.scope = .pages
+        window.search.isActive = true
+        window.search.query = "pot/fel"
+        #expect(window.search.pageResults.map(\.name) == ["felix"])
+        #expect(window.search.results.isEmpty)
+        #expect(!window.search.isSearching)
+
+        window.search.query = "hidden"
+        #expect(window.search.pageResults.map(\.name) == ["hidden"])
+
+        let felix = try #require(window.index.documents.first { $0.name == "felix" })
+        #expect(await window.select(felix.url))
+        await window.waitForOpen()
+        #expect(window.preferredCompactColumn == .detail)
+
+        // Contents scope searches downloaded pages only and opens the page at the match.
+        window.search.query = "Liquid luck"
+        window.search.scope = .contents
+        try await until { !window.search.isSearching && !window.search.results.isEmpty }
+        #expect(window.search.results.map(\.document.name) == ["felix"])
+
+        let hit = try #require(window.search.results.first)
+        let match = try #require(hit.matches.first)
+        window.preferredCompactColumn = .sidebar
+        await window.open(hit.document.url, revealing: match.range)
+        #expect(window.preferredCompactColumn == .detail)
+        #expect(revealed == [match.range])
+
+        window.beginSearch()
+        #expect(window.search.isActive)
+        #expect(window.search.scope == .contents)
+        #expect(window.preferredCompactColumn == .sidebar)
+        #expect(window.columnVisibility == .all)
+    }
 }
