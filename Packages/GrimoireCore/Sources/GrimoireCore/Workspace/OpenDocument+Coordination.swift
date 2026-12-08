@@ -10,18 +10,41 @@ extension OpenDocument {
         let generation = writeGeneration
         let targetURL = url
         let result = await readDiskText(from: targetURL)
+        let unresolved = await conflictVersionStore.unresolvedVersions(of: targetURL)
         guard !isClosed, !isDeletedElsewhere else { return }
         if writeGeneration != generation || activeWrite != nil || url != targetURL {
             await checkDisk()
             return
         }
+        applyCheckDiskResult(result, unresolved: unresolved, at: targetURL)
+    }
+
+    private func applyCheckDiskResult(
+        _ result: Result<String, any Error>,
+        unresolved: [FileConflictVersion],
+        at targetURL: URL
+    ) {
         switch result {
         case .success(let disk):
+            applyConflictVersions(unresolved)
             reconcileDiskText(disk)
         case .failure(let error):
             if Self.isMissingFileError(error), !Self.fileOrPlaceholderExists(at: targetURL) {
                 handleDeletedElsewhere()
+            } else if !unresolved.isEmpty {
+                applyConflictVersions(unresolved)
             }
+        }
+    }
+
+    private func applyConflictVersions(_ unresolved: [FileConflictVersion]) {
+        keepConflictVersions(unresolved)
+        if conflictVersions != unresolved {
+            conflictVersions = unresolved
+        }
+        if !unresolved.isEmpty {
+            autosave?.cancel()
+            autosave = nil
         }
     }
 
@@ -56,7 +79,7 @@ extension OpenDocument {
         while let existing = activeWrite {
             _ = await existing.value
         }
-        guard !isClosed, !isDeletedElsewhere, conflict == nil, isDirty else { return }
+        guard !isClosed, !isDeletedElsewhere, !hasConflict, isDirty else { return }
         _ = await write(coordinated: false)
     }
 
@@ -68,18 +91,21 @@ extension OpenDocument {
         activeWrite?.cancel()
         activeWrite = nil
         conflict = nil
+        conflictVersions = []
         saveError = nil
         versions?.keep(text, of: url, reason: .externalChange)
         isDeletedElsewhere = true
     }
 
     func write(
+        textOverride: String? = nil,
+        replaceEditorText: Bool = false,
         conflictingText: String? = nil,
         restoringDeleted: Bool = false,
         coordinated: Bool = true
     ) async -> Bool {
         let targetURL = url
-        let textToWrite = text
+        let textToWrite = textOverride ?? text
         let previousSaved = savedText
         writeGeneration &+= 1
         let generation = writeGeneration
@@ -96,6 +122,7 @@ extension OpenDocument {
             data: Data(textToWrite.utf8),
             targetURL: targetURL,
             textToWrite: textToWrite,
+            replaceEditorText: replaceEditorText,
             previousSaved: previousSaved,
             conflictingText: conflictingText,
             restoringDeleted: restoringDeleted,
@@ -118,6 +145,7 @@ extension OpenDocument {
         let data: Data
         let targetURL: URL
         let textToWrite: String
+        let replaceEditorText: Bool
         let previousSaved: String
         let conflictingText: String?
         let restoringDeleted: Bool
@@ -146,9 +174,10 @@ extension OpenDocument {
             applyWriteSuccess(
                 targetURL: attempt.targetURL,
                 textToWrite: attempt.textToWrite,
+                replaceEditorText: attempt.replaceEditorText,
                 previousSaved: attempt.previousSaved,
                 conflictingText: attempt.conflictingText)
-            if isDirty, autosave == nil { scheduleAutosave() }
+            if isDirty, autosave == nil, !hasConflict { scheduleAutosave() }
             return true
         } catch is CancellationError {
             return false
@@ -171,6 +200,7 @@ extension OpenDocument {
             applyWriteSuccess(
                 targetURL: targetURL,
                 textToWrite: textToWrite,
+                replaceEditorText: false,
                 previousSaved: previousSaved,
                 conflictingText: conflictingText)
             return true
@@ -183,6 +213,7 @@ extension OpenDocument {
     func applyWriteSuccess(
         targetURL: URL,
         textToWrite: String,
+        replaceEditorText: Bool,
         previousSaved: String,
         conflictingText: String?
     ) {
@@ -190,13 +221,14 @@ extension OpenDocument {
         if previousSaved != textToWrite { versions?.willSave(targetURL, previous: previousSaved) }
         conflict = nil
         savedText = textToWrite
+        if replaceEditorText { text = textToWrite }
         saveError = nil
         didSave?(targetURL)
     }
 
     func scheduleAutosave() {
         autosave?.cancel()
-        guard isDirty, !isClosed, !isDeletedElsewhere else { return }
+        guard isDirty, !isClosed, !isDeletedElsewhere, !hasConflict else { return }
         let delay = autosaveDelay
         autosave = Task { [weak self] in
             try? await Task.sleep(for: delay)

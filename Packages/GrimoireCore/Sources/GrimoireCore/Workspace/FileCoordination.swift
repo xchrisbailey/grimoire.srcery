@@ -248,6 +248,54 @@ public enum FileCoordination {
     }
 }
 
+extension FileCoordination {
+    /// Executes `body` inside a coordinated write of `url` off the main actor.
+    public static func coordinateWrite<T: Sendable>(
+        at url: URL,
+        options: NSFileCoordinator.WritingOptions = [],
+        filePresenter: (any NSFilePresenter)? = nil,
+        _ body: @Sendable @escaping (URL) throws -> T
+    ) async throws -> T {
+        try Task.checkCancellation()
+        let gate = CancelGate()
+        let presenterBox = UncheckedPresenter(filePresenter)
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                queue.async {
+                    if gate.isCancelled || Task.isCancelled {
+                        continuation.resume(throwing: CancellationError())
+                        return
+                    }
+                    let coordinator = NSFileCoordinator(filePresenter: presenterBox.value)
+                    guard gate.setCoordinator(coordinator) else {
+                        continuation.resume(throwing: CancellationError())
+                        return
+                    }
+                    defer { gate.clearCoordinator() }
+                    var coordinationError: NSError?
+                    var writeResult: Result<T, any Error>?
+                    coordinator.coordinate(
+                        writingItemAt: url, options: options, error: &coordinationError
+                    ) { actualURL in
+                        writeResult = Result { try body(actualURL) }
+                    }
+                    if gate.isCancelled || Task.isCancelled {
+                        continuation.resume(throwing: CancellationError())
+                    } else if let writeResult {
+                        continuation.resume(with: writeResult)
+                    } else if let coordinationError {
+                        continuation.resume(throwing: coordinationError)
+                    } else {
+                        continuation.resume(throwing: CocoaError(.fileWriteUnknown))
+                    }
+                }
+            }
+        } onCancel: {
+            gate.cancel()
+        }
+    }
+}
+
 struct UncheckedPresenter: @unchecked Sendable {
     let value: (any NSFilePresenter)?
 

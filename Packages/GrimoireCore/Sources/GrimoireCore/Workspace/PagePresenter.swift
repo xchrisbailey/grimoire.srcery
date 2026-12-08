@@ -86,6 +86,20 @@ final class PagePresenter: NSObject, NSFilePresenter, @unchecked Sendable {
         }
     }
 
+    func presentedItemDidGain(_ version: NSFileVersion) {
+        guard version.isConflict else { return }
+        presentedItemDidChange()
+    }
+
+    func presentedItemDidLose(_ version: NSFileVersion) {
+        guard version.isConflict else { return }
+        presentedItemDidChange()
+    }
+
+    func presentedItemDidResolveConflict(_ version: NSFileVersion) {
+        presentedItemDidChange()
+    }
+
     func presentedItemDidMove(to newURL: URL) {
         updateURL(newURL)
         let doc = lock.withLock { document }
