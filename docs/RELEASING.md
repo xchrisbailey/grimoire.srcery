@@ -73,9 +73,20 @@ In `GrimoireQA`, bind a folder on each volume (`/Volumes/QA-APFS`, `/Volumes/QA-
 
 Choose Check for Updates, install, and relaunch. The projects and versions must be there. The throwaway account's home folder holds the only copy of that library, so delete the account, with its home folder, when you finish.
 
+## Shipping the iPhone app to TestFlight
+
+`scripts/package-ios.sh` archives a Release of `GrimoireiOS`, exports `dist/ios/Grimoire.ipa` with manual signing, verifies its signature, embedded profile, iCloud key-value store entitlement and `ITSAppUsesNonExemptEncryption=false`, and uploads it to TestFlight via `xcrun altool --upload-package`.
+
+```sh
+TEAM_ID=<team id> APP_STORE_CONNECT_KEY_ID=<key id> APP_STORE_CONNECT_ISSUER_ID=<issuer id> \
+  APP_STORE_CONNECT_API_KEY_PATH=/path/to/AuthKey_<id>.p8 scripts/package-ios.sh
+```
+
+Set `SKIP_UPLOAD=1` to archive, export and verify `dist/ios/Grimoire.ipa` locally without uploading, and `PROVISIONING_PROFILE=/path/to/profile.mobileprovision` if the App Store profile isn't in `~/Library/Developer/Xcode/UserData/Provisioning Profiles/`. Both `GrimoireMac` and `GrimoireiOS` share the `computer.srcery.grimoire` bundle identifier, `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `project.yml`, so every `v*` tag builds the same commit and version for both platforms.
+
 ## Releasing from CI
 
-Pushing a `v*` tag runs `.github/workflows/release.yml`, which packages the DMG, attaches it to that tag's GitHub release (a prerelease if it's new), and publishes the update feed (see Updates). That workflow builds and signs but runs no tests, so the stamp from Before tagging is the only gate: the `pre-push` hook refuses the tag, and `main`, for a commit without it. Tag the commit that passed:
+Pushing a `v*` tag runs `.github/workflows/release.yml`, which packages the Mac DMG, attaches it to that tag's GitHub release (a prerelease if it's new), and publishes the update feed (see Updates). When the repository variable `SHIP_IOS` is `true`, it also runs the `ios` job alongside `mac` to archive `GrimoireiOS` and upload it to TestFlight for internal testers; when `SHIP_IOS` is unset, the `ios` job is skipped. That workflow builds and signs but runs no tests, so the stamp from Before tagging is the only gate: the `pre-push` hook refuses the tag, and `main`, for a commit without it. Tag the commit that passed:
 
 ```sh
 git push origin main
@@ -84,25 +95,37 @@ git tag v1.0.0-beta.2 && git push origin v1.0.0-beta.2
 
 `git push --no-verify` skips the hook. Use it only when the release must go out and the check can't run, and say so in the release notes.
 
-It signs and notarizes when these repository secrets are set (Settings > Secrets and variables > Actions), and builds ad-hoc signed when they aren't:
+It uses these repository secrets and variables (Settings > Secrets and variables > Actions); the Mac job builds ad-hoc signed when the Mac signing secrets aren't set:
+
+| Variable | What it controls |
+| --- | --- |
+| `SHIP_IOS` | Set to `true` to enable the `ios` TestFlight archive-and-upload job on `v*` tag pushes. Unset or anything else skips the `ios` job. |
 
 | Secret | What goes in it |
 | --- | --- |
 | `MACOS_CERTIFICATE_P12` | The Developer ID Application certificate and its private key, exported from Keychain Access as a .p12 and base64 encoded: `base64 -i grimoire.p12 \| pbcopy` |
 | `MACOS_CERTIFICATE_PASSWORD` | The password you gave the .p12 when exporting it |
 | `MACOS_PROVISIONING_PROFILE` | The Developer ID Application provisioning profile for `computer.srcery.grimoire` with iCloud key-value storage, base64 encoded: `base64 -i Grimoire_Developer_ID.provisionprofile \| pbcopy` |
-| `APP_STORE_CONNECT_API_KEY` | The whole contents of the `AuthKey_<id>.p8` file, including the BEGIN and END lines |
+| `IOS_CERTIFICATE_P12` | The Apple Distribution certificate and its private key, exported from Keychain Access as a .p12 and base64 encoded: `base64 -i grimoire-ios.p12 \| pbcopy` |
+| `IOS_CERTIFICATE_PASSWORD` | The password you gave the iOS `.p12` when exporting it |
+| `IOS_PROVISIONING_PROFILE` | The iOS App Store provisioning profile for `computer.srcery.grimoire` with iCloud key-value storage, base64 encoded: `base64 -i Grimoire_App_Store.mobileprovision \| pbcopy` |
+| `APP_STORE_CONNECT_API_KEY` | The whole contents of the `AuthKey_<id>.p8` file, including the BEGIN and END lines (used for Mac notarization and iOS TestFlight upload) |
 | `APP_STORE_CONNECT_KEY_ID` | That key's ID |
 | `APP_STORE_CONNECT_ISSUER_ID` | The issuer ID shown above the key list |
 | `SPARKLE_PRIVATE_KEY` | The Sparkle EdDSA private key, as `generate_keys -x` exports it (see Updates). Without it the workflow skips the feed. |
 
 To make them:
 
-1. **Certificate.** In Xcode > Settings > Accounts, select the team, choose Manage Certificates, and add a Developer ID Application certificate. In Keychain Access > My Certificates, right-click "Developer ID Application: …", choose Export, and save a .p12 with a password.
-2. **App ID and provisioning profile.** In the Apple Developer portal (**Certificates, Identifiers & Profiles**):
+1. **Mac certificate.** In Xcode > Settings > Accounts, select the team, choose Manage Certificates, and add a Developer ID Application certificate. In Keychain Access > My Certificates, right-click "Developer ID Application: …", choose Export, and save a .p12 with a password.
+2. **iOS distribution certificate.** In Xcode > Settings > Accounts, select the team, choose Manage Certificates, and add an **Apple Distribution** certificate (unless one already exists for the team). Export it with its private key from Keychain Access as a `.p12` with a password, encode it with `base64 -i grimoire-ios.p12 | pbcopy`, and store both in `IOS_CERTIFICATE_P12` and `IOS_CERTIFICATE_PASSWORD`.
+3. **App ID and provisioning profiles.** In the Apple Developer portal (**Certificates, Identifiers & Profiles**):
    - Under **Identifiers**, open (or register as an **App ID**) the explicit identifier `computer.srcery.grimoire`. Enable the **iCloud** capability and make sure **Key-Value Storage** is enabled in its iCloud settings, then save.
-   - Under **Profiles**, click **+**, choose **Distribution > Developer ID > Mac**, select `computer.srcery.grimoire`, select your **Developer ID Application** certificate, name the profile (for example `Grimoire Developer ID`), generate it, and download the `.provisionprofile` file.
-   - Encode it for CI with `base64 -i Grimoire_Developer_ID.provisionprofile | pbcopy` and store it in `MACOS_PROVISIONING_PROFILE`. Keep a local copy in `~/Library/Developer/Xcode/UserData/Provisioning Profiles/` (or pass `PROVISIONING_PROFILE=/path/to/profile.provisionprofile`) for local `scripts/package-mac.sh` runs.
-3. **API key.** In App Store Connect > Users and Access > Integrations > App Store Connect API, generate a Team key with the Developer role. Download the .p8 (it can only be downloaded once) and note the key ID and issuer ID.
+   - **Mac profile:** under **Profiles**, click **+**, choose **Distribution > Developer ID > Mac**, select `computer.srcery.grimoire`, select your **Developer ID Application** certificate, name the profile (for example `Grimoire Developer ID`), generate it, and download the `.provisionprofile` file. Encode it for CI with `base64 -i Grimoire_Developer_ID.provisionprofile | pbcopy` and store it in `MACOS_PROVISIONING_PROFILE`. Keep a local copy in `~/Library/Developer/Xcode/UserData/Provisioning Profiles/` (or pass `PROVISIONING_PROFILE=/path/to/profile.provisionprofile`) for local `scripts/package-mac.sh` runs.
+   - **iOS profile:** under **Profiles**, click **+**, choose **Distribution > App Store Connect** (iOS), select `computer.srcery.grimoire`, select your **Apple Distribution** certificate, name the profile (for example `Grimoire App Store`), generate it, and download the `.mobileprovision` file. Encode it for CI with `base64 -i Grimoire_App_Store.mobileprovision | pbcopy` and store it in `IOS_PROVISIONING_PROFILE`.
+4. **One-time App Store Connect record and internal TestFlight group.** In App Store Connect > **Apps**:
+   - Click **+ > New App**, choose **iOS**, enter **Grimoire** as the name, pick the explicit Bundle ID `computer.srcery.grimoire`, set an SKU (for example `grimoire-ios`), and create the record once by hand.
+   - Open the app's **TestFlight** tab, add an **Internal Testing** group under **Internal Testing** (for example `Team`), and add your App Store Connect testers so uploaded builds go to internal testers automatically. `Config/GrimoireiOS-Info.plist` sets `ITSAppUsesNonExemptEncryption` to `false` so uploads don't wait on export compliance prompts.
+5. **API key.** In App Store Connect > Users and Access > Integrations > App Store Connect API, generate a Team key with the Developer role (or App Manager if you manage TestFlight groups via API). Download the .p8 (it can only be downloaded once) and note the key ID and issuer ID.
+6. **Turn on iOS shipping.** Once the secrets and App Store Connect record are in place, set the repository variable `SHIP_IOS` to `true` under Settings > Secrets and variables > Actions > Variables.
 
-The team ID is read from the certificate, so it isn't a secret of its own. The workflow runs with manual signing and never creates a certificate or calls `-allowProvisioningUpdates`.
+The team ID is read from each certificate, so it isn't a secret of its own. Both jobs run with manual signing (`CODE_SIGN_STYLE=Manual`) and never create a certificate or call `-allowProvisioningUpdates`. Both clean up their throwaway keychain, provisioning profile, and API key in an `if: always()` step.
