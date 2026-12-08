@@ -43,13 +43,20 @@ struct GitRepository {
     init?(gitDir: URL) {
         self.gitDir = gitDir
         let packDir = gitDir.appending(path: "objects/pack")
-        let files =
-            (try? FileManager.default.contentsOfDirectory(at: packDir, includingPropertiesForKeys: nil)) ?? []
+        let files: [URL]
+        if FileManager.default.fileExists(atPath: packDir.path(percentEncoded: false)) {
+            files =
+                (try? FileCoordination.coordinateReadSync(at: packDir) { actualURL in
+                    try FileManager.default.contentsOfDirectory(at: actualURL, includingPropertiesForKeys: nil)
+                }) ?? []
+        } else {
+            files = []
+        }
         packs = files.filter { $0.pathExtension == "idx" }.compactMap(GitPack.init(index:))
     }
 
     func resolveHEAD() -> String? {
-        guard let head = try? String(contentsOf: gitDir.appending(path: "HEAD"), encoding: .utf8) else {
+        guard let head = try? FileCoordination.readTextSync(from: gitDir.appending(path: "HEAD")) else {
             return nil
         }
         let trimmed = head.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -58,10 +65,16 @@ struct GitRepository {
     }
 
     func resolve(ref: String) -> String? {
-        if let loose = try? String(contentsOf: gitDir.appending(path: ref), encoding: .utf8) {
+        let looseRef = gitDir.appending(path: ref)
+        if FileManager.default.fileExists(atPath: looseRef.path(percentEncoded: false)),
+            let loose = try? FileCoordination.readTextSync(from: looseRef)
+        {
             return loose.trimmingCharacters(in: .whitespacesAndNewlines)
         }
-        guard let packed = try? String(contentsOf: gitDir.appending(path: "packed-refs"), encoding: .utf8) else {
+        let packedRefs = gitDir.appending(path: "packed-refs")
+        guard FileManager.default.fileExists(atPath: packedRefs.path(percentEncoded: false)),
+            let packed = try? FileCoordination.readTextSync(from: packedRefs)
+        else {
             return nil
         }
         for line in packed.split(whereSeparator: \.isNewline) where line.hasSuffix(" " + ref) {
@@ -106,7 +119,9 @@ struct GitRepository {
 
     func object(_ sha: String) -> GitObject? {
         let loose = gitDir.appending(path: "objects/\(sha.prefix(2))/\(sha.dropFirst(2))")
-        if let data = try? Data(contentsOf: loose), let inflated = GitZlib.inflate(data) {
+        if FileManager.default.fileExists(atPath: loose.path(percentEncoded: false)),
+            let data = try? FileCoordination.readSync(from: loose), let inflated = GitZlib.inflate(data)
+        {
             return GitObject(loose: inflated)
         }
         for pack in packs {
@@ -148,9 +163,9 @@ struct GitPack {
     let pack: Data
 
     init?(index url: URL) {
-        guard let index = try? Data(contentsOf: url, options: .mappedIfSafe),
-            let pack = try? Data(
-                contentsOf: url.deletingPathExtension().appendingPathExtension("pack"), options: .mappedIfSafe),
+        let packURL = url.deletingPathExtension().appendingPathExtension("pack")
+        guard let index = try? FileCoordination.readSync(from: url, options: .mappedIfSafe),
+            let pack = try? FileCoordination.readSync(from: packURL, options: .mappedIfSafe),
             index.count > 8, index.prefix(4) == Data([0xFF, 0x74, 0x4F, 0x63])
         else { return nil }
         self.index = index

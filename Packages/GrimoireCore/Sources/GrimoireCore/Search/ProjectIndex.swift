@@ -83,7 +83,12 @@ public final class ProjectIndex {
         texts = texts.filter { url, _ in urls.contains(url) }
         isReading = true
         reading = Task { [weak self] in
-            let fresh = await Task.detached(priority: .utility) { Self.read(urls, known: known) }.value
+            let worker = Task.detached(priority: .utility) { await Self.read(urls, known: known) }
+            let fresh = await withTaskCancellationHandler {
+                await worker.value
+            } onCancel: {
+                worker.cancel()
+            }
             guard !Task.isCancelled, let self else { return }
             for (url, entry) in fresh { self.texts[url] = entry }
             self.isReading = false
@@ -91,7 +96,9 @@ public final class ProjectIndex {
         }
     }
 
-    private nonisolated static func read(_ urls: [URL], known: [URL: Date]) -> [URL: (modified: Date, text: String)] {
+    private nonisolated static func read(_ urls: [URL], known: [URL: Date]) async -> [URL: (
+        modified: Date, text: String
+    )] {
         var fresh: [URL: (modified: Date, text: String)] = [:]
         for url in urls {
             guard !Task.isCancelled else { break }
@@ -99,8 +106,18 @@ public final class ProjectIndex {
             let attributes = try? FileManager.default.attributesOfItem(atPath: url.path(percentEncoded: false))
             let modified = attributes?[.modificationDate] as? Date ?? .distantPast
             if let date = known[url], date == modified { continue }
-            guard let data = try? Data(contentsOf: url) else { continue }
-            fresh[url] = (modified, String(decoding: data, as: UTF8.self))
+            guard
+                let entry = try? await FileCoordination.coordinateRead(
+                    at: url,
+                    { actualURL -> (modified: Date, text: String) in
+                        let currentAttributes = try? FileManager.default.attributesOfItem(
+                            atPath: actualURL.path(percentEncoded: false))
+                        let currentModified = currentAttributes?[.modificationDate] as? Date ?? modified
+                        let data = try Data(contentsOf: actualURL)
+                        return (currentModified, String(decoding: data, as: UTF8.self))
+                    })
+            else { continue }
+            fresh[url] = entry
         }
         return fresh
     }

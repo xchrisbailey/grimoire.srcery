@@ -163,15 +163,17 @@ extension FileOperations {
         func publish(
             named name: String, operations: DocumentCreationOperations, validate: () throws -> Void
         ) throws -> URL {
-            try operations.publish(directory, temporary, name)
             let url = folder.appending(path: name)
-            // Exclusive rename protects the destination name, not the source's identity.
-            // Preserve a substituted entry rather than rolling back someone else's content.
-            guard matches(directory: directory, name: name, witness: witness),
-                matchesDestination(folder, identity: destinationIdentity)
-            else { throw DocumentPublicationError.publishedButUnavailable(url) }
-            do { try validate() } catch { throw DocumentPublicationError.publishedButUnavailable(url) }
-            return url
+            return try FileCoordination.coordinateWriteSync(at: url) { _ in
+                try operations.publish(directory, temporary, name)
+                // Exclusive rename protects the destination name, not the source's identity.
+                // Preserve a substituted entry rather than rolling back someone else's content.
+                guard matches(directory: directory, name: name, witness: witness),
+                    matchesDestination(folder, identity: destinationIdentity)
+                else { throw DocumentPublicationError.publishedButUnavailable(url) }
+                do { try validate() } catch { throw DocumentPublicationError.publishedButUnavailable(url) }
+                return url
+            }
         }
     }
 
