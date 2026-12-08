@@ -32,10 +32,12 @@ public struct PaletteItem: Identifiable {
 
 /// The palettes that float over the window: Open Quickly (⌘P), the command palette (⌘K) and
 /// the heading outline (⇧⌘J).
-public enum Palette: Equatable, Sendable {
+public enum Palette: Identifiable, Equatable, Sendable {
     case summon
     case incantations
     case headings
+
+    public var id: Self { self }
 
     public var prompt: String {
         switch self {

@@ -14,8 +14,17 @@ struct SearchResultsView: View {
     private var search: ProjectSearch { window.search }
 
     var body: some View {
+        #if os(macOS)
+        macBody
+        #else
+        iosBody
+        #endif
+    }
+
+    #if os(macOS)
+    private var macBody: some View {
         @Bindable var search = search
-        VStack(spacing: 0) {
+        return VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: Space.s2) {
                 HStack(spacing: Space.s2) {
                     TextField("Find in project", text: $search.query)
@@ -35,76 +44,161 @@ struct SearchResultsView: View {
                     .foregroundStyle(Colors.textMuted)
                     .help(Text("Back to files (esc)"))
                 }
-                HStack(spacing: Space.s2) {
-                    option("Aa", isOn: $search.caseSensitive, help: String(localized: "Match case"))
-                    option(".*", isOn: $search.regex, help: String(localized: "Regular expression"))
-                    option("W", isOn: $search.wholeWord, help: String(localized: "Whole words"))
-                    Spacer()
-                    Text(summary)
-                        .bedrockType(.caption)
-                        .foregroundStyle(search.search.isInvalid ? Colors.dangerText : Colors.textMuted)
-                }
-                .controlSize(.small)
+                optionsRow(search: $search)
+                    .controlSize(.small)
             }
             .padding(.horizontal, Space.s3)
             .padding(.bottom, Space.s2)
 
-            List {
-                ForEach(search.results) { file in
-                    Section {
-                        ForEach(file.matches, id: \.range) { match in
-                            Button {
-                                Task { await window.open(file.document.url, revealing: match.range) }
-                            } label: {
-                                MatchRow(match: match)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .contentShape(.rect)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    } header: {
-                        HStack(spacing: Space.s2) {
-                            Text(file.document.name)
-                                .bedrockType(.callout)
-                                .foregroundStyle(Colors.textMuted)
-                            Text(String(file.matches.count))
-                                .bedrockType(.caption.numeric)
-                                .foregroundStyle(Colors.textSubtle)
-                            Spacer(minLength: Space.s1)
-                            Text(file.document.path)
-                                .bedrockType(.caption)
-                                .foregroundStyle(Colors.textSubtle)
-                                .lineLimit(1)
-                                .truncationMode(.head)
-                        }
-                    }
+            contentsList
+        }
+        .onChange(of: search.focusRequest, initial: true) { focused = true }
+    }
+    #endif
+
+    #if os(iOS)
+    private var iosBody: some View {
+        @Bindable var search = search
+        return VStack(spacing: 0) {
+            switch search.scope {
+            case .pages:
+                pagesList
+            case .contents:
+                optionsRow(search: $search)
+                    .padding(.horizontal, Space.s3)
+                    .padding(.vertical, Space.s2)
+                contentsList
+            }
+        }
+    }
+
+    private var pagesList: some View {
+        let pages = search.pageResults
+        return List {
+            if pages.isEmpty {
+                if search.query.trimmingCharacters(in: .whitespaces).isEmpty {
+                    ContentUnavailableView("No Pages", systemImage: "doc.text")
+                        .listRowBackground(Colors.bg)
+                        .listRowSeparator(.hidden)
+                } else {
+                    ContentUnavailableView.search
+                        .listRowBackground(Colors.bg)
+                        .listRowSeparator(.hidden)
                 }
-                if !search.related.isEmpty {
-                    Section {
-                        ForEach(search.related) { hit in
-                            Button {
-                                Task {
-                                    await window.open(
-                                        hit.passage.url, revealing: NSRange(location: hit.passage.location, length: 0))
-                                }
-                            } label: {
-                                PassageRow(hit: hit)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                    .contentShape(.rect)
-                            }
-                            .buttonStyle(.plain)
+            } else {
+                ForEach(pages) { document in
+                    Button {
+                        openPage(document.url)
+                    } label: {
+                        PageSearchRow(document: document)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .listStyle(.sidebar)
+        .scrollContentBackground(.hidden)
+    }
+    #endif
+
+    private func optionsRow(search: Bindable<ProjectSearch>) -> some View {
+        HStack(spacing: Space.s2) {
+            option("Aa", isOn: search.caseSensitive, help: String(localized: "Match case"))
+            option(".*", isOn: search.regex, help: String(localized: "Regular expression"))
+            option("W", isOn: search.wholeWord, help: String(localized: "Whole words"))
+            Spacer()
+            Text(summary)
+                .bedrockType(.caption)
+                .foregroundStyle(self.search.search.isInvalid ? Colors.dangerText : Colors.textMuted)
+        }
+    }
+
+    private var contentsList: some View {
+        List {
+            #if os(iOS)
+            if search.search.isInvalid {
+                ContentUnavailableView("Invalid Pattern", systemImage: "exclamationmark.triangle")
+                    .listRowBackground(Colors.bg)
+                    .listRowSeparator(.hidden)
+            } else if search.query.isEmpty {
+                ContentUnavailableView(
+                    "Search Contents",
+                    systemImage: "doc.text.magnifyingglass",
+                    description: Text("Type a word or phrase to search inside pages.")
+                )
+                .listRowBackground(Colors.bg)
+                .listRowSeparator(.hidden)
+            } else if !search.isSearching && search.results.isEmpty && search.related.isEmpty {
+                ContentUnavailableView.search
+                    .listRowBackground(Colors.bg)
+                    .listRowSeparator(.hidden)
+            }
+            #endif
+            ForEach(search.results) { file in
+                Section {
+                    ForEach(file.matches, id: \.range) { match in
+                        Button {
+                            openMatch(file.document.url, range: match.range)
+                        } label: {
+                            MatchRow(match: match)
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .contentShape(.rect)
                         }
-                    } header: {
-                        Label("Related passages", systemImage: "sparkles")
+                        .buttonStyle(.plain)
+                    }
+                } header: {
+                    HStack(spacing: Space.s2) {
+                        Text(file.document.name)
                             .bedrockType(.callout)
                             .foregroundStyle(Colors.textMuted)
+                        Text(String(file.matches.count))
+                            .bedrockType(.caption.numeric)
+                            .foregroundStyle(Colors.textSubtle)
+                        Spacer(minLength: Space.s1)
+                        Text(file.document.path)
+                            .bedrockType(.caption)
+                            .foregroundStyle(Colors.textSubtle)
+                            .lineLimit(1)
+                            .truncationMode(.head)
                     }
                 }
             }
-            .listStyle(.sidebar)
-            .scrollContentBackground(.hidden)
+            if !search.related.isEmpty {
+                Section {
+                    ForEach(search.related) { hit in
+                        Button {
+                            openPassage(hit)
+                        } label: {
+                            PassageRow(hit: hit)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                } header: {
+                    Label("Related passages", systemImage: "sparkles")
+                        .bedrockType(.callout)
+                        .foregroundStyle(Colors.textMuted)
+                }
+            }
         }
-        .onChange(of: search.focusRequest, initial: true) { focused = true }
+        .listStyle(.sidebar)
+        .scrollContentBackground(.hidden)
+    }
+
+    private func openPage(_ url: URL) {
+        Task { await window.select(url) }
+    }
+
+    private func openMatch(_ url: URL, range: NSRange) {
+        Task { await window.open(url, revealing: range) }
+    }
+
+    private func openPassage(_ hit: PassageHit) {
+        Task {
+            await window.open(
+                hit.passage.url, revealing: NSRange(location: hit.passage.location, length: 0))
+        }
     }
 
     private var summary: String {

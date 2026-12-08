@@ -60,28 +60,66 @@ extension CommandPalette {
         return items
     }
 
+    // MARK: - Edit (iPhone)
+
+    public static func phoneEditCommands(for window: WindowState) -> [PaletteItem] {
+        guard window.document != nil else { return [] }
+        let preferences = window.preferences
+        return [
+            item(
+                "find.show", String(localized: "Find…"), "⌘F", icon: "magnifyingglass",
+                preferences: preferences
+            ) {
+                window.editor.showFind()
+            },
+            item(
+                "find.replace", String(localized: "Find and Replace…"), "⌥⌘F", icon: "magnifyingglass",
+                preferences: preferences
+            ) {
+                window.editor.showFind(replace: true)
+            },
+            item(
+                "find.next", String(localized: "Find Next"), "⌘G", icon: "magnifyingglass",
+                preferences: preferences
+            ) {
+                window.editor.findNext()
+            },
+            item(
+                "find.previous", String(localized: "Find Previous"), "⇧⌘G", icon: "magnifyingglass",
+                preferences: preferences
+            ) {
+                window.editor.findPrevious()
+            },
+        ]
+    }
+
     // MARK: - View
 
-    public static func viewCommands(for window: WindowState) -> [PaletteItem] {
+    public static func viewCommands(
+        for window: WindowState, includesFocusMode: Bool = true
+    ) -> [PaletteItem] {
         let preferences = window.preferences
         var items: [PaletteItem] = [
             item(
                 "view.sidebar", String(localized: "Toggle Sidebar"), "⌃⌘S", icon: "sidebar.left",
                 keywords: "show hide", preferences: preferences
             ) {
-                window.columnVisibility = window.columnVisibility == .detailOnly ? .all : .detailOnly
-            },
-            item("view.focus", String(localized: "Focus Mode"), "⇧⌘F", icon: "eye", preferences: preferences) {
-                window.setFocusMode(!window.focusMode)
-            },
+                window.toggleSidebar()
+            }
         ]
+        if includesFocusMode {
+            items.append(
+                item("view.focus", String(localized: "Focus Mode"), "⇧⌘F", icon: "eye", preferences: preferences) {
+                    window.setFocusMode(!window.focusMode)
+                })
+        }
         if window.project != nil {
             items.append(
                 item(
                     "view.search", String(localized: "Find in Project…"), "⇧⌘E", icon: "doc.text.magnifyingglass",
                     preferences: preferences
                 ) {
-                    window.search.begin()
+                    window.beginSearch()
                 })
         }
         if window.document != nil {
