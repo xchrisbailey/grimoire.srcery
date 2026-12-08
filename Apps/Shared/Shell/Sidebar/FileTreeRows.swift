@@ -220,6 +220,13 @@ private struct DocumentRow: View {
                     .foregroundStyle(Colors.textMuted)
             }
             Spacer(minLength: Space.s1)
+            if !node.isDownloaded {
+                Image(systemName: "icloud.and.arrow.down")
+                    .bedrockType(.caption)
+                    .foregroundStyle(Colors.textMuted)
+                    .accessibilityLabel(Text("Not downloaded"))
+                    .help(Text("Not downloaded"))
+            }
             Text(node.url.pathExtension.lowercased())
                 .bedrockType(.caption)
                 .foregroundStyle(Colors.textSubtle)

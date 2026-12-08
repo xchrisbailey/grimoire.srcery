@@ -93,6 +93,105 @@ extension Workspace {
         }
         folder.root = project?.root(folder.id) ?? folder.root
     }
+
+    /// Rescans one folder now, for example after a file operation.
+    public func refresh(_ rootID: FolderRoot.ID) {
+        guard !isSuspended else { return }
+        guard let url = folders.first(where: { $0.id == rootID })?.url else { return }
+        scans[rootID]?.cancel()
+        let scanner = scanner
+        let previousTree = folders.first(where: { $0.id == rootID })?.tree
+        let grace = evictionRescanGracePeriod
+        scans[rootID] = Task { [weak self] in
+            var tree = await Task.detached(priority: .userInitiated) { scanner.scanAccessible(url) }.value
+            guard !Task.isCancelled, let self, let index = self.folders.firstIndex(where: { $0.id == rootID })
+            else { return }
+            if let currentTree = tree, let previousTree, grace > .zero {
+                let missing = previousTree.documents.filter { currentTree.node(at: $0.url) == nil }
+                if !missing.isEmpty {
+                    tree = await Self.rescanAfterTransientEviction(
+                        rootURL: url,
+                        scanner: scanner,
+                        missingDocuments: missing,
+                        initialTree: currentTree,
+                        gracePeriod: grace)
+                    guard !Task.isCancelled, let refreshedIndex = self.folders.firstIndex(where: { $0.id == rootID })
+                    else { return }
+                    self.applyScanResult(tree, at: refreshedIndex, rootID: rootID)
+                    return
+                }
+            }
+            self.applyScanResult(tree, at: index, rootID: rootID)
+        }
+    }
+
+    public func refreshAll() {
+        for folder in folders { refresh(folder.id) }
+    }
+
+    func applyScanResult(_ tree: FileNode?, at index: Int, rootID: FolderRoot.ID) {
+        guard let tree else {
+            release(rootID)
+            folders[index].status = .needsAccess
+            folders[index].url = nil
+            folders[index].tree = nil
+            scanCount += 1
+            return
+        }
+        folders[index].tree = tree
+        folders[index].status = .available
+        refreshTemplateAssignments()
+        scanCount += 1
+    }
+
+    static func rescanAfterTransientEviction(
+        rootURL: URL,
+        scanner: FileScanner,
+        missingDocuments: [FileNode],
+        initialTree: FileNode,
+        gracePeriod: Duration
+    ) async -> FileNode? {
+        var latestTree: FileNode? = initialTree
+        let deadline = ContinuousClock.now + gracePeriod
+        while ContinuousClock.now < deadline {
+            let remaining = deadline - ContinuousClock.now
+            let step = min(remaining, .milliseconds(25))
+            if step > .zero {
+                try? await Task.sleep(for: step)
+            }
+            guard !Task.isCancelled else { return latestTree }
+            let rescanned = await Task.detached(priority: .userInitiated) { scanner.scanAccessible(rootURL) }.value
+            guard let rescanned else { return nil }
+            latestTree = rescanned
+            if missingDocuments.allSatisfy({ rescanned.node(at: $0.url) != nil }) {
+                return rescanned
+            }
+        }
+        return latestTree
+    }
+
+    /// Optional override for checking whether a document URL is downloaded locally.
+    public var isURLDownloaded: (@Sendable (URL) -> Bool)? {
+        get { scanner.isURLDownloaded }
+        set { scanner.isURLDownloaded = newValue }
+    }
+
+    /// Looks up the `FileNode` for `url` in the workspace's scanned folder trees.
+    public func node(at url: URL) -> FileNode? {
+        for folder in folders {
+            if let found = folder.tree?.node(at: url) { return found }
+        }
+        return nil
+    }
+
+    /// Marks the node at `url` as downloaded in the scanned trees, returning true if it changed.
+    @discardableResult
+    public func markDownloaded(_ url: URL) -> Bool {
+        for index in folders.indices where folders[index].tree?.markDownloaded(at: url) == true {
+            return true
+        }
+        return false
+    }
 }
 
 /// A bound folder as this workspace sees it.

@@ -8,13 +8,16 @@ public struct IndexedDocument: Identifiable, Hashable, Sendable {
     public var name: String
     /// The path inside its bound folder, starting with the folder's name: `notes/potions.md`.
     public var path: String
+    /// Whether the page is currently downloaded locally.
+    public var isDownloaded: Bool
 
     public var id: URL { url }
 
-    public init(url: URL, name: String, path: String) {
+    public init(url: URL, name: String, path: String, isDownloaded: Bool = true) {
         self.url = url
         self.name = name
         self.path = path
+        self.isDownloaded = isDownloaded
     }
 }
 
@@ -75,7 +78,11 @@ public final class ProjectIndex {
                 let relative = full.hasPrefix(rootPath) ? String(full.dropFirst(rootPath.count)) : node.name
                 let path = folder.root.displayName + "/" + relative.trimmingPrefix("/")
                 documents.append(
-                    IndexedDocument(url: node.url, name: node.url.deletingPathExtension().lastPathComponent, path: path)
+                    IndexedDocument(
+                        url: node.url,
+                        name: node.url.deletingPathExtension().lastPathComponent,
+                        path: path,
+                        isDownloaded: node.isDownloaded)
                 )
             }
         }
@@ -88,10 +95,11 @@ public final class ProjectIndex {
     /// skipping files that aren't downloaded locally.
     private func readChanged() {
         reading?.cancel()
+        let downloadedURLs = Set(documents.filter(\.isDownloaded).map(\.url))
+        let urls = documents.filter(\.isDownloaded).map(\.url)
         let known = texts.mapValues(\.modified)
-        let urls = documents.map(\.url)
         let isDownloaded = isURLDownloaded
-        texts = texts.filter { url, _ in urls.contains(url) }
+        texts = texts.filter { url, _ in downloadedURLs.contains(url) }
         isReading = true
         reading = Task { [weak self] in
             let worker = Task.detached(priority: .utility) {
@@ -112,15 +120,7 @@ public final class ProjectIndex {
 
     /// Returns whether `url` is downloaded locally and safe to read without triggering a download.
     public nonisolated static func isDownloaded(_ url: URL) -> Bool {
-        let name = url.lastPathComponent
-        if name.hasPrefix("."), name.hasSuffix(".icloud") { return false }
-        var fresh = url
-        fresh.removeAllCachedResourceValues()
-        let values = try? fresh.resourceValues(forKeys: [.isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey])
-        if values?.isUbiquitousItem == true, values?.ubiquitousItemDownloadingStatus == .notDownloaded {
-            return false
-        }
-        return true
+        FileScanner.isDownloaded(url)
     }
 
     private nonisolated static func read(

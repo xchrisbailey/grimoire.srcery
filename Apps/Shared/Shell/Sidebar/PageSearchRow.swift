@@ -7,21 +7,31 @@ struct PageSearchRow: View {
     let document: IndexedDocument
 
     var body: some View {
-        Label {
-            VStack(alignment: .leading, spacing: Space.s0) {
-                Text(document.name)
-                    .bedrockType(.callout)
-                    .foregroundStyle(Colors.text)
-                    .lineLimit(1)
-                Text(document.path)
+        HStack(spacing: Space.s2) {
+            Label {
+                VStack(alignment: .leading, spacing: Space.s0) {
+                    Text(document.name)
+                        .bedrockType(.callout)
+                        .foregroundStyle(Colors.text)
+                        .lineLimit(1)
+                    Text(document.path)
+                        .bedrockType(.caption)
+                        .foregroundStyle(Colors.textMuted)
+                        .lineLimit(1)
+                        .truncationMode(.head)
+                }
+            } icon: {
+                Image(systemName: "doc.text")
+                    .foregroundStyle(Colors.textMuted)
+            }
+            if !document.isDownloaded {
+                Spacer(minLength: Space.s1)
+                Image(systemName: "icloud.and.arrow.down")
                     .bedrockType(.caption)
                     .foregroundStyle(Colors.textMuted)
-                    .lineLimit(1)
-                    .truncationMode(.head)
+                    .accessibilityLabel(Text("Not downloaded"))
+                    .help(Text("Not downloaded"))
             }
-        } icon: {
-            Image(systemName: "doc.text")
-                .foregroundStyle(Colors.textMuted)
         }
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         .contentShape(.rect)
@@ -45,7 +55,8 @@ struct PageSearchRow: View {
         document: IndexedDocument(
             url: URL(filePath: "/tmp/notes/potions/felix.md"),
             name: "felix",
-            path: "notes/potions/felix.md")
+            path: "notes/potions/felix.md",
+            isDownloaded: false)
     )
     .padding()
     .background(Colors.bg)

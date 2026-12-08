@@ -9,13 +9,13 @@ import Observation
 @MainActor @Observable
 public final class Workspace {
     public let projectID: Project.ID
-    public private(set) var folders: [BoundFolder] = []
+    public internal(set) var folders: [BoundFolder] = []
     /// The project's loose files, resolved from their bookmarks.
     public private(set) var looseFiles: [BoundFile] = []
     public var lastError: Error?
 
     let library: ProjectLibrary
-    private var scanner: FileScanner
+    var scanner: FileScanner
     var accessed: [FolderRoot.ID: URL] = [:]
     var accessedParents: [FolderRoot.ID: URL] = [:]
     var accessedFiles: [LooseFile.ID: URL] = [:]
@@ -25,7 +25,10 @@ public final class Workspace {
     public internal(set) var isSuspended = false
     /// Counts finished scans, so observers (the search index) can follow file changes even
     /// when a tree's shape stays the same.
-    public private(set) var scanCount = 0
+    public internal(set) var scanCount = 0
+    /// How long `refresh(_:)` waits before dropping documents that disappeared from a listing,
+    /// so an iCloud eviction that briefly drops a file from the directory listing is not treated as a deletion.
+    @ObservationIgnored public var evictionRescanGracePeriod: Duration = .milliseconds(150)
     @ObservationIgnored var trackedDocuments: [ObjectIdentifier: WeakDocument] = [:]
     @ObservationIgnored var desiredSuspended = false
     @ObservationIgnored var lifecycleTask: Task<Void, Never>?
@@ -171,35 +174,6 @@ public final class Workspace {
         {
             looseFiles[index] = resolveLooseFile(file)
         }
-    }
-
-    /// Rescans one folder now, for example after a file operation.
-    public func refresh(_ rootID: FolderRoot.ID) {
-        guard !isSuspended else { return }
-        guard let url = folders.first(where: { $0.id == rootID })?.url else { return }
-        scans[rootID]?.cancel()
-        let scanner = scanner
-        scans[rootID] = Task { [weak self] in
-            let tree = await Task.detached(priority: .userInitiated) { scanner.scanAccessible(url) }.value
-            guard !Task.isCancelled, let self, let index = self.folders.firstIndex(where: { $0.id == rootID })
-            else { return }
-            guard let tree else {
-                self.release(rootID)
-                self.folders[index].status = .needsAccess
-                self.folders[index].url = nil
-                self.folders[index].tree = nil
-                self.scanCount += 1
-                return
-            }
-            self.folders[index].tree = tree
-            self.folders[index].status = .available
-            self.refreshTemplateAssignments()
-            self.scanCount += 1
-        }
-    }
-
-    public func refreshAll() {
-        for folder in folders { refresh(folder.id) }
     }
 
     /// The file extensions the trees list. Changing them rescans every folder.

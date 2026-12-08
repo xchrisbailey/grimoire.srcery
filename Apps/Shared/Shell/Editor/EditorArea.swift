@@ -28,6 +28,11 @@ struct EditorArea: View {
                     // The title bar proxy icon, so the file can be dragged or ⌘-clicked like any document.
                     .navigationDocument(document.url)
                     .background(Color.brand(\.page))
+            } else if let downloadState = window.downloadState {
+                PageDownloadView(
+                    state: downloadState,
+                    onCancel: cancelDownload,
+                    onRetry: retryDownload)
             } else if let error = window.openError, let url = window.selectedFile {
                 message(String(localized: "Couldn't open \(url.lastPathComponent). \(error.localizedDescription)"))
             } else if window.selectedFile != nil {
@@ -86,6 +91,14 @@ struct EditorArea: View {
             display: preferences.wordCount,
             inFocusMode: window.focusMode,
             capabilities: .current)
+    }
+
+    private func cancelDownload() {
+        window.cancelDownload()
+    }
+
+    private func retryDownload() {
+        window.retryDownload()
     }
 
     private func message(_ text: String) -> some View {

@@ -112,7 +112,7 @@ final class PagePresenter: NSObject, NSFilePresenter, @unchecked Sendable {
         completionHandler(nil)
         let doc = lock.withLock { document }
         Task { @MainActor [weak doc] in
-            doc?.handleDeletedElsewhere()
+            await doc?.handlePresentedDeletion()
         }
     }
 }

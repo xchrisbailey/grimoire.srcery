@@ -47,6 +47,11 @@ public final class OpenDocument {
     public var isDirty: Bool { text != savedText }
     public var isWriting: Bool { activeWrite != nil }
     public var autosaveDelay: Duration
+    /// How long to wait before treating a missing file as deleted elsewhere, so transient
+    /// disappearance during an iCloud download removal is not mistaken for deletion.
+    @ObservationIgnored public var evictionGracePeriod: Duration = .milliseconds(150)
+    /// Returns whether `url` is currently downloaded locally (false for evicted iCloud items).
+    @ObservationIgnored public var isURLDownloaded: @Sendable (URL) -> Bool
     /// Where earlier versions are kept; nil keeps none.
     public var versions: VersionStore? {
         didSet {
@@ -65,6 +70,7 @@ public final class OpenDocument {
     var activeWriteID: UInt64 = 0
     var writeGeneration: UInt64 = 0
     var isClosed = false
+    var isConfirmingDeletion = false
     var watcher: FolderWatcher?
     var keptConflictVersionIDs: Set<String> = []
     let presenter: PagePresenter
@@ -77,6 +83,7 @@ public final class OpenDocument {
         autosaveDelay: Duration = .seconds(1),
         versions: VersionStore? = nil,
         conflictVersionStore: any ConflictVersionStore = FileVersionConflictStore(),
+        isURLDownloaded: @escaping @Sendable (URL) -> Bool = { FileScanner.isDownloaded($0) },
         authorizeWrite: ((URL) throws -> Void)? = nil
     ) async throws -> OpenDocument {
         let text = try await FileCoordination.readText(from: url)
@@ -88,6 +95,7 @@ public final class OpenDocument {
             versions: versions,
             conflictVersions: unresolvedConflicts,
             conflictVersionStore: conflictVersionStore,
+            isURLDownloaded: isURLDownloaded,
             authorizeWrite: authorizeWrite
         )
     }
@@ -99,6 +107,7 @@ public final class OpenDocument {
         versions: VersionStore?,
         conflictVersions: [FileConflictVersion],
         conflictVersionStore: any ConflictVersionStore,
+        isURLDownloaded: @escaping @Sendable (URL) -> Bool,
         authorizeWrite: ((URL) throws -> Void)?
     ) {
         self.url = url
@@ -108,6 +117,7 @@ public final class OpenDocument {
         self.versions = versions
         self.conflictVersions = conflictVersions
         self.conflictVersionStore = conflictVersionStore
+        self.isURLDownloaded = isURLDownloaded
         self.presenter = PagePresenter(url: url)
         self.authorizeWrite = authorizeWrite
         self.presenter.setDocument(self)
