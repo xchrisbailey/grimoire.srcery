@@ -117,6 +117,10 @@ private struct WindowContent: View {
         .onChange(of: window.selectedFile) { storedFile = window.restorationFile }
         .modifier(FollowsProject(window: window))
         .modifier(SavesWithApp(window: window))
+        .fileActionPrompts(
+            window.actions, workspace: window.workspace,
+            select: { url in Task { await window.select(url) } }
+        )
     }
 
     // MARK: - Palettes

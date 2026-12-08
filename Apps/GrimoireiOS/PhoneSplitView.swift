@@ -31,6 +31,11 @@ struct PhoneSplitView: View {
             }
         }
         .modifier(PhoneProjectObserver(window: window))
+        .modifier(PhoneDiscardAlert(prompt: controller.discardPrompt))
+        .fileActionPrompts(
+            window.actions, workspace: window.workspace,
+            select: { url in Task { await window.select(url) } }
+        )
         .sheet(isPresented: $window.showsSettings) {
             PhoneSettingsSheet()
         }
