@@ -302,7 +302,9 @@ public final class EditorCore {
         if let block { touched.append(block) }
         for position in touched { restyle(position..<(position + 1)) }
     }
+}
 
+extension EditorCore {
     public var editing: BlockEditing {
         let selection = textView.editorSelection
         return BlockEditing(

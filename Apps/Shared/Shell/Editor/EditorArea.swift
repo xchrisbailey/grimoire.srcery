@@ -51,9 +51,10 @@ struct EditorArea: View {
                     isFinished: streaming.isFinished,
                     expands: false,
                     onKeep: keepStreamedText,
-                    onDiscard: discardStreamedText)
-                    .glassEffect(.regular, in: .capsule)
-                    .padding(.bottom, Space.s3)
+                    onDiscard: discardStreamedText
+                )
+                .glassEffect(.regular, in: .capsule)
+                .padding(.bottom, Space.s3)
             } else if let text = window.document?.text, showsWordCount {
                 WordCountStatus(
                     text: text, wordsPerMinute: preferences.readingSpeed, inFocusMode: window.focusMode)
