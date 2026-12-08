@@ -126,6 +126,7 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
         CODE_SIGN_ENTITLEMENTS: Apps/GrimoireiOS/GrimoireiOS.entitlements
+        PROVISIONING_PROFILE_SPECIFIER: "$(GRIMOIRE_IOS_PROVISIONING_PROFILE)"
         INFOPLIST_FILE: Config/GrimoireiOS-Info.plist
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
