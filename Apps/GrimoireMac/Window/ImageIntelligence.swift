@@ -94,8 +94,10 @@ extension WindowState {
     }
 
     private static func loadImage(_ url: URL) -> CGImage? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-        return CGImageSourceCreateImageAtIndex(source, 0, nil)
+        try? FileCoordination.coordinateReadSync(at: url) { actualURL in
+            guard let source = CGImageSourceCreateWithURL(actualURL as CFURL, nil) else { return nil }
+            return CGImageSourceCreateImageAtIndex(source, 0, nil)
+        }
     }
 }
 

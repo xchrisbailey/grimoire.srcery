@@ -13,7 +13,7 @@ public enum FileOperations {
     @discardableResult
     public static func createFolder(in folder: URL, named baseName: String = "New Folder") throws -> URL {
         let url = uniqueURL(in: folder, baseName: baseName, extension: "")
-        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
+        try FileCoordination.createDirectorySync(at: url, withIntermediateDirectories: false)
         return url
     }
 
@@ -28,7 +28,7 @@ public enum FileOperations {
         if !isCaseChange, exists(destination) {
             throw FileOperationError.alreadyExists(destination.lastPathComponent)
         }
-        try FileManager.default.moveItem(at: url, to: destination)
+        try FileCoordination.moveSync(from: url, to: destination)
         return destination
     }
 
@@ -58,7 +58,7 @@ public enum FileOperations {
         if exists(destination) {
             throw FileOperationError.alreadyExists(url.lastPathComponent)
         }
-        try FileManager.default.moveItem(at: url, to: destination)
+        try FileCoordination.moveSync(from: url, to: destination)
         return destination
     }
 
@@ -66,9 +66,7 @@ public enum FileOperations {
     /// reports one.
     @discardableResult
     public static func moveToTrash(_ url: URL) throws -> URL? {
-        var trashed: NSURL?
-        try FileManager.default.trashItem(at: url, resultingItemURL: &trashed)
-        return trashed as URL?
+        try FileCoordination.trashSync(at: url)
     }
 
     /// `baseName.ext` in `folder`, or `baseName 2.ext`, `baseName 3.ext`… when taken.

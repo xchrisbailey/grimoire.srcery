@@ -189,17 +189,22 @@ extension Workspace {
         do {
             let resolved = url.resolvingSymlinksInPath()
             _ = try eligibleTemplateReference(for: resolved)
-            // Pin the validated file, rejecting a last-component link substituted before opening.
-            let descriptor = open(resolved.path(percentEncoded: false), O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
-            guard descriptor >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
-            let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
-            var info = stat()
-            guard fstat(descriptor, &info) == 0, info.st_mode & S_IFMT == S_IFREG else {
-                throw TemplateAssignmentError.ineligibleSource
+            bytes = try FileCoordination.coordinateReadSync(at: resolved) { coordinatedURL in
+                let target = coordinatedURL.resolvingSymlinksInPath()
+                // Pin the validated file, rejecting a last-component link substituted before opening.
+                let descriptor = open(
+                    target.path(percentEncoded: false), O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)
+                guard descriptor >= 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+                let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+                var info = stat()
+                guard fstat(descriptor, &info) == 0, info.st_mode & S_IFMT == S_IFREG else {
+                    throw TemplateAssignmentError.ineligibleSource
+                }
+                let data = try handle.readToEnd() ?? Data()
+                try handle.close()
+                _ = try eligibleTemplateReference(for: url)
+                return data
             }
-            bytes = try handle.readToEnd() ?? Data()
-            try handle.close()
-            _ = try eligibleTemplateReference(for: url)
         } catch let failure as TemplateAssignmentError {
             throw failure
         } catch {
