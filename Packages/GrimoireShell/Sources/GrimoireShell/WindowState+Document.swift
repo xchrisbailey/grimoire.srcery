@@ -26,6 +26,7 @@ extension WindowState {
         selectedLooseFile = url.flatMap { workspace?.looseFile(at: $0)?.id }
         openError = nil
         guard let url else { return true }
+        preferredCompactColumn = .detail
         editorMode =
             initialEditorMode
             ?? FileModes.mode(for: url, default: preferences.opensInRaw ? .raw : .preview, defaults: fileModesDefaults)
@@ -82,7 +83,7 @@ extension WindowState {
         if let pendingReveal, pendingReveal.url.standardizedFileURL == url.standardizedFileURL {
             let range = pendingReveal.range
             self.pendingReveal = nil
-            revealOpened(range)
+            revealOpened(range, in: opened.url)
         }
     }
 
@@ -145,26 +146,24 @@ extension WindowState {
     /// Opens `url` and selects `range` in it, for a search result.
     public func open(_ url: URL, revealing range: NSRange) async {
         if document?.url.standardizedFileURL == url.standardizedFileURL {
-            revealOpened(range)
+            preferredCompactColumn = .detail
+            revealOpened(range, in: document?.url ?? url)
             return
         }
         guard await select(url) else { return }
         if document?.url.standardizedFileURL == url.standardizedFileURL {
-            revealOpened(range)
+            revealOpened(range, in: document?.url ?? url)
         } else if selectedFile?.standardizedFileURL == url.standardizedFileURL {
             pendingReveal = (url, range)
         }
     }
 
-    private func revealOpened(_ range: NSRange) {
+    private func revealOpened(_ range: NSRange, in url: URL) {
         if let onRevealRange {
             onRevealRange(range)
             return
         }
-        // The editor takes the new text on its next update.
-        DispatchQueue.main.async { [editor] in
-            DispatchQueue.main.async { editor.reveal(range) }
-        }
+        editor.revealWhenReady(range, in: url)
     }
 
     /// The open document's headings, in order.
@@ -179,6 +178,7 @@ extension WindowState {
 
     /// Selects `range` in the active editor and reveals it.
     public func reveal(_ range: NSRange) {
+        preferredCompactColumn = .detail
         if let onRevealRange {
             onRevealRange(range)
             return

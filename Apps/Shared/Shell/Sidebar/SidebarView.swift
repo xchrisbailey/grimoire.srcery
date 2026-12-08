@@ -11,9 +11,49 @@ import UniformTypeIdentifiers
 struct SidebarView: View {
     @Bindable var window: WindowState
 
-    @State private var preferences = Preferences.shared
-
     var body: some View {
+        let base =
+            sidebarBody
+            .fileActionPrompts(
+                window.actions, workspace: window.workspace,
+                select: { url in Task { await window.select(url) } }
+            )
+            .fileImporter(
+                isPresented: $window.isImportingFolder,
+                allowedContentTypes: [.folder],
+                allowsMultipleSelection: window.isAddingFolders
+            ) { result in
+                handleFolderImport(result)
+            }
+
+        #if os(iOS)
+        @Bindable var search = window.search
+        base
+            .searchable(text: $search.query, isPresented: $search.isActive, prompt: Text("Search"))
+            .searchScopes($search.scope, activation: .onSearchPresentation) {
+                ForEach(SidebarSearchScope.allCases) { scope in
+                    Text(scope.title).tag(scope)
+                }
+            }
+        #else
+        base
+        #endif
+    }
+
+    @ContentBuilder
+    private var sidebarBody: some View {
+        #if os(iOS)
+        if window.search.isActive {
+            SearchResultsView(window: window)
+        } else {
+            sidebarColumns
+        }
+        #else
+        sidebarColumns
+        #endif
+    }
+
+    private var sidebarColumns: some View {
         VStack(spacing: 0) {
             ProjectSwitcher(window: window)
                 .padding(.horizontal, Space.s3)
@@ -23,7 +63,9 @@ struct SidebarView: View {
             if let workspace = window.workspace, let project = workspace.project {
                 let unconnected = window.library.unconnectedFolders(for: project.id)
                 let needsFolders = window.library.needsFolders(project.id)
+                #if os(macOS)
                 if !project.roots.isEmpty, !window.search.isActive, !window.ask.isActive { summonField }
+                #endif
                 if project.roots.isEmpty && project.looseFiles.isEmpty {
                     if needsFolders {
                         NeedsFoldersView(window: window, folders: unconnected)
@@ -52,17 +94,6 @@ struct SidebarView: View {
             } else {
                 Spacer()
             }
-        }
-        .fileActionPrompts(
-            window.actions, workspace: window.workspace,
-            select: { url in Task { await window.select(url) } }
-        )
-        .fileImporter(
-            isPresented: $window.isImportingFolder,
-            allowedContentTypes: [.folder],
-            allowsMultipleSelection: window.isAddingFolders
-        ) { result in
-            handleFolderImport(result)
         }
     }
 
@@ -104,7 +135,7 @@ struct SidebarView: View {
         } label: {
             HStack(spacing: Space.s2) {
                 Image(systemName: "magnifyingglass")
-                Text(Phrase.openPage.text(in: preferences.wording))
+                Text(Phrase.openPage.text(in: window.wording))
                 Spacer()
                 Text(verbatim: "⌘P").bedrockType(.caption)
             }
@@ -143,7 +174,7 @@ struct SidebarView: View {
                     .bedrockType(.callout)
                     .foregroundStyle(Colors.textMuted)
             } else {
-                Text(Phrase.emptyProject.text(in: preferences.wording))
+                Text(Phrase.emptyProject.text(in: window.wording))
                     .bedrockType(.callout)
                     .foregroundStyle(Colors.textMuted)
             }
@@ -158,7 +189,7 @@ struct SidebarView: View {
             Button {
                 window.requestBindFolders()
             } label: {
-                Label(Phrase.addFolder.text(in: preferences.wording), systemImage: "plus")
+                Label(Phrase.addFolder.text(in: window.wording), systemImage: "plus")
                     .bedrockType(.callout)
             }
             .buttonStyle(.plain)

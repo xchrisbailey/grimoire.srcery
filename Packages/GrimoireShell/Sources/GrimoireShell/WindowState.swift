@@ -99,7 +99,11 @@ public final class WindowState {
         editorMode = editorMode == .preview ? .raw : .preview
     }
     public var columnVisibility: NavigationSplitViewVisibility = .all
+    public var preferredCompactColumn: NavigationSplitViewColumn = .sidebar
     private var visibilityBeforeFocus: NavigationSplitViewVisibility = .all
+
+    /// The active vocabulary (plain or magic wording) for user-facing labels.
+    public var wording: Wording { preferences.wording }
     @ObservationIgnored var fileModesDefaults: UserDefaults
     @ObservationIgnored let versions: VersionStore
     @ObservationIgnored var openTask: Task<Void, Never>?
@@ -288,6 +292,19 @@ public final class WindowState {
 
     public func showPalette(_ palette: Palette) {
         self.palette = self.palette == palette ? nil : palette
+    }
+
+    /// Toggles sidebar visibility in split view and between sidebar and detail when compact.
+    public func toggleSidebar() {
+        columnVisibility = columnVisibility == .detailOnly ? .all : .detailOnly
+        preferredCompactColumn = preferredCompactColumn == .detail ? .sidebar : .detail
+    }
+
+    /// Starts Find in Project in the sidebar and brings the sidebar column into view.
+    public func beginSearch(with query: String? = nil) {
+        search.begin(with: query, scope: .contents)
+        columnVisibility = .all
+        preferredCompactColumn = .sidebar
     }
 
     /// The trees changed: keep the index (and any search showing) current.
