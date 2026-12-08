@@ -15,7 +15,8 @@ public enum EditorLink {
         if let url = URL(string: trimmed), let scheme = url.scheme, scheme != "file" {
             return .external(url)
         }
-        let path = trimmed.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? ""
+        let path =
+            trimmed.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? ""
         guard !path.isEmpty, let folder = fileURL?.deletingLastPathComponent() else { return nil }
         let decoded = path.removingPercentEncoding ?? path
         let target =
