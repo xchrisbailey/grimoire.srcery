@@ -10,6 +10,8 @@ import UIKit
 final class PhoneLibraryController {
     let library: ProjectLibrary
     let preferences: Preferences
+    let themes: ThemeLibrary
+    let settingsSync: SettingsSync
     let fileModesDefaults: UserDefaults
     let versions: VersionStore
     private let openExternalURL: (URL) -> Void
@@ -17,6 +19,8 @@ final class PhoneLibraryController {
     init(
         library: ProjectLibrary = ProjectLibrary(),
         preferences: Preferences = .shared,
+        themes: ThemeLibrary = .shared,
+        keyValueStore: any KeyValueStore = UbiquitousKeyValueStore(),
         fileModesDefaults: UserDefaults = .standard,
         versions: VersionStore = .standard,
         openExternalURL: @escaping (URL) -> Void = { url in
@@ -25,6 +29,11 @@ final class PhoneLibraryController {
     ) {
         self.library = library
         self.preferences = preferences
+        self.themes = themes
+        self.settingsSync = SettingsSync(
+            preferences: preferences,
+            themes: themes,
+            keyValueStore: keyValueStore)
         self.fileModesDefaults = fileModesDefaults
         self.versions = versions
         self.openExternalURL = openExternalURL

@@ -25,6 +25,9 @@ struct PhoneSplitView: View {
         .onChange(of: window.projectID, persistProjectSelection)
         .onChange(of: window.selectedFile, persistFileSelection)
         .modifier(PhoneProjectObserver(window: window))
+        .sheet(isPresented: $window.showsSettings) {
+            PhoneSettingsSheet()
+        }
     }
 
     private var detailTitle: String {
