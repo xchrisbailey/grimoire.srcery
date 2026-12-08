@@ -22,6 +22,7 @@ extension EditorCore {
     }
 
     private func tintFindMatches() {
+        guard onShowFind == nil else { return }
         let tint = styler.theme.magic.withAlphaComponent(0.22)
         textView.setRenderingAttribute(.backgroundColor, value: findMatches.isEmpty ? nil : tint, for: findMatches)
     }

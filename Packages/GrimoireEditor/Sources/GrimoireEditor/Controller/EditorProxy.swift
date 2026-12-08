@@ -46,17 +46,38 @@ public final class EditorProxy {
         isFindVisible = true
         showsReplace = showsReplace || replace
         findFocusRequest += 1
-        core?.updateFindMatches()
+        if let onShowFind = core?.onShowFind {
+            onShowFind(replace, findQuery)
+        } else {
+            core?.updateFindMatches()
+        }
     }
 
     public func hideFind() {
         isFindVisible = false
-        core?.updateFindMatches()
-        core?.focus()
+        if let onHideFind = core?.onHideFind {
+            onHideFind()
+        } else {
+            core?.updateFindMatches()
+            core?.focus()
+        }
     }
 
-    public func findNext() { core?.findNext(backward: false) }
-    public func findPrevious() { core?.findNext(backward: true) }
+    public func findNext() {
+        if let onFindNavigate = core?.onFindNavigate {
+            onFindNavigate(false)
+        } else {
+            core?.findNext(backward: false)
+        }
+    }
+
+    public func findPrevious() {
+        if let onFindNavigate = core?.onFindNavigate {
+            onFindNavigate(true)
+        } else {
+            core?.findNext(backward: true)
+        }
+    }
     public func replaceCurrent() { core?.replaceCurrentMatch() }
     public func replaceAll() { core?.replaceAllMatches() }
 

@@ -68,6 +68,10 @@ public final class EditorCore {
     public var onLearnWord: ((String) -> Void)?
     /// Called when streaming state changes so a platform hint view can update.
     public var onStreamingChange: ((StreamingHintState?) -> Void)?
+    /// Platform hooks for native find UI (used by iOS `UIFindInteraction`).
+    public var onShowFind: ((_ replace: Bool, _ query: String) -> Void)?
+    public var onHideFind: (() -> Void)?
+    public var onFindNavigate: ((_ backward: Bool) -> Void)?
     /// The window's handle on this editor, for find and navigation.
     public weak var proxy: EditorProxy?
     /// The current find query's matches.

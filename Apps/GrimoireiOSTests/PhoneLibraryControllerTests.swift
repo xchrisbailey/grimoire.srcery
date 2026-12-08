@@ -79,6 +79,55 @@ struct PhoneLibraryControllerTests {
         #expect(relaunchWindow.document?.text == "# Chapter One\n\nHello iPhone")
     }
 
+    @Test func editingAutosavesAndSurvivesRelaunch() async throws {
+        let scratch = try TestScratch()
+        let storeURL = scratch.url.appending(path: "projects.json")
+        let versionsURL = scratch.url.appending(path: "versions", directoryHint: .isDirectory)
+        let folder = try scratch.folder("Notes")
+        let page = try scratch.file("Notes/draft.md", "Initial")
+
+        let firstDefaults = TestUserDefaults()
+        let firstPrefs = Preferences(defaults: firstDefaults)
+        firstPrefs.autosaveDelay = 0.05
+        let firstLibrary = ProjectLibrary(store: ProjectStore(fileURL: storeURL))
+        let firstController = PhoneLibraryController(
+            library: firstLibrary,
+            preferences: firstPrefs,
+            fileModesDefaults: firstDefaults,
+            versions: VersionStore(folder: versionsURL))
+        let firstWindow = firstController.makeWindow()
+
+        await firstController.restore(firstWindow, projectID: "", file: "", fallbackProject: "")
+        firstWindow.bindFolders([folder])
+        await firstWindow.projectRootsChanged()
+        try await until { firstWindow.workspace?.folders.first?.status == .available }
+        #expect(await firstWindow.select(page))
+        await firstWindow.waitForOpen()
+
+        let doc = try #require(firstWindow.document)
+        doc.text = "Initial\n\nEdited on iPhone"
+        #expect(doc.isDirty)
+        try await until { !doc.isDirty && !doc.isWriting }
+        let storedProject = try #require(firstWindow.projectID?.uuidString)
+        let storedFile = firstWindow.restorationFile
+        firstWindow.cleanup()
+
+        let relaunchDefaults = TestUserDefaults()
+        let relaunchLibrary = ProjectLibrary(store: ProjectStore(fileURL: storeURL))
+        let relaunchController = PhoneLibraryController(
+            library: relaunchLibrary,
+            preferences: Preferences(defaults: relaunchDefaults),
+            fileModesDefaults: relaunchDefaults,
+            versions: VersionStore(folder: versionsURL))
+        let relaunchWindow = relaunchController.makeWindow()
+        defer { relaunchWindow.cleanup() }
+
+        await relaunchController.restore(
+            relaunchWindow, projectID: storedProject, file: storedFile, fallbackProject: "")
+        await relaunchWindow.waitForOpen()
+        #expect(relaunchWindow.document?.text == "Initial\n\nEdited on iPhone")
+    }
+
     @Test func restoreHonorsRestoresLastSessionFalse() async throws {
         let scratch = try TestScratch()
         let storeURL = scratch.url.appending(path: "projects.json")
