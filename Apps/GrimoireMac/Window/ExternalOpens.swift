@@ -13,7 +13,7 @@ final class ExternalOpens {
     static let shared = ExternalOpens()
 
     /// The one library of the app, since files can arrive before any window exists.
-    let library = ProjectLibrary()
+    let library = ProjectLibrary(keyValueStore: UbiquitousKeyValueStore())
     /// Opens a new project window. Set by the first window to appear.
     var openWindow: (() -> Void)?
 
@@ -47,6 +47,9 @@ final class ExternalOpens {
         window.onBindFolders = { [weak window] in
             window?.bindFolders()
         }
+        window.onConnectSyncedFolder = { [weak window] folder in
+            window?.connectSyncedFolderPanel(folder)
+        }
         window.onDeleteProject = { [weak self, weak window] id in
             guard let self, let window else { return false }
             return try await deleteProject(id, in: window.library)
@@ -58,6 +61,10 @@ final class ExternalOpens {
         window.onBringToFront = { [weak window] in
             window?.hostWindow?.makeKeyAndOrderFront(nil)
         }
+        configureLifecycleHooks(window)
+    }
+
+    private func configureLifecycleHooks(_ window: WindowState) {
         window.onDidSave = { [weak self, weak window] in
             guard let self, let window else { return }
             saved(window)

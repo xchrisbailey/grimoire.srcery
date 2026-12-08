@@ -156,6 +156,8 @@ private struct FollowsProject: ViewModifier {
         content
             .onChange(of: window.project?.roots) { Task { await window.projectRootsChanged() } }
             .onChange(of: window.project?.looseFiles) { Task { await window.projectRootsChanged() } }
+            .onChange(of: window.project?.templateAssignments) { window.workspace?.refreshTemplateAssignments() }
+            .onChange(of: window.project == nil) { Task { await window.reconcileDeletedProject() } }
             .onChange(of: window.workspace?.scanCount) { window.workspaceScanned() }
             .onChange(of: window.workspace?.lastError != nil) { window.reportWorkspaceError() }
             .onChange(of: Preferences.shared.fileExtensions(for: window.project)) { window.preferencesChanged() }

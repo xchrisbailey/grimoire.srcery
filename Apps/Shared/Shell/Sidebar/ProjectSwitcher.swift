@@ -23,7 +23,16 @@ struct ProjectSwitcher: View {
                         get: { project.id == window.projectID },
                         set: { if $0 { Task { await window.selectProject(project.id) } } })
                 ) {
-                    Label(project.name, systemImage: project.icon)
+                    if library.needsFolders(project.id) {
+                        Label {
+                            Text(project.name)
+                            Text("Needs its folders")
+                        } icon: {
+                            Image(systemName: project.icon)
+                        }
+                    } else {
+                        Label(project.name, systemImage: project.icon)
+                    }
                 }
             }
             if !library.projects.isEmpty { Divider() }
@@ -42,6 +51,13 @@ struct ProjectSwitcher: View {
                     .foregroundStyle(Colors.text)
                     .lineLimit(1)
                 Spacer(minLength: Space.s0)
+                if let current, library.needsFolders(current.id) {
+                    Image(systemName: "folder.badge.questionmark")
+                        .bedrockType(.caption)
+                        .foregroundStyle(Colors.textMuted)
+                        .accessibilityLabel(Text("Needs its folders"))
+                        .help(Text("Needs its folders"))
+                }
                 Image(systemName: "chevron.up.chevron.down")
                     .bedrockType(.caption)
                     .foregroundStyle(Colors.textMuted)

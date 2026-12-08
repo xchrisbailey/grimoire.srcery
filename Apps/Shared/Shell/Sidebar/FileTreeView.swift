@@ -3,6 +3,7 @@ import GrimoireCore
 import GrimoireShell
 import SwiftUI
 import UniformTypeIdentifiers
+
 #if os(macOS)
 import AppKit
 #endif
@@ -13,6 +14,8 @@ struct FileTreeView: View {
     let workspace: Workspace
     @Binding var selectedFile: URL?
     let actions: FileActions
+    var unconnectedFolders: [SyncedFolder] = []
+    var onConnectFolder: (SyncedFolder) -> Void = { _ in }
 
     var body: some View {
         List(selection: $selectedFile) {
@@ -71,6 +74,11 @@ struct FileTreeView: View {
                     }
                 } header: {
                     RootHeader(folder: folder, workspace: workspace, actions: actions, regrant: { regrant(folder) })
+                }
+            }
+            ForEach(unconnectedFolders) { folder in
+                UnconnectedFolderSection(folder: folder) {
+                    onConnectFolder(folder)
                 }
             }
         }
