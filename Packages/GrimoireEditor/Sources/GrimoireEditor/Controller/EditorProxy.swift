@@ -120,6 +120,7 @@ public final class EditorProxy {
     }
 
     public var hasEditor: Bool { core != nil }
+    public var fileURL: URL? { core?.fileURL }
 
     /// The selected text, empty when nothing is selected.
     public var selectedText: String { core?.selectedText ?? "" }
