@@ -36,4 +36,18 @@ import Testing
         #expect(BrandFont.Style.body.lineHeight == 1.7)
         #expect(BrandFont.Style.raw.lineHeight == 1.9)
     }
+
+    @Test func missingFontFamilyReportsUninstalledAndFallsBackPerRole() {
+        Self.registerRepoFonts()
+        #expect(BrandFont.isFamilyInstalled("Geist"))
+        #expect(BrandFont.isFamilyInstalled("Geist Mono"))
+        #expect(BrandFont.isFamilyInstalled("Helvetica Neue"))
+        #expect(!BrandFont.isFamilyInstalled("Not Installed Font Family"))
+        #expect(!BrandFont.isFamilyInstalled(""))
+
+        let prose = BrandFont.ctFont(monospaced: false, size: 15, weight: 400, family: "Not Installed Font Family")
+        let code = BrandFont.ctFont(monospaced: true, size: 14, weight: 400, family: "Not Installed Mono Family")
+        #expect((CTFontCopyFamilyName(prose) as String) == "Geist")
+        #expect((CTFontCopyFamilyName(code) as String) == "Geist Mono")
+    }
 }
