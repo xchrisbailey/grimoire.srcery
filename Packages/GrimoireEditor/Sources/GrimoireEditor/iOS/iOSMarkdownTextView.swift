@@ -164,6 +164,24 @@ public final class MarkdownTextView: UITextView {
         super.paste(sender)
     }
 
+    public override func scrollRangeToVisible(_ range: NSRange) {
+        let rect =
+            range.length > 0
+            ? boundingRect(forCharacterRange: range)
+            : (lineFrame(forCharacterAt: range.location) ?? .zero)
+        let visibleHeight = viewportSize.height
+        guard !rect.isNull, rect.height > 0, visibleHeight > 0 else {
+            super.scrollRangeToVisible(range)
+            return
+        }
+        let visibleTop = scrollOffset.y
+        if rect.minY < visibleTop || rect.maxY > visibleTop + visibleHeight {
+            let maxY = max(0, max(documentSize.height, rect.maxY + textContainerInset.bottom) - visibleHeight)
+            let targetY = min(max(0, rect.midY - visibleHeight / 2), maxY)
+            scrollOffset = CGPoint(x: scrollOffset.x, y: targetY)
+        }
+    }
+
     func updateInsets() {
         let padding = textContainer.lineFragmentPadding
         let horizontal = max(16, (bounds.width - maxLineWidth - padding * 2) / 2).rounded(.down)

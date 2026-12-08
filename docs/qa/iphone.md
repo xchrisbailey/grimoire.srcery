@@ -21,6 +21,9 @@ scripts/install-ios.sh --launch
 - [ ] Type, undo/redo, auto-pair brackets/quotes, continue lists on Return, and tap task checkboxes and links.
 - [ ] Paste plain text, a URL over selected text (creating a Markdown link), and HTML from Safari (converting to Markdown).
 - [ ] Trigger system Find & Replace, check spelling and grammar underlines, enable typewriter scrolling, and confirm the word count and reading time appear (including when "in focus mode" is chosen).
+- [ ] Toggle Preview/Raw from the page toolbar; confirm the page renders in Preview and Raw, and each page remembers its mode after switching pages and relaunching.
+- [ ] Open the page title headings menu (`toolbarTitleMenu`); confirm it lists the page's headings (or a disabled empty item when none exist) and tapping a heading scrolls and places the caret there.
+- [ ] Confirm the page toolbar orders Preview/Raw, Commands, Share, and Find by priority, moving Find and Share into the overflow menu first when space is short (including in the vertical bar on the outer display and in landscape).
 
 ## Folded (outer display)
 
