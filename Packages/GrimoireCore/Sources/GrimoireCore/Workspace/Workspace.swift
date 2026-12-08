@@ -16,10 +16,11 @@ public final class Workspace {
 
     let library: ProjectLibrary
     private var scanner: FileScanner
-    private var accessed: [FolderRoot.ID: URL] = [:]
-    private var accessedFiles: [LooseFile.ID: URL] = [:]
-    private var watchers: [FolderRoot.ID: FolderWatcher] = [:]
-    private var scans: [FolderRoot.ID: Task<Void, Never>] = [:]
+    var accessed: [FolderRoot.ID: URL] = [:]
+    var accessedParents: [FolderRoot.ID: URL] = [:]
+    var accessedFiles: [LooseFile.ID: URL] = [:]
+    var watchers: [FolderRoot.ID: FolderWatcher] = [:]
+    var scans: [FolderRoot.ID: Task<Void, Never>] = [:]
     public private(set) var isActive = false
     /// Counts finished scans, so observers (the search index) can follow file changes even
     /// when a tree's shape stays the same.
@@ -166,9 +167,17 @@ public final class Workspace {
         scans[rootID]?.cancel()
         let scanner = scanner
         scans[rootID] = Task { [weak self] in
-            let tree = await Task.detached(priority: .userInitiated) { scanner.scan(url) }.value
+            let tree = await Task.detached(priority: .userInitiated) { scanner.scanAccessible(url) }.value
             guard !Task.isCancelled, let self, let index = self.folders.firstIndex(where: { $0.id == rootID })
             else { return }
+            guard let tree else {
+                self.release(rootID)
+                self.folders[index].status = .needsAccess
+                self.folders[index].url = nil
+                self.folders[index].tree = nil
+                self.scanCount += 1
+                return
+            }
             self.folders[index].tree = tree
             self.folders[index].status = .available
             self.refreshTemplateAssignments()
@@ -228,32 +237,6 @@ public final class Workspace {
 
     // MARK: - Access
 
-    private func open(_ root: FolderRoot) -> BoundFolder {
-        var folder = BoundFolder(root: root, status: .needsAccess)
-        guard let resolved = try? FolderBookmark.resolve(root.bookmark) else { return folder }
-        let url = resolved.url
-        let accessing = url.startAccessingSecurityScopedResource()
-        var isDirectory: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false), isDirectory: &isDirectory),
-            isDirectory.boolValue
-        else {
-            if accessing { url.stopAccessingSecurityScopedResource() }
-            return folder
-        }
-        if accessing { accessed[root.id] = url }
-        refreshRootBookmarkIfNeeded(for: &folder, resolved: resolved)
-        folder.url = url
-        templateRootIdentities[root.id] = try? LifecycleIdentity(url.resolvingSymlinksInPath())
-        folder.status = .loading
-        let id = root.id
-        watchers[id] = FolderWatcher(url: url) { [weak self] _ in
-            Task { @MainActor in self?.refresh(id) }
-        }
-        // `folders` may not hold this folder yet; scan once it's in place.
-        Task { [weak self] in self?.refresh(id) }
-        return folder
-    }
-
     private func syncLooseFiles(_ project: Project) {
         let ids = Set(project.looseFiles.map(\.id))
         for id in Array(accessedFiles.keys) where !ids.contains(id) { releaseFile(id) }
@@ -266,69 +249,21 @@ public final class Workspace {
         }
     }
 
-    /// Resolves a loose file's bookmark and holds access to where it points. Access already
-    /// held to the same place is kept, since a window may be saving to it; access to a file
-    /// that can't be found is kept too, so its window can still try.
-    private func resolveLooseFile(_ file: LooseFile) -> BoundFile {
-        var bound = BoundFile(file: file, status: .unavailable)
-        guard let resolved = try? FolderBookmark.resolve(file.bookmark) else { return bound }
-        let url = resolved.url
-        let held = accessedFiles[file.id]
-        let holdsIt = held.map { FileIdentity.same($0, url) } ?? false
-        let accessing = holdsIt ? false : url.startAccessingSecurityScopedResource()
-        var isDirectory: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false), isDirectory: &isDirectory),
-            !isDirectory.boolValue
-        else {
-            if accessing { url.stopAccessingSecurityScopedResource() }
-            return bound
-        }
-        if !holdsIt {
-            held?.stopAccessingSecurityScopedResource()
-            accessedFiles[file.id] = accessing ? url : nil
-        }
-        if resolved.isStale {
-            do {
-                try library.replaceBookmark(ofLooseFile: file.id, in: projectID, with: url)
-            } catch {
-                lastError = error
-            }
-            bound.file = project?.looseFiles.first { $0.id == file.id } ?? file
-        }
-        bound.url = url
-        bound.status = .available
-        return bound
-    }
-
     private func releaseFile(_ fileID: LooseFile.ID) {
         accessedFiles.removeValue(forKey: fileID)?.stopAccessingSecurityScopedResource()
     }
 
-    private func release(_ rootID: FolderRoot.ID) {
+    func release(_ rootID: FolderRoot.ID) {
         scans.removeValue(forKey: rootID)?.cancel()
         watchers.removeValue(forKey: rootID)?.stop()
         accessed.removeValue(forKey: rootID)?.stopAccessingSecurityScopedResource()
+        accessedParents.removeValue(forKey: rootID)?.stopAccessingSecurityScopedResource()
     }
 }
 
 // MARK: - Tree state
 
 extension Workspace {
-    private func refreshRootBookmarkIfNeeded(for folder: inout BoundFolder, resolved: FolderBookmark.Resolved) {
-        let resolvedPath = resolved.url.standardizedFileURL.path(percentEncoded: false)
-        let needsUpdate =
-            resolved.isStale
-            || (resolvedPath != folder.root.lastKnownPath && project?.pendingLifecycleOperations.isEmpty == true)
-        guard needsUpdate else { return }
-        do {
-            try library.replaceBookmark(of: folder.id, in: projectID, with: resolved.url)
-            lastError = nil
-        } catch {
-            lastError = error
-        }
-        folder.root = project?.root(folder.id) ?? folder.root
-    }
-
     public func isExpanded(_ url: URL) -> Bool {
         guard let reference = reference(for: url) else { return false }
         return project?.expandedFolders.contains(reference) ?? false
@@ -349,42 +284,4 @@ extension Workspace {
             lastError = error
         }
     }
-}
-
-/// A bound folder as this workspace sees it.
-public struct BoundFolder: Identifiable, Sendable {
-    public enum Status: Equatable, Sendable {
-        case loading
-        case available
-        /// The bookmark no longer resolves, or the folder is gone. The user needs to
-        /// pick it again (`regrantAccess`).
-        case needsAccess
-    }
-
-    public var root: FolderRoot
-    public var status: Status
-    /// Where the bookmark resolved to.
-    public var url: URL?
-    public var tree: FileNode?
-
-    public var id: FolderRoot.ID { root.id }
-}
-
-/// A loose file as this workspace sees it.
-public struct BoundFile: Identifiable, Sendable {
-    public enum Status: Equatable, Sendable {
-        case available
-        /// The bookmark no longer resolves, or the file is gone. It can only be removed
-        /// from the list.
-        case unavailable
-    }
-
-    public var file: LooseFile
-    public var status: Status
-    /// Where the bookmark resolved to.
-    public var url: URL?
-
-    public var id: LooseFile.ID { file.id }
-    /// The file's name, from where it resolved or where it was last seen.
-    public var name: String { url?.lastPathComponent ?? file.name }
 }

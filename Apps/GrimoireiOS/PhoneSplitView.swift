@@ -10,6 +10,7 @@ struct PhoneSplitView: View {
     @SceneStorage("grimoire.project") private var storedProject = ""
     @SceneStorage("grimoire.file") private var storedFile = ""
     @AppStorage("lastProjectID") private var lastProject = ""
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         NavigationSplitView(columnVisibility: $window.columnVisibility) {
@@ -24,6 +25,11 @@ struct PhoneSplitView: View {
         .task(restoreOnLaunch)
         .onChange(of: window.projectID, persistProjectSelection)
         .onChange(of: window.selectedFile, persistFileSelection)
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                controller.library.synchronizeSync()
+            }
+        }
         .modifier(PhoneProjectObserver(window: window))
     }
 

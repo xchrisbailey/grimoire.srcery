@@ -54,4 +54,83 @@ import Testing
         await window.reconcileDeletedProject()
         #expect(window.projectID == fallback.id)
     }
+
+    @Test func grantParentFolderConnectsSyncedFoldersAndAppearanceEditsSync() async throws {
+        let scratch = try Scratch()
+        let cloud = InMemoryKeyValueCloud()
+        let macKVS = InMemoryKeyValueStore(cloud: cloud)
+        let phoneKVS = InMemoryKeyValueStore(cloud: cloud)
+
+        let macCloud = try scratch.folder("mac/Library/Mobile Documents/com~apple~CloudDocs")
+        let phoneCloud = try scratch.folder("phone/Library/Mobile Documents/com~apple~CloudDocs")
+        let macDrafts = try scratch.folder("mac/Library/Mobile Documents/com~apple~CloudDocs/Writing/Drafts")
+        let phoneWriting = try scratch.folder("phone/Library/Mobile Documents/com~apple~CloudDocs/Writing")
+        let phoneDrafts = try scratch.folder("phone/Library/Mobile Documents/com~apple~CloudDocs/Writing/Drafts")
+        _ = try scratch.file("phone/Library/Mobile Documents/com~apple~CloudDocs/Writing/Drafts/ch1.md", "# Chapter 1")
+
+        let macLibrary = ProjectLibrary(
+            store: ProjectStore(fileURL: scratch.url.appending(path: "mac/projects.json")),
+            keyValueStore: macKVS,
+            iCloudDriveRoot: macCloud)
+        let phoneLibrary = ProjectLibrary(
+            store: ProjectStore(fileURL: scratch.url.appending(path: "phone/projects.json")),
+            keyValueStore: phoneKVS,
+            iCloudDriveRoot: phoneCloud)
+
+        let project = try macLibrary.createProject(named: "Novel")
+        _ = try macLibrary.bindFolder(macDrafts, to: project.id)
+
+        let window = WindowState(
+            library: phoneLibrary,
+            preferences: Preferences(defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!),
+            fileModesDefaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!,
+            versions: VersionStore(folder: scratch.url.appending(path: "versions")))
+        defer { window.cleanup() }
+
+        #expect(await window.selectProject(project.id, openLastFile: false))
+        #expect(phoneLibrary.needsFolders(project.id))
+
+        window.requestGrantParentFolder()
+        #expect(window.isGrantingParentFolder)
+        window.isGrantingParentFolder = false
+
+        var hookCalled = false
+        window.onGrantParentFolder = { hookCalled = true }
+        window.requestGrantParentFolder()
+        #expect(hookCalled)
+
+        await window.grantParentFolderAccess(phoneWriting)
+        #expect(!phoneLibrary.needsFolders(project.id))
+        try await until { window.workspace?.folders.first?.status == .available }
+        #expect(window.workspace?.folders.first?.url?.standardizedFileURL == phoneDrafts.standardizedFileURL)
+    }
+
+    @Test func projectAppearanceEditsSyncAcrossLibraries() throws {
+        let scratch = try Scratch()
+        let cloud = InMemoryKeyValueCloud()
+        let macKVS = InMemoryKeyValueStore(cloud: cloud)
+        let phoneKVS = InMemoryKeyValueStore(cloud: cloud)
+
+        let macLibrary = ProjectLibrary(
+            store: ProjectStore(fileURL: scratch.url.appending(path: "mac/projects.json")),
+            keyValueStore: macKVS)
+        let phoneLibrary = ProjectLibrary(
+            store: ProjectStore(fileURL: scratch.url.appending(path: "phone/projects.json")),
+            keyValueStore: phoneKVS)
+
+        let project = try macLibrary.createProject(named: "Novel")
+        let chosenIcon = ProjectAppearance.icons.first { $0.symbol == "sparkles" }?.symbol ?? "sparkles"
+        let edited = phoneLibrary.editProject(project.id) {
+            $0.name = "Novel Revised"
+            $0.icon = chosenIcon
+            $0.color = .lavender
+        }
+        #expect(edited)
+
+        let syncedOnMac = try #require(macLibrary.project(project.id))
+        #expect(syncedOnMac.name == "Novel Revised")
+        #expect(syncedOnMac.icon == "sparkles")
+        #expect(syncedOnMac.color == .lavender)
+        #expect(ProjectColor.lavender.brandRole == \.lavender)
+    }
 }

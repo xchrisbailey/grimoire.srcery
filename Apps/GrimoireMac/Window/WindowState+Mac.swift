@@ -61,6 +61,25 @@ extension WindowState {
         Task { await connectSyncedFolder(folder.id, url: url) }
     }
 
+    func grantParentFolderPanel() {
+        guard projectID != nil else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = false
+        panel.allowsMultipleSelection = false
+        if let root = ICloudDrivePath.suggestedURL(forRelativePath: ""),
+            FileManager.default.fileExists(atPath: root.path(percentEncoded: false))
+        {
+            panel.directoryURL = root
+        }
+        panel.message = String(
+            localized: "Choose iCloud Drive or a parent folder to connect matching folders automatically.")
+        panel.prompt = String(localized: "Grant Access")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        Task { await grantParentFolderAccess(url) }
+    }
+
     /// Sends an action to the editor, as a menu item would.
     func sendToEditor(_ action: Selector) {
         DispatchQueue.main.async { [editor] in

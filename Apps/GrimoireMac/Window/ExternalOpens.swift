@@ -55,6 +55,9 @@ final class ExternalOpens {
         window.onBindFolders = { [weak window] in
             window?.bindFolders()
         }
+        window.onGrantParentFolder = { [weak window] in
+            window?.grantParentFolderPanel()
+        }
         window.onConnectSyncedFolder = { [weak window] folder in
             window?.connectSyncedFolderPanel(folder)
         }
