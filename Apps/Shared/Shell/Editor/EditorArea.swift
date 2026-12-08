@@ -45,12 +45,38 @@ struct EditorArea: View {
         }
         #endif
         .overlay(alignment: .bottom) {
+            #if os(iOS)
+            if let streaming = window.editor.streamingHint, !window.editor.isEditing {
+                EditorStreamingBarView(
+                    isFinished: streaming.isFinished,
+                    expands: false,
+                    onKeep: keepStreamedText,
+                    onDiscard: discardStreamedText
+                )
+                .glassEffect(.regular, in: .capsule)
+                .padding(.bottom, Space.s3)
+            } else if let text = window.document?.text, showsWordCount {
+                WordCountStatus(
+                    text: text, wordsPerMinute: preferences.readingSpeed, inFocusMode: window.focusMode)
+            }
+            #else
             if let text = window.document?.text, showsWordCount {
                 WordCountStatus(
                     text: text, wordsPerMinute: preferences.readingSpeed, inFocusMode: window.focusMode)
             }
+            #endif
         }
     }
+
+    #if os(iOS)
+    private func keepStreamedText() {
+        window.editor.keepStreamedText()
+    }
+
+    private func discardStreamedText() {
+        window.editor.discardStreamedText()
+    }
+    #endif
 
     private var showsWordCount: Bool {
         ShellSettings.showsWordCount(
@@ -121,6 +147,12 @@ private struct DocumentEditor: View {
             }
         #else
         editor
+            .intelligence(
+                enabled: window.intelligenceReady,
+                unavailableMessage: window.intelligenceUnavailableMessage
+            ) { cast in
+                window.runIntelligence(cast)
+            }
         #endif
     }
 }

@@ -33,7 +33,17 @@ public final class EditorProxy {
         TextSearch(findQuery, caseSensitive: caseSensitive, regex: regex, wholeWord: wholeWord)
     }
 
-    @ObservationIgnored weak var core: EditorCore?
+    /// Current streamed-insertion hint, observed by SwiftUI overlays when the keyboard is dismissed.
+    public internal(set) var streamingHint: StreamingHintState?
+    /// True while the editor text view is actively editing (first responder).
+    public internal(set) var isEditing = false
+
+    @ObservationIgnored weak var core: EditorCore? {
+        didSet {
+            streamingHint = core?.streamingHintState
+            isEditing = core?.isEditing ?? false
+        }
+    }
     @ObservationIgnored private var pendingReveal: (url: URL, range: NSRange)?
 
     public init() {}
@@ -154,7 +164,20 @@ public final class EditorProxy {
         core?.streamInsertion(stream, replacing: range, actionName: actionName, onError: onError)
     }
 
-    public var isStreaming: Bool { core?.isStreaming ?? false }
+    public var isStreaming: Bool { streamingHint != nil || (core?.isStreaming ?? false) }
+
+    /// True once a response has finished arriving and waits to be kept or discarded.
+    public var isAwaitingKeep: Bool { streamingHint?.isFinished ?? (core?.isAwaitingKeep ?? false) }
+
+    /// Keeps the active streamed response as one undoable edit.
+    public func keepStreamedText() {
+        core?.keepStreamedText()
+    }
+
+    /// Stops or discards the active streamed response and restores the original text.
+    public func discardStreamedText() {
+        core?.discardStreamedText()
+    }
 
     /// Runs a selection action: `rewrite`, `shorten`, `expand` or `explain`.
     public func runIntelligenceAction(_ action: String) {

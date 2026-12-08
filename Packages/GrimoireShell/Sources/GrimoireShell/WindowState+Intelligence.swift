@@ -12,6 +12,14 @@ public extension WindowState {
         return available && document != nil
     }
 
+    /// Plain explanation for why AI features can't run for this window's project, or nil when ready.
+    var intelligenceUnavailableMessage: String? {
+        if let onCheckIntelligenceAvailable {
+            return onCheckIntelligenceAvailable(project) ? nil : IntelligenceStatus.turnedOff.message
+        }
+        return IntelligenceService.shared.status(for: project).message
+    }
+
     /// Streams the response to `request` in place of the selection (or at the caret).
     func castIntoSelection(_ request: IntelligenceRequest, actionName: String) {
         let stream = streamRequest?(request) ?? IntelligenceService.shared.stream(request)

@@ -70,6 +70,17 @@ final class EditorAccessoryHost {
         if model.wording != wording { model.wording = wording }
     }
 
+    func updateStreaming(_ state: StreamingHintState?, for textView: UITextView?) {
+        let wasStreaming = model.streaming != nil
+        let isStreaming = state != nil
+        if model.streaming != state {
+            model.streaming = state
+        }
+        if wasStreaming != isStreaming {
+            updateHeight(for: textView, reload: true)
+        }
+    }
+
     func updateHeight(for textView: UITextView?, reload: Bool = true) {
         let traits = textView?.traitCollection ?? .current
         let metrics = UIFontMetrics(forTextStyle: .body)

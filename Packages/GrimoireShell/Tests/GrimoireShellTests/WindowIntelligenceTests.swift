@@ -18,10 +18,12 @@ import Testing
         var available = false
         window.onCheckIntelligenceAvailable = { _ in available }
         #expect(!window.intelligenceReady)
+        #expect(window.intelligenceUnavailableMessage?.isEmpty == false)
         #expect(CommandPalette.intelligenceCommands(for: window).isEmpty)
 
         available = true
         #expect(window.intelligenceReady)
+        #expect(window.intelligenceUnavailableMessage == nil)
 
         var castSpells: [String] = []
         var intelligenceActions: [String] = []

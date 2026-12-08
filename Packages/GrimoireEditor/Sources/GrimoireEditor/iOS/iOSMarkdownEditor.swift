@@ -20,6 +20,9 @@ public struct MarkdownEditor: UIViewRepresentable {
     var textChecking = TextChecking.spellingOnly
     var onTextCheckingChange: ((TextChecking) -> Void)?
     var proxy: EditorProxy?
+    var intelligenceEnabled = false
+    var intelligenceUnavailableMessage: String?
+    var onIntelligence: ((IntelligenceCast) -> Void)?
     var onBeforeLargeEdit: ((Version.Reason) -> Void)?
     var onOpenFile: (URL) -> Void
 
@@ -75,6 +78,19 @@ public struct MarkdownEditor: UIViewRepresentable {
     public func proxy(_ proxy: EditorProxy?) -> MarkdownEditor {
         var copy = self
         copy.proxy = proxy
+        return copy
+    }
+
+    /// Offers Apple Intelligence actions and Writing Tools when enabled, or explains why not.
+    public func intelligence(
+        enabled: Bool,
+        unavailableMessage: String? = nil,
+        perform: @escaping (IntelligenceCast) -> Void
+    ) -> MarkdownEditor {
+        var copy = self
+        copy.intelligenceEnabled = enabled
+        copy.intelligenceUnavailableMessage = unavailableMessage
+        copy.onIntelligence = perform
         return copy
     }
 
@@ -134,6 +150,9 @@ public struct MarkdownEditor: UIViewRepresentable {
         controller.wording = wording
         controller.indentsWithTabs = indentsWithTabs
         controller.textChecking = textChecking
+        controller.intelligenceEnabled = intelligenceEnabled
+        controller.intelligenceUnavailableMessage = intelligenceUnavailableMessage
+        controller.onIntelligence = onIntelligence
         controller.onBeforeLargeEdit = onBeforeLargeEdit
         if controller.proxy !== proxy {
             controller.proxy = proxy

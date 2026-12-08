@@ -17,6 +17,9 @@ public final class MarkdownTextView: UITextView {
 
     var onShouldChangeText: ((NSRange, String?) -> Bool)?
     var onDidChangeText: (() -> Void)?
+    var isStreamingActive: (() -> Bool)?
+    var onStreamingEscape: (() -> Bool)?
+    var onStreamingConfirm: (() -> Bool)?
     var editorUndoManager: UndoManager?
 
     var maxLineWidth: CGFloat = 680 {

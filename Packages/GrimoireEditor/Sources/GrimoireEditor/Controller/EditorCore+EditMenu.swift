@@ -35,7 +35,7 @@ extension EditorCore {
             kind: .codeBlock(language: nil)),
     ]
 
-    /// SF Symbol names for block edit-menu titles across locales.
+    /// SF Symbol names for block and intelligence edit-menu titles across locales.
     public static func menuSymbol(for title: String) -> String? {
         if title == String(localized: "Block") { return "square.stack" }
         if title == String(localized: "Turn Into") { return "arrow.triangle.2.circlepath" }
@@ -43,6 +43,13 @@ extension EditorCore {
         if title == String(localized: "Move Up") { return "arrow.up" }
         if title == String(localized: "Move Down") { return "arrow.down" }
         if title == String(localized: "Delete") { return "trash" }
+        if title == String(localized: "Rewrite")
+            || title == String(localized: "Shorten")
+            || title == String(localized: "Expand")
+            || title == String(localized: "Explain Code")
+        {
+            return "sparkles"
+        }
         return turnIntoKinds.first { $0.title == title }?.symbol
     }
 
@@ -55,7 +62,8 @@ extension EditorCore {
     /// Builds the ordered edit-menu item list at UTF-16 `offset`.
     public func editMenuItems(
         at offset: Int, misspelledWord: String? = nil, spellingRange: NSRange? = nil,
-        spellingSuggestions: [String] = [], includeBlockMenu: Bool = false
+        spellingSuggestions: [String] = [], includeBlockMenu: Bool = false,
+        includeImageActions: Bool = true
     ) -> [EditorMenuItem] {
         var items: [EditorMenuItem] = []
         if includeBlockMenu {
@@ -65,7 +73,8 @@ extension EditorCore {
             spellingMenuItems(
                 misspelledWord: misspelledWord, spellingRange: spellingRange, suggestions: spellingSuggestions)
             + tableMenuItems(at: offset)
-        let intelligence = intelligenceMenuItems() + imageMenuItems(at: offset)
+        let imageItems = includeImageActions ? imageMenuItems(at: offset) : []
+        let intelligence = intelligenceMenuItems() + imageItems
         if !intelligence.isEmpty { items += intelligence + [.separator] }
         return items
     }
