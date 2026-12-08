@@ -45,33 +45,4 @@ extension EditorController {
         return handled
     }
 }
-
-extension MarkdownTextView {
-    public override var keyCommands: [UIKeyCommand]? {
-        var commands = super.keyCommands ?? []
-        if isStreamingActive?() == true {
-            commands.append(
-                UIKeyCommand(
-                    title: String(localized: "Discard"),
-                    action: #selector(handleStreamingEscapeCommand),
-                    input: UIKeyCommand.inputEscape,
-                    modifierFlags: []))
-            commands.append(
-                UIKeyCommand(
-                    title: String(localized: "Keep"),
-                    action: #selector(handleStreamingConfirmCommand),
-                    input: "\r",
-                    modifierFlags: []))
-        }
-        return commands.isEmpty ? nil : commands
-    }
-
-    @objc private func handleStreamingEscapeCommand() {
-        _ = onStreamingEscape?()
-    }
-
-    @objc private func handleStreamingConfirmCommand() {
-        _ = onStreamingConfirm?()
-    }
-}
 #endif

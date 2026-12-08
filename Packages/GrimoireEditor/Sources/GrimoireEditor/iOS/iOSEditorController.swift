@@ -163,15 +163,7 @@ public final class EditorController: NSObject {
         textView.onDidChangeText = { [weak self] in
             self?.core.didChangeText()
         }
-        textView.isStreamingActive = { [weak self] in
-            self?.core.isStreaming ?? false
-        }
-        textView.onStreamingEscape = { [weak self] in
-            self?.handleStreamingEscape() ?? false
-        }
-        textView.onStreamingConfirm = { [weak self] in
-            self?.handleStreamingConfirm() ?? false
-        }
+        configureKeyCommands()
         configureNavigationCallbacks()
     }
 

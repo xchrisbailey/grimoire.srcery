@@ -65,6 +65,7 @@ struct PhonePaletteSheet: View {
                 }
             }
         }
+        .focusedSceneValue(\.windowState, window)
         .task { focused = true }
         .onChange(of: palette) { _, _ in
             resetForPaletteChange()

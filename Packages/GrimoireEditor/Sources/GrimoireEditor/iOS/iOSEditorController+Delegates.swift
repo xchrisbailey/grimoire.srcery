@@ -76,14 +76,47 @@ extension EditorController: UITextViewDelegate {
         return true
     }
 
-    private func handleTab() -> Bool {
+    func handleTab() -> Bool {
         guard mode == .preview else { return insertSoftTab() }
         if core.editing.tableCell != nil, core.handleTableCommand(.nextCell) { return true }
         if let edit = core.editing.indent(outdent: false) {
-            core.apply(edit)
+            core.apply(edit, actionName: String(localized: "Indent"))
             return true
         }
         return insertSoftTab()
+    }
+
+    @discardableResult
+    func handleIndentKeyCommand() -> Bool {
+        if handleTab() {
+            syncUndoState()
+            return true
+        }
+        // When `indentsWithTabs` is true outside lists and tables, `insertSoftTab()`
+        // returns false so `shouldChangeText` falls back to inserting a literal tab;
+        // a `UIKeyCommand` intercepts the key press, so insert the tab explicitly here.
+        let selection = textView.editorSelection
+        let end = selection.location + 1
+        core.apply(
+            TextEdit(
+                range: selection.location..<NSMaxRange(selection), replacement: "\t",
+                selection: end..<end),
+            actionName: String(localized: "Indent"))
+        syncUndoState()
+        return true
+    }
+
+    @discardableResult
+    func handleOutdentKeyCommand() -> Bool {
+        guard mode == .preview else { return false }
+        if core.editing.tableCell != nil, core.handleTableCommand(.previousCell) {
+            syncUndoState()
+            return true
+        }
+        guard let edit = core.editing.indent(outdent: true) else { return false }
+        core.apply(edit, actionName: String(localized: "Outdent"))
+        syncUndoState()
+        return true
     }
 
     public func textViewDidChange(_ textView: UITextView) {

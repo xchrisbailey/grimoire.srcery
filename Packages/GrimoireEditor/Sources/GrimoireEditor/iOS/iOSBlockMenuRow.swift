@@ -5,7 +5,14 @@ import SwiftUI
 /// One selectable row in the iOS keyboard block menu.
 struct EditorBlockMenuRow: View {
     let item: BlockMenuModel.Item
+    let isSelected: Bool
     let action: () -> Void
+
+    init(item: BlockMenuModel.Item, isSelected: Bool = false, action: @escaping () -> Void) {
+        self.item = item
+        self.isSelected = isSelected
+        self.action = action
+    }
 
     var body: some View {
         Button(action: action) {
@@ -13,19 +20,19 @@ struct EditorBlockMenuRow: View {
                 if let icon = item.icon {
                     Image(systemName: icon)
                         .bedrockType(.callout)
-                        .foregroundStyle(Colors.textMuted)
+                        .foregroundStyle(isSelected ? Colors.primaryText : Colors.textMuted)
                         .frame(width: 28, height: 28)
                         .background(Colors.bgSurface, in: .rect(cornerRadius: Radius.sm))
                         .overlay {
                             RoundedRectangle(cornerRadius: Radius.sm)
-                                .strokeBorder(Colors.border)
+                                .strokeBorder(isSelected ? Colors.primary : Colors.border)
                         }
                         .accessibilityHidden(true)
                 }
                 VStack(alignment: .leading, spacing: Space.s0) {
                     Text(item.title)
                         .bedrockType(.callout)
-                        .foregroundStyle(Colors.text)
+                        .foregroundStyle(isSelected ? Colors.primaryText : Colors.text)
                     if !item.subtitle.isEmpty {
                         Text(item.subtitle)
                             .bedrockType(.caption)
@@ -43,9 +50,11 @@ struct EditorBlockMenuRow: View {
             .padding(.horizontal, Space.s3)
             .padding(.vertical, Space.s1)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .background(isSelected ? Colors.primarySubtle : .clear, in: .rect(cornerRadius: Radius.sm))
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
@@ -56,7 +65,8 @@ struct EditorBlockMenuRow: View {
             title: "Heading 1",
             subtitle: "Large section heading",
             icon: "textformat.size.larger",
-            hint: "#")
+            hint: "#"),
+        isSelected: true
     ) {}
     .background(Colors.bg)
     .tint(Colors.primary)
@@ -71,7 +81,8 @@ struct EditorBlockMenuRow: View {
             title: "Table",
             subtitle: "Rows and columns",
             icon: "tablecells",
-            hint: "/table")
+            hint: "/table"),
+        isSelected: false
     ) {}
     .background(Colors.bg)
     .tint(Colors.primary)

@@ -55,6 +55,7 @@ public final class BlockMenuModel {
     public var query = ""
     public var items: [Item] = []
     public var selected = 0
+    public var isOpen = false
     /// The wording the menu's own labels use, set with the title on every keystroke.
     public var wording: Wording = .plain
     /// Explanation shown when Apple Intelligence actions are unavailable.

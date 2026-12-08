@@ -900,6 +900,10 @@
       "comment" : "voice: View menu item that opens the command palette (#14)",
       "extractionState" : "manual"
     },
+    "Indent" : {
+      "comment" : "plain: hardware keyboard shortcut to indent a list item or line",
+      "extractionState" : "manual"
+    },
     "Indent or outdent a list item" : {
       "comment" : "plain: shortcut list entry for Tab and Shift-Tab"
     },
@@ -922,7 +926,8 @@
       "extractionState" : "manual"
     },
     "Insert" : {
-      "comment" : "plain: button (#20)"
+      "comment" : "plain: button (#20)",
+      "extractionState" : "manual"
     },
     "Insert %@" : {
       "comment" : "plain: palette title and undo name for inserting a block; %@ is the block",
@@ -1296,6 +1301,10 @@
     },
     "Open that file; don’t create another copy." : {
       "comment" : "plain: recovery after a published document could not be opened",
+      "extractionState" : "manual"
+    },
+    "Outdent" : {
+      "comment" : "plain: hardware keyboard shortcut to outdent a list item",
       "extractionState" : "manual"
     },
     "Outline" : {
