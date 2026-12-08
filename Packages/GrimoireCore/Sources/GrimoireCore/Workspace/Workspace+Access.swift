@@ -1,7 +1,7 @@
 import Foundation
 
 extension Workspace {
-    func open(_ root: FolderRoot) -> BoundFolder {
+    func openRoot(_ root: FolderRoot) -> BoundFolder {
         var folder = BoundFolder(root: root, status: .needsAccess)
         guard let resolvedURL = resolveRootURL(for: &folder, root: root) else {
             return folder

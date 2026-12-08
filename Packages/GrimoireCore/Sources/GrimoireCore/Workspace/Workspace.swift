@@ -65,13 +65,13 @@ public final class Workspace {
         folders = project.roots.map { root in
             if let existing = folders.first(where: { $0.id == root.id }), existing.root.bookmark != root.bookmark {
                 release(root.id)
-                return open(root)
+                return openRoot(root)
             }
             if var existing = folders.first(where: { $0.id == root.id }), existing.status != .needsAccess {
                 existing.root = root
                 return existing
             }
-            return open(root)
+            return openRoot(root)
         }
         syncLooseFiles(project)
     }
@@ -85,7 +85,7 @@ public final class Workspace {
             else { continue }
             if resolved.url.standardizedFileURL != folder.url?.standardizedFileURL {
                 release(folder.id)
-                folders[index] = open(folder.root)
+                folders[index] = openRoot(folder.root)
             } else if resolved.isStale, project?.pendingLifecycleOperations.isEmpty == true {
                 do {
                     try library.replaceBookmark(of: folder.id, in: projectID, with: resolved.url)
