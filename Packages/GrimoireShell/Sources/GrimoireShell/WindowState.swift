@@ -42,39 +42,29 @@ public final class WindowState {
     public let library: ProjectLibrary
     public let preferences: Preferences
     public let actions: FileActions
-    /// The window's handle on its editor: find, outline, spells.
     public let editor = EditorProxy()
-    /// The open project's pages and their text, for Summon a page and Find in Project.
     public private(set) var index = ProjectIndex()
     public let search = ProjectSearch()
-    /// Ask your project (#21), in the sidebar.
     public let ask = ProjectAsk()
-    /// Meaning-based search over the project's pages, while intelligence is on for it.
     public var semantic: SemanticIndex?
-    /// The palette floating over the window, if one is open.
     public var palette: Palette?
-    /// Whether the version browser sheet is showing.
     public var showsVersions = false
-    /// Alt text offered for an image (#20), shown above the page.
     public var altTextOffer: AltTextOffer?
-    /// An image read as markdown, shown in a sheet before it goes in.
     public var imageMarkdown: ImageMarkdownDraft?
 
     public internal(set) var projectID: Project.ID?
     public internal(set) var workspace: Workspace?
     public internal(set) var selectedFile: URL?
-    /// Counts refused switches, so the sidebar re-reads the selection it was asked to move away from.
     public var refusedSelections = 0
-    /// The loose file the selected file is, if it is one.
     public internal(set) var selectedLooseFile: LooseFile.ID?
     public internal(set) var document: OpenDocument?
     public var deferredDocuments: [DeferredDocument] = []
     @ObservationIgnored public var receivedPublications: Set<UUID> = []
     @ObservationIgnored public var presentationID: UUID?
-    /// Platform-owned host attachment (e.g., `NSWindow` and close delegate on macOS).
     @ObservationIgnored public var platformHost: AnyObject?
-    /// Why the selected file couldn't be opened.
     public var openError: Error?
+    public internal(set) var downloadState: PageDownloadState?
+    @ObservationIgnored public var isURLDownloaded: @Sendable (URL) -> Bool = { FileScanner.isDownloaded($0) }
     public var projectPrompt: ProjectPrompt?
     public var isAddingFolders = false
     public var isGrantingParentFolder = false
@@ -305,32 +295,6 @@ public final class WindowState {
         } else {
             columnVisibility = visibilityBeforeFocus
         }
-    }
-
-    // MARK: - Search and palettes
-
-    public func showPalette(_ palette: Palette) {
-        self.palette = self.palette == palette ? nil : palette
-    }
-
-    /// Toggles sidebar visibility in split view and between sidebar and detail when compact.
-    public func toggleSidebar() {
-        columnVisibility = columnVisibility == .detailOnly ? .all : .detailOnly
-        preferredCompactColumn = preferredCompactColumn == .detail ? .sidebar : .detail
-    }
-
-    /// Starts Find in Project in the sidebar and brings the sidebar column into view.
-    public func beginSearch(with query: String? = nil) {
-        search.begin(with: query, scope: .contents)
-        columnVisibility = .all
-        preferredCompactColumn = .sidebar
-    }
-
-    /// The trees changed: keep the index (and any search showing) current.
-    public func workspaceScanned() {
-        guard let workspace else { return }
-        index.update(from: workspace.folders)
-        search.schedule(after: .zero)
     }
 }
 

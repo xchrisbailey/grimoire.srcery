@@ -30,15 +30,22 @@ extension WindowState {
         editorMode =
             initialEditorMode
             ?? FileModes.mode(for: url, default: preferences.opensInRaw ? .raw : .preview, defaults: fileModesDefaults)
+        let isDownloading = !isPageDownloaded(url)
+        downloadState = isDownloading ? .downloading(url: url, name: url.lastPathComponent) : nil
         openTask = startOpenTask(
-            url: url, generation: openGeneration, context: workspace, looseFileID: selectedLooseFile)
+            url: url,
+            generation: openGeneration,
+            context: workspace,
+            looseFileID: selectedLooseFile,
+            isDownloading: isDownloading)
         return true
     }
 
-    private func startOpenTask(
-        url: URL, generation: UInt64, context: Workspace?, looseFileID: LooseFile.ID?
+    func startOpenTask(
+        url: URL, generation: UInt64, context: Workspace?, looseFileID: LooseFile.ID?, isDownloading: Bool
     ) -> Task<Void, Never> {
-        Task { [weak self] in
+        let downloadChecker = context?.isURLDownloaded ?? isURLDownloaded
+        return Task { [weak self] in
             guard let self else { return }
             defer {
                 if openGeneration == generation { openTask = nil }
@@ -49,6 +56,7 @@ extension WindowState {
                     autosaveDelay: .seconds(preferences.autosaveDelay),
                     versions: versions,
                     conflictVersionStore: conflictVersionStore,
+                    isURLDownloaded: downloadChecker,
                     authorizeWrite: { url in try context?.authorizeDocumentSave(at: url) })
                 guard !Task.isCancelled, isCurrentOpen(url: url, generation: generation, context: context) else {
                     opened.discard()
@@ -62,6 +70,10 @@ extension WindowState {
                     return
                 }
                 openError = error
+                if isDownloading {
+                    downloadState = .failed(
+                        url: url, name: url.lastPathComponent, message: error.localizedDescription)
+                }
             }
         }
     }
@@ -85,7 +97,11 @@ extension WindowState {
         }
         document = opened
         workspace?.register(opened)
+        downloadState = nil
         openError = nil
+        if workspace?.markDownloaded(url) == true {
+            workspaceScanned()
+        }
         rememberLastOpenedFile(url)
         if let pendingReveal, pendingReveal.url.standardizedFileURL == url.standardizedFileURL {
             let range = pendingReveal.range
@@ -120,6 +136,7 @@ extension WindowState {
         openTask?.cancel()
         openTask = nil
         openGeneration &+= 1
+        downloadState = nil
         pendingReveal = nil
     }
 
@@ -276,23 +293,6 @@ extension WindowState {
         FileModes.remember(editorMode, for: newURL, defaults: fileModesDefaults)
         document?.moved(to: newURL)
         rememberLastOpenedFile(newURL)
-    }
-
-    /// Writes a document deleted elsewhere back to disk and refreshes its folder tree.
-    @discardableResult
-    public func restoreDeletedDocument() async -> Bool {
-        guard let document, document.isDeletedElsewhere else { return false }
-        guard await document.restoreDeletedFile() else { return false }
-        workspace?.refresh(of: document.url)
-        return true
-    }
-
-    /// Closes a document deleted elsewhere without recreating its file on disk.
-    public func closeDeletedDocument() {
-        guard let document, document.isDeletedElsewhere else { return }
-        workspace?.unregister(document)
-        document.discard()
-        releaseDiscardedDocument()
     }
 
     public func itemTrashed(_ url: URL) {

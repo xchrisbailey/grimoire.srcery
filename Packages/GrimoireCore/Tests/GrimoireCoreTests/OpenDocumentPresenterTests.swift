@@ -222,4 +222,79 @@ import Testing
         #expect(await document.close())
         #expect(!FileManager.default.fileExists(atPath: file.path(percentEncoded: false)))
     }
+
+    @Test func evictionNeverMarksOpenDocumentDeletedOrTriggersRedownload() async throws {
+        let scratch = try Scratch()
+        let file = try scratch.file("page.md", "saved")
+        let versions = VersionStore(folder: scratch.url.appending(path: "Versions"))
+        let document = try await OpenDocument.open(url: file, autosaveDelay: .seconds(60))
+        defer { document.discard() }
+        document.versions = versions
+        document.text = "local buffer"
+
+        document.isURLDownloaded = { _ in false }
+        document.evictionGracePeriod = .milliseconds(50)
+
+        let testPresenter = CoordinatedTestPresenter(url: file)
+        NSFileCoordinator.addFilePresenter(testPresenter)
+        defer { NSFileCoordinator.removeFilePresenter(testPresenter) }
+
+        // Even if the file provider calls accommodatePresentedItemDeletion during Remove Download,
+        // an undownloaded/evicted item is never treated as deleted.
+        try await Task.detached {
+            var coordinationError: NSError?
+            NSFileCoordinator(filePresenter: nil).coordinate(
+                writingItemAt: file, options: .forDeleting, error: &coordinationError
+            ) { _ in }
+            if let coordinationError { throw coordinationError }
+        }.value
+
+        try await Task.sleep(for: .milliseconds(80))
+        #expect(!document.isDeletedElsewhere)
+        #expect(document.text == "local buffer")
+        #expect(versions.versions(of: file).isEmpty)
+
+        // Rechecking disk while evicted must not trigger a coordinated read (re-download) or mark deleted.
+        let readsBefore = testPresenter.readCount
+        await document.checkDisk()
+        #expect(testPresenter.readCount == readsBefore)
+        #expect(!document.isDeletedElsewhere)
+        #expect(document.text == "local buffer")
+        #expect(versions.versions(of: file).isEmpty)
+    }
+
+    @Test func transientDisappearanceDuringEvictionNeverMarksOpenDocumentDeleted() async throws {
+        let scratch = try Scratch()
+        let file = try scratch.file("page.md", "saved")
+        let versions = VersionStore(folder: scratch.url.appending(path: "Versions"))
+        let document = try await OpenDocument.open(url: file, autosaveDelay: .milliseconds(15))
+        defer { document.discard() }
+        document.versions = versions
+        document.text = "edited locally"
+
+        let lock = NSLock()
+        nonisolated(unsafe) var downloaded = true
+        document.isURLDownloaded = { _ in lock.withLock { downloaded } }
+        document.evictionGracePeriod = .milliseconds(120)
+
+        // Simulate Remove Download briefly dropping the file from disk before it reappears as undownloaded.
+        try await Task.detached {
+            var coordinationError: NSError?
+            NSFileCoordinator(filePresenter: nil).coordinate(
+                writingItemAt: file, options: .forDeleting, error: &coordinationError
+            ) { actualURL in
+                try? FileManager.default.removeItem(at: actualURL)
+            }
+            if let coordinationError { throw coordinationError }
+        }.value
+
+        try await Task.sleep(for: .milliseconds(30))
+        lock.withLock { downloaded = false }
+        try Data().write(to: file)
+
+        try await Task.sleep(for: .milliseconds(140))
+        #expect(!document.isDeletedElsewhere)
+        #expect(document.text == "edited locally")
+        #expect(versions.versions(of: file).isEmpty)
+    }
 }

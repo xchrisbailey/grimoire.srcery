@@ -9,6 +9,7 @@ extension OpenDocument {
         guard !isClosed, !isDeletedElsewhere else { return }
         let generation = writeGeneration
         let targetURL = url
+        guard isURLDownloaded(targetURL), !Self.placeholderExists(at: targetURL) else { return }
         let result = await readDiskText(from: targetURL)
         let unresolved = await conflictVersionStore.unresolvedVersions(of: targetURL)
         guard !isClosed, !isDeletedElsewhere else { return }
@@ -16,21 +17,23 @@ extension OpenDocument {
             await checkDisk()
             return
         }
-        applyCheckDiskResult(result, unresolved: unresolved, at: targetURL)
+        await applyCheckDiskResult(result, unresolved: unresolved, at: targetURL, generation: generation)
     }
 
     private func applyCheckDiskResult(
         _ result: Result<String, any Error>,
         unresolved: [FileConflictVersion],
-        at targetURL: URL
-    ) {
+        at targetURL: URL,
+        generation: UInt64
+    ) async {
         switch result {
         case .success(let disk):
             applyConflictVersions(unresolved)
             reconcileDiskText(disk)
         case .failure(let error):
-            if Self.isMissingFileError(error), !Self.fileOrPlaceholderExists(at: targetURL) {
-                handleDeletedElsewhere()
+            if Self.isMissingFileError(error) {
+                guard isURLDownloaded(targetURL), !Self.fileOrPlaceholderExists(at: targetURL) else { return }
+                await confirmMissingOrEvicted(at: targetURL, generation: generation, waitForRemovalToBegin: false)
             } else if !unresolved.isEmpty {
                 applyConflictVersions(unresolved)
             }
@@ -81,6 +84,42 @@ extension OpenDocument {
         }
         guard !isClosed, !isDeletedElsewhere, !hasConflict, isDirty else { return }
         _ = await write(coordinated: false)
+    }
+
+    func handlePresentedDeletion() async {
+        guard !isClosed, !isDeletedElsewhere else { return }
+        let generation = writeGeneration
+        let targetURL = url
+        guard isURLDownloaded(targetURL), !Self.placeholderExists(at: targetURL) else { return }
+        autosave?.cancel()
+        autosave = nil
+        await confirmMissingOrEvicted(at: targetURL, generation: generation, waitForRemovalToBegin: true)
+    }
+
+    private func confirmMissingOrEvicted(at targetURL: URL, generation: UInt64, waitForRemovalToBegin: Bool) async {
+        isConfirmingDeletion = true
+        defer { isConfirmingDeletion = false }
+        let deadline = ContinuousClock.now + evictionGracePeriod
+        while ContinuousClock.now < deadline {
+            guard !isClosed, !isDeletedElsewhere, writeGeneration == generation, url == targetURL else { return }
+            if !isURLDownloaded(targetURL) || Self.placeholderExists(at: targetURL) { return }
+            if !waitForRemovalToBegin, FileManager.default.fileExists(atPath: targetURL.path(percentEncoded: false)) {
+                return
+            }
+            let remaining = deadline - ContinuousClock.now
+            let step = min(remaining, .milliseconds(20))
+            if step > .zero {
+                try? await Task.sleep(for: step)
+            }
+        }
+        guard !isClosed, !isDeletedElsewhere, writeGeneration == generation, url == targetURL else { return }
+        if !isURLDownloaded(targetURL) || Self.fileOrPlaceholderExists(at: targetURL) {
+            if isDirty, !hasConflict, isURLDownloaded(targetURL), !Self.placeholderExists(at: targetURL) {
+                scheduleAutosave()
+            }
+            return
+        }
+        handleDeletedElsewhere()
     }
 
     func handleDeletedElsewhere() {
@@ -228,7 +267,7 @@ extension OpenDocument {
 
     func scheduleAutosave() {
         autosave?.cancel()
-        guard isDirty, !isClosed, !isDeletedElsewhere, !hasConflict else { return }
+        guard isDirty, !isClosed, !isDeletedElsewhere, !hasConflict, !isConfirmingDeletion else { return }
         let delay = autosaveDelay
         autosave = Task { [weak self] in
             try? await Task.sleep(for: delay)
@@ -269,8 +308,11 @@ extension OpenDocument {
     }
 
     private static func fileOrPlaceholderExists(at url: URL) -> Bool {
-        let path = url.path(percentEncoded: false)
-        if FileManager.default.fileExists(atPath: path) { return true }
+        if FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) { return true }
+        return placeholderExists(at: url)
+    }
+
+    private static func placeholderExists(at url: URL) -> Bool {
         let placeholder = url.deletingLastPathComponent().appending(path: ".\(url.lastPathComponent).icloud")
         return FileManager.default.fileExists(atPath: placeholder.path(percentEncoded: false))
     }
