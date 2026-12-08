@@ -1,7 +1,11 @@
+import CoreGraphics
+import CoreText
+import Foundation
+import WebKit
+
 #if os(macOS)
 import AppKit
-import PDFKit
-import WebKit
+#endif
 
 /// Lays an exported HTML page out in a web view and turns it into a paginated PDF, for
 /// Export as PDF, Print and sharing. Pages break between blocks where they can, with the
@@ -29,9 +33,20 @@ public final class PagePrinter: NSObject, WKNavigationDelegate {
         }
     }
 
-    public init(pageSize: CGSize = NSPrintInfo.shared.paperSize) {
+    public static var defaultPageSize: CGSize {
+        #if os(macOS)
+        let size = NSPrintInfo.shared.paperSize
+        return size.width > 0 ? size : CGSize(width: 612, height: 792)
+        #else
+        return Locale.current.measurementSystem == .us
+            ? CGSize(width: 612, height: 792)
+            : CGSize(width: 595.28, height: 841.89)
+        #endif
+    }
+
+    public init(pageSize: CGSize = PagePrinter.defaultPageSize) {
         self.pageSize = pageSize.width > 0 ? pageSize : CGSize(width: 612, height: 792)
-        webView = WKWebView(frame: NSRect(x: 0, y: 0, width: 600, height: 800))
+        webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 600, height: 800))
         super.init()
         webView.navigationDelegate = self
     }
@@ -42,7 +57,12 @@ public final class PagePrinter: NSObject, WKNavigationDelegate {
 
     /// Loads `html` laid out at the page's text width, and waits for it to finish.
     public func load(_ html: String) async throws {
-        webView.frame = NSRect(x: 0, y: 0, width: contentSize.width, height: contentSize.height)
+        if let pending = loaded {
+            loaded = nil
+            webView.stopLoading()
+            pending.resume(throwing: CancellationError())
+        }
+        webView.frame = CGRect(x: 0, y: 0, width: contentSize.width, height: contentSize.height)
         try await withCheckedThrowingContinuation { continuation in
             loaded = continuation
             webView.loadHTMLString(html, baseURL: nil)
@@ -85,30 +105,6 @@ public final class PagePrinter: NSObject, WKNavigationDelegate {
     public func savePDF(to url: URL) async throws {
         try await pdf().write(to: url, options: .atomic)
     }
-
-    /// Shows the print panel for the loaded page, as a sheet on `parent`.
-    public func print(attachedTo parent: NSWindow?, jobTitle: String) async throws {
-        guard let document = PDFDocument(data: try await pdf()) else { throw PrintError.couldNotSave }
-        let info = (NSPrintInfo.shared.copy() as? NSPrintInfo) ?? NSPrintInfo()
-        info.topMargin = 0
-        info.bottomMargin = 0
-        info.leftMargin = 0
-        info.rightMargin = 0
-        guard let operation = document.printOperation(for: info, scalingMode: .pageScaleDownToFit, autoRotate: true)
-        else { throw PrintError.couldNotSave }
-        operation.jobTitle = jobTitle
-        operation.showsPrintPanel = true
-        operation.showsProgressPanel = true
-        retained = document
-        if let parent {
-            operation.runModal(for: parent, delegate: nil, didRun: nil, contextInfo: nil)
-        } else {
-            operation.run()
-        }
-    }
-
-    /// Keeps the document alive while a print sheet is up.
-    private var retained: PDFDocument?
 
     // MARK: - Layout
 
@@ -161,9 +157,13 @@ public final class PagePrinter: NSObject, WKNavigationDelegate {
 
     private func drawChrome(in context: CGContext, page: Int, of count: Int) {
         let font = BrandFont.ctFont(.metadata, size: 9)
-        let color = NSColor(white: 0.45, alpha: 1)
+        let color = CGColor(gray: 0.45, alpha: 1)
         func draw(_ text: String, at point: CGPoint, alignRight: Bool = false) {
-            let attributed = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color])
+            let attributes: [NSAttributedString.Key: Any] = [
+                .font: font,
+                NSAttributedString.Key(kCTForegroundColorAttributeName as String): color,
+            ]
+            let attributed = NSAttributedString(string: text, attributes: attributes)
             let line = CTLineCreateWithAttributedString(attributed)
             let width = CTLineGetTypographicBounds(line, nil, nil, nil)
             context.textPosition = CGPoint(x: alignRight ? point.x - width : point.x, y: point.y)
@@ -192,4 +192,3 @@ public final class PagePrinter: NSObject, WKNavigationDelegate {
         loaded = nil
     }
 }
-#endif
