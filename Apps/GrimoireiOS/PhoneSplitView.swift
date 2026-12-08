@@ -33,6 +33,7 @@ struct PhoneSplitView: View {
                     PhonePageToolbar(window: window)
                 }
         }
+        .focusedSceneValue(\.windowState, window)
         .task(restoreOnLaunch)
         .onChange(of: window.projectID, persistProjectSelection)
         .onChange(of: window.selectedFile, persistFileSelection)

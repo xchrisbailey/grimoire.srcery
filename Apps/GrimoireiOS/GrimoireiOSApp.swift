@@ -18,5 +18,8 @@ struct GrimoireiOSApp: App {
                 .tint(Colors.primary)
                 .bedrockFontSet(.geist)
         }
+        .commands {
+            PhoneCommands()
+        }
     }
 }

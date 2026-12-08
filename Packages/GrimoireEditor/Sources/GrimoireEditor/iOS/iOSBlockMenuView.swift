@@ -35,31 +35,39 @@ struct EditorBlockMenuView: View {
             .padding(.leading, Space.s3)
             .padding(.trailing, Space.s1)
             Divider()
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: Space.s0) {
-                    if model.items.isEmpty && !model.showsIntelligenceUnavailableNote {
-                        Text(model.emptyState)
-                            .bedrockType(.callout)
-                            .foregroundStyle(Colors.textMuted)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                            .padding(.horizontal, Space.s3)
-                            .padding(.vertical, Space.s2)
-                    } else {
-                        ForEach(model.items.enumerated(), id: \.element.id) { position, item in
-                            EditorBlockMenuRow(item: item) {
-                                choose(at: position)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: Space.s0) {
+                        if model.items.isEmpty && !model.showsIntelligenceUnavailableNote {
+                            Text(model.emptyState)
+                                .bedrockType(.callout)
+                                .foregroundStyle(Colors.textMuted)
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .padding(.horizontal, Space.s3)
+                                .padding(.vertical, Space.s2)
+                        } else {
+                            ForEach(model.items.enumerated(), id: \.element.id) { position, item in
+                                EditorBlockMenuRow(item: item, isSelected: position == model.selected) {
+                                    choose(at: position)
+                                }
+                                .id(item.id)
                             }
                         }
-                    }
-                    if model.showsIntelligenceUnavailableNote, let message = model.intelligenceUnavailableMessage {
-                        if !model.items.isEmpty {
-                            Divider()
-                                .padding(.vertical, Space.s1)
+                        if model.showsIntelligenceUnavailableNote, let message = model.intelligenceUnavailableMessage {
+                            if !model.items.isEmpty {
+                                Divider()
+                                    .padding(.vertical, Space.s1)
+                            }
+                            EditorBlockMenuUnavailableRow(message: message)
                         }
-                        EditorBlockMenuUnavailableRow(message: message)
+                    }
+                    .padding(.vertical, Space.s1)
+                }
+                .onChange(of: model.selected) { _, _ in
+                    if let item = model.selectedItem {
+                        proxy.scrollTo(item.id)
                     }
                 }
-                .padding(.vertical, Space.s1)
             }
         }
         .accessibilityElement(children: .contain)

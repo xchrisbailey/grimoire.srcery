@@ -80,6 +80,53 @@ extension EditorController {
         core.chooseBlockMenuItem(position)
     }
 
+    func configureKeyCommands() {
+        textView.keyCommandBindings = KeyCommandBindings(
+            isStreamingActive: { [weak self] in self?.core.isStreaming ?? false },
+            onStreamingEscape: { [weak self] in self?.handleStreamingEscape() ?? false },
+            onStreamingConfirm: { [weak self] in self?.handleStreamingConfirm() ?? false },
+            isBlockMenuOpen: { [weak self] in self?.core.blockMenu.isOpen ?? false },
+            onBlockMenuUp: { [weak self] in self?.moveBlockMenuSelection(by: -1) ?? false },
+            onBlockMenuDown: { [weak self] in self?.moveBlockMenuSelection(by: 1) ?? false },
+            onBlockMenuChoose: { [weak self] in self?.chooseSelectedBlockMenuItem() ?? false },
+            onBlockMenuClose: { [weak self] in self?.closeBlockMenuFromKeyCommand() ?? false },
+            onIndent: { [weak self] in self?.handleIndentKeyCommand() ?? false },
+            onOutdent: { [weak self] in self?.handleOutdentKeyCommand() ?? false }
+        )
+    }
+
+    @discardableResult
+    func moveBlockMenuSelection(by step: Int) -> Bool {
+        guard core.blockMenu.isOpen else { return false }
+        core.blockMenu.moveSelection(by: step)
+        return true
+    }
+
+    @discardableResult
+    func chooseSelectedBlockMenuItem() -> Bool {
+        guard core.blockMenu.isOpen else { return false }
+        guard !core.blockMenu.items.isEmpty else {
+            core.closeBlockMenu()
+            return true
+        }
+        core.chooseBlockMenuItem(core.blockMenu.selected)
+        syncUndoState()
+        return true
+    }
+
+    @discardableResult
+    func closeBlockMenuFromKeyCommand() -> Bool {
+        guard core.blockMenu.isOpen else { return false }
+        if case .language(let codeLine) = core.blockMenuSession?.mode {
+            let typed = textView.editorSelection.location - (core.blockMenuSession?.start ?? 0)
+            core.closeBlockMenu()
+            textView.editorSelection = NSRange(location: codeLine + max(0, typed), length: 0)
+        } else {
+            core.closeBlockMenu()
+        }
+        return true
+    }
+
     public func performFormat(_ action: FormatAction) {
         core.performFormat(action)
         syncUndoState()

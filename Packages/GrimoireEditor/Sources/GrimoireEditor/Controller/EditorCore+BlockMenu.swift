@@ -107,6 +107,7 @@ extension EditorCore {
             blockMenu.showsIntelligenceUnavailableNote = false
         }
         blockMenu.selected = 0
+        blockMenu.isOpen = true
         onBlockMenuShow?(session.start)
     }
 
@@ -121,6 +122,7 @@ extension EditorCore {
 
     public func closeBlockMenu() {
         blockMenuSession = nil
+        blockMenu.isOpen = false
         blockMenu.query = ""
         blockMenu.showsIntelligenceUnavailableNote = false
         onBlockMenuClose?()
