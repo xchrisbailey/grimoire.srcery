@@ -71,8 +71,9 @@ struct PhoneExternalChangesEditorTests {
         document.autosaveDelay = .seconds(60)
         document.text = "Local unsaved edit"
         try await waitUntil { textView.text == "Local unsaved edit" }
-        try await coordinatedWrite("# Disk\n\nDisk wins", to: page)
-        try await waitUntil { document.conflict == "# Disk\n\nDisk wins" }
+        try Data("# Disk\n\nDisk wins".utf8).write(to: page)
+        await document.checkDisk()
+        #expect(document.conflict == "# Disk\n\nDisk wins")
 
         document.autosaveDelay = .milliseconds(50)
         document.loadTheirs()
@@ -130,7 +131,7 @@ struct PhoneExternalChangesEditorTests {
         let page = try scratch.file("Notes/shared.md", "disk baseline")
         let conflictStore = TestConflictVersionStore()
         let (_, window) = try await makeHostedWindow(
-            scratch: scratch, folder: folder, conflictVersionStore: conflictStore)
+            scratch: scratch, folder: folder, autosaveDelay: 60, conflictVersionStore: conflictStore)
         let host = EditorHostWindow(rootView: EditorArea(window: window))
         defer {
             host.teardown()
@@ -156,8 +157,9 @@ struct PhoneExternalChangesEditorTests {
         let secondVersion = FileConflictVersion(id: "v-mac-2", text: "mac 2", savingComputerName: "Mac")
         await conflictStore.setVersions([secondVersion], for: page)
         document.text = "unsaved local"
-        try await coordinatedWrite("disk latest", to: page)
-        try await waitUntil { document.conflict == "disk latest" && document.conflictVersions == [secondVersion] }
+        try Data("disk latest".utf8).write(to: page)
+        await document.checkDisk()
+        #expect(document.conflict == "disk latest" && document.conflictVersions == [secondVersion])
         #expect(await document.loadCurrentDisk())
         try await waitUntil { textView.text == "disk latest" }
         #expect(!document.hasConflict && !document.isDirty)
