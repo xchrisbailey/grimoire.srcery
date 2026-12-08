@@ -15,9 +15,9 @@ import Testing
         let window = WindowState(
             library: projectFixture.library, preferences: Preferences(defaults: defaults), fileModesDefaults: defaults,
             versions: VersionStore(folder: scratch.url.appending(path: "versions", directoryHint: .isDirectory)))
-        defer { window.close() }
+        defer { window.cleanup() }
 
-        #expect(window.selectProject(projectFixture.project.id))
+        #expect(await window.selectProject(projectFixture.project.id))
         try await until { window.workspace?.folders.first?.status == .available }
         window.workspaceScanned()
 
@@ -34,7 +34,7 @@ import Testing
         #expect(hit.document.url.standardizedFileURL == projectFixture.root.appending(path: "a.md").standardizedFileURL)
         let match = try #require(hit.matches.first)
 
-        window.open(hit.document.url, revealing: match.range)
+        await window.open(hit.document.url, revealing: match.range)
         await window.waitForOpen()
         #expect(
             window.selectedFile?.standardizedFileURL
@@ -53,7 +53,7 @@ import Testing
             "b.md": "POTION brewing\n",
         ])
         let window = fixture.window
-        defer { window.close() }
+        defer { window.cleanup() }
         window.workspaceScanned()
         await window.index.waitUntilRead()
 
@@ -95,7 +95,7 @@ import Testing
             "smith.md": "# Forge\n\nHammering molten iron on the anvil.\n",
         ])
         let window = fixture.window
-        defer { window.close() }
+        defer { window.cleanup() }
 
         let semantic = SemanticIndex(file: nil)
         window.search.semantic = { semantic }

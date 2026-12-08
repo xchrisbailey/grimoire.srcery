@@ -60,7 +60,7 @@ final class ExternalOpens {
         }
         window.onDeleteProject = { [weak self, weak window] id in
             guard let self, let window else { return false }
-            return try deleteProject(id, in: window.library)
+            return try await deleteProject(id, in: window.library)
         }
         window.openExternalURL = { NSWorkspace.shared.open($0) }
         window.onImageCommand = { [weak window] cast in
@@ -85,14 +85,14 @@ final class ExternalOpens {
         }
         window.onWillRelease = { [weak self, weak window] in
             guard let self, let window else { return false }
-            return prepareRelease(in: window.projectID)
+            return await prepareRelease(in: window.projectID)
         }
         window.onDidUnbind = { [weak self, weak window] in
             self?.rootsRemoved(in: window?.projectID)
         }
         window.onWillPerformDestructiveOperation = { [weak self, weak window] plan in
             guard let self, let window else { return false }
-            return prepareDestructiveOperation(plan, in: window.projectID)
+            return await prepareDestructiveOperation(plan, in: window.projectID)
         }
         window.onCloseBlocked = { [weak self, weak window] in
             guard let self, let window else { return }
@@ -127,8 +127,11 @@ final class ExternalOpens {
         }
         for placement in placements {
             if let window = windowShowing(placement.projectID) {
-                window.open(placement.urls)
                 window.bringToFront()
+                Task {
+                    await window.open(placement.urls)
+                    window.bringToFront()
+                }
             } else {
                 pending.add(placement)
             }
@@ -188,10 +191,10 @@ final class ExternalOpens {
     func saved(_ window: WindowState) {
         guard !preparingDeletion, blockedWindows.contains(where: { $0 === window }), window.deferredDocuments.isEmpty
         else { return }
-        window.close()
+        Task { await window.close() }
     }
 
-    @discardableResult func deleteProject(_ id: Project.ID, in library: ProjectLibrary) throws -> Bool {
+    @discardableResult func deleteProject(_ id: Project.ID, in library: ProjectLibrary) async throws -> Bool {
         var affected = windows.compactMap(\.window).filter { $0.library === library && $0.projectID == id }
         for window in blockedWindows where window.library === library && window.projectID == id {
             if !affected.contains(where: { $0 === window }) { affected.append(window) }
@@ -199,23 +202,29 @@ final class ExternalOpens {
         // Saving a retained state must not release its access/ownership before the store commit.
         preparingDeletion = true
         defer { preparingDeletion = false }
-        var allowed = true
-        for window in affected where !window.prepareProjectDeletion() { allowed = false }
-        guard allowed else { return false }
+        while true {
+            var allowed = true
+            for window in affected where await !window.prepareProjectDeletion() { allowed = false }
+            guard allowed else { return false }
+            let needsSave = affected.contains {
+                $0.document?.isDirty == true || $0.document?.isWriting == true || !$0.deferredDocuments.isEmpty
+            }
+            if !needsSave { break }
+        }
         try library.deleteProject(id)
         let fallback = library.projects.first?.id
         // No suspension between preparation, persistence, and retiring every old authorizer.
         for window in affected {
-            let transitioned = window.selectProject(fallback, openLastFile: false)
+            let transitioned = await window.selectProject(fallback, openLastFile: false)
             precondition(transitioned, "A prepared project deletion must retire its saved documents")
-            if blockedWindows.contains(where: { $0 === window }) { window.close() }
+            if blockedWindows.contains(where: { $0 === window }) { await window.close() }
         }
         return true
     }
 
-    func prepareRelease(in project: Project.ID?) -> Bool {
+    func prepareRelease(in project: Project.ID?) async -> Bool {
         var allowed = true
-        for window in affectedWindows(in: project) where !window.prepareForRelease() { allowed = false }
+        for window in affectedWindows(in: project) where await !window.prepareForRelease() { allowed = false }
         return allowed
     }
 
@@ -228,7 +237,9 @@ final class ExternalOpens {
     }
 
     func rootsRemoved(in project: Project.ID?) {
-        for window in affectedWindows(in: project) { window.projectRootsChanged() }
+        for window in affectedWindows(in: project) {
+            Task { await window.projectRootsChanged() }
+        }
     }
 
     func itemTrashed(_ url: URL, in project: Project.ID?) {
@@ -241,7 +252,7 @@ final class ExternalOpens {
         return all
     }
 
-    func prepareDestructiveOperation(_ plan: DestructiveLifecyclePlan, in project: Project.ID?) -> Bool {
+    func prepareDestructiveOperation(_ plan: DestructiveLifecyclePlan, in project: Project.ID?) async -> Bool {
         var allowed = true
         // Retained states stay owned until persistence succeeds, including when their
         // pre-save drains a published-document queue.
@@ -253,7 +264,7 @@ final class ExternalOpens {
                 && (window.selectedFile.map { (try? DestructiveLifecyclePlan.affects(plan.item, document: $0)) ?? true }
                     ?? false)
             if window.projectID == project || physical {
-                if !window.prepareForRelease() { allowed = false }
+                if await !window.prepareForRelease() { allowed = false }
             }
         }
         return allowed
@@ -272,9 +283,9 @@ final class ExternalOpens {
             // keeps editing in one, quitting is off, so the rest only save, without pulling
             // focus away from the window the user chose to stay in.
             if allowed {
-                if !window.prepareWindowClose() { allowed = false }
+                if !window.prepareTermination() { allowed = false }
             } else {
-                window.save()
+                window.saveSync()
             }
         }
         return allowed

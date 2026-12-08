@@ -9,19 +9,19 @@ public extension FileActions {
         } catch { self.error = error }
     }
 
-    private func prepareFiles(for plan: DestructiveLifecyclePlan) -> Bool {
+    private func prepareFiles(for plan: DestructiveLifecyclePlan) async -> Bool {
         switch plan.action {
         case .finishTrash:
             // Settings-only repair retires the reservation that blocks dirty-buffer writes.
             // It neither saves documents nor releases their lifetime/access ownership.
             return true
         case .trash, .unbind:
-            return willPerformDestructiveOperation?(plan) ?? false
+            return await willPerformDestructiveOperation?(plan) ?? false
         }
     }
 
-    func confirmDestructiveOperation(workspace: Workspace) {
-        guard let plan = destructivePlan, prepareFiles(for: plan) else { return }
+    func confirmDestructiveOperation(workspace: Workspace) async {
+        guard let plan = destructivePlan, await prepareFiles(for: plan) else { return }
         do {
             switch try workspace.confirmDestructiveOperation(plan) {
             case .completed:

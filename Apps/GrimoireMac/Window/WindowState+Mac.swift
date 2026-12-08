@@ -58,7 +58,7 @@ extension WindowState {
         panel.message = String(localized: "Choose “\(folder.displayName)” to connect it to this project.")
         panel.prompt = String(localized: "Connect Folder")
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        connectSyncedFolder(folder.id, url: url)
+        Task { await connectSyncedFolder(folder.id, url: url) }
     }
 
     /// Sends an action to the editor, as a menu item would.
@@ -94,6 +94,7 @@ extension WindowState {
 @MainActor final class WindowCloseBridge: NSObject, NSWindowDelegate {
     private weak var state: WindowState?
     private let original: (any NSWindowDelegate)?
+    private var isClosing = false
 
     init(state: WindowState, forwarding original: (any NSWindowDelegate)?) {
         self.state = state
@@ -101,15 +102,32 @@ extension WindowState {
     }
 
     func windowShouldClose(_ sender: NSWindow) -> Bool {
-        guard state?.prepareWindowClose() ?? true else { return false }
-        return original?.windowShouldClose?(sender) ?? true
+        if original?.windowShouldClose?(sender) == false { return false }
+        guard let state else { return true }
+        if state.canCloseImmediately { return true }
+        guard !isClosing else { return false }
+        isClosing = true
+        Task { @MainActor [weak self, weak sender] in
+            guard let self else { return }
+            defer { self.isClosing = false }
+            guard let state = self.state else { return }
+            guard await state.prepareWindowClose() else { return }
+            if let sender {
+                sender.close()
+            } else {
+                await state.close()
+            }
+        }
+        return false
     }
 
     func windowWillClose(_ notification: Notification) {
         if let state {
             state.presentationID = nil
             state.hostWindow = nil
-            state.close()
+            if !state.closeIfClean() {
+                Task { await state.close() }
+            }
         }
         original?.windowWillClose?(notification)
     }

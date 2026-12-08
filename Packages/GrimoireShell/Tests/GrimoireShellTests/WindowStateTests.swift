@@ -16,19 +16,19 @@ import Testing
         let one = fixture.root.appending(path: "one.md")
         let two = fixture.root.appending(path: "two.md")
 
-        #expect(window.select(one))
+        #expect(await window.select(one))
         await window.waitForOpen()
         #expect(window.document?.text == "# One\n")
         window.document?.text = "# One\n\nEdited.\n"
 
-        #expect(window.select(two))
+        #expect(await window.select(two))
         await window.waitForOpen()
         #expect(try String(contentsOf: one, encoding: .utf8) == "# One\n\nEdited.\n")
         #expect(window.document?.text == "# Two\n")
 
         window.document?.text = "# Two\n\nClosing.\n"
-        #expect(window.prepareWindowClose())
-        #expect(window.close())
+        #expect(await window.prepareWindowClose())
+        #expect(await window.close())
         #expect(closed)
         #expect(try String(contentsOf: two, encoding: .utf8) == "# Two\n\nClosing.\n")
     }
@@ -36,18 +36,18 @@ import Testing
     @Test func reopensLastOpenedFileOnProjectSelection() async throws {
         let scratch = try Scratch()
         let fixture = try await scratch.makeWindow(files: ["page.md": "Hello\n"])
-        defer { fixture.window.close() }
+        defer { fixture.window.cleanup() }
 
         let page = fixture.root.appending(path: "page.md")
-        #expect(fixture.window.select(page))
+        #expect(await fixture.window.select(page))
         await fixture.window.waitForOpen()
-        #expect(fixture.window.close())
+        #expect(await fixture.window.close())
 
         let secondWindow = WindowState(
             library: fixture.library, preferences: Preferences(defaults: fixture.defaults),
             fileModesDefaults: fixture.defaults, versions: fixture.versions)
-        defer { secondWindow.close() }
-        #expect(secondWindow.selectProject(fixture.project.id, openLastFile: true))
+        defer { secondWindow.cleanup() }
+        #expect(await secondWindow.selectProject(fixture.project.id, openLastFile: true))
         try await until { secondWindow.workspace?.folders.first?.status == .available }
         await secondWindow.waitForOpen()
         #expect(secondWindow.selectedFile?.standardizedFileURL == page.standardizedFileURL)
@@ -56,8 +56,8 @@ import Testing
         let thirdWindow = WindowState(
             library: fixture.library, preferences: Preferences(defaults: fixture.defaults),
             fileModesDefaults: fixture.defaults, versions: fixture.versions)
-        defer { thirdWindow.close() }
-        #expect(thirdWindow.selectProject(fixture.project.id, openLastFile: false))
+        defer { thirdWindow.cleanup() }
+        #expect(await thirdWindow.selectProject(fixture.project.id, openLastFile: false))
         #expect(thirdWindow.selectedFile == nil)
         #expect(thirdWindow.document == nil)
     }
@@ -66,21 +66,21 @@ import Testing
         let scratch = try Scratch()
         let fixture = try await scratch.makeWindow(files: ["alpha.md": "Alpha", "beta.md": "Beta"])
         let window = fixture.window
-        defer { window.close() }
+        defer { window.cleanup() }
 
         let alpha = fixture.root.appending(path: "alpha.md")
         let beta = fixture.root.appending(path: "beta.md")
 
-        #expect(window.select(alpha))
+        #expect(await window.select(alpha))
         await window.waitForOpen()
         #expect(window.editorMode == .preview)
         window.editorMode = .raw
 
-        #expect(window.select(beta))
+        #expect(await window.select(beta))
         await window.waitForOpen()
         #expect(window.editorMode == .preview)
 
-        #expect(window.select(alpha))
+        #expect(await window.select(alpha))
         await window.waitForOpen()
         #expect(window.editorMode == .raw)
 
@@ -88,13 +88,13 @@ import Testing
         let reopened = WindowState(
             library: fixture.library, preferences: Preferences(defaults: fixture.defaults),
             fileModesDefaults: fixture.defaults, versions: fixture.versions)
-        defer { reopened.close() }
-        #expect(reopened.selectProject(fixture.project.id, openLastFile: false))
+        defer { reopened.cleanup() }
+        #expect(await reopened.selectProject(fixture.project.id, openLastFile: false))
         try await until { reopened.workspace?.folders.first?.status == .available }
-        #expect(reopened.select(alpha))
+        #expect(await reopened.select(alpha))
         await reopened.waitForOpen()
         #expect(reopened.editorMode == .raw)
-        #expect(reopened.select(beta, initialEditorMode: .raw))
+        #expect(await reopened.select(beta, initialEditorMode: .raw))
         await reopened.waitForOpen()
         #expect(reopened.editorMode == .raw)
     }
@@ -106,7 +106,7 @@ import Testing
         let one = fixture.root.appending(path: "one.md")
         let two = fixture.root.appending(path: "two.md")
 
-        #expect(window.select(one))
+        #expect(await window.select(one))
         await window.waitForOpen()
         window.document?.text = "local edits"
         try Data("disk edits".utf8).write(to: one)
@@ -129,27 +129,27 @@ import Testing
         window.onClosed = { closedCount += 1 }
 
         // Keep Editing refuses switch and close.
-        #expect(!window.select(two))
+        #expect(await !window.select(two))
         #expect(window.refusedSelections == 1)
         #expect(window.document?.text == "local edits")
         #expect(promptCount == 1)
         #expect(broughtToFront >= 1)
 
-        #expect(!window.prepareWindowClose())
-        #expect(!window.close())
+        #expect(await !window.prepareWindowClose())
+        #expect(await !window.close())
         #expect(blockedCount == 1)
         #expect(closedCount == 0)
         #expect(window.workspace?.isActive == true)
 
         // Discarding keeps a version, preserves disk text, and allows close.
         discardAnswer = true
-        #expect(window.prepareWindowClose())
+        #expect(await window.prepareWindowClose())
         #expect(window.document == nil)
         #expect(window.selectedFile == nil)
         #expect(try String(contentsOf: one, encoding: .utf8) == "disk edits")
         #expect(fixture.versions.versions(of: one).count == 1)
 
-        #expect(window.close())
+        #expect(await window.close())
         #expect(closedCount == 1)
         #expect(window.workspace?.isActive == false)
     }
@@ -162,11 +162,11 @@ import Testing
         let window = WindowState(
             library: projectFixture.library, preferences: Preferences(defaults: defaults), fileModesDefaults: defaults,
             versions: VersionStore(folder: unwritableVersionsRoot))
-        #expect(window.selectProject(projectFixture.project.id))
+        #expect(await window.selectProject(projectFixture.project.id))
         try await until { window.workspace?.folders.first?.status == .available }
 
         let note = projectFixture.root.appending(path: "note.md")
-        #expect(window.select(note))
+        #expect(await window.select(note))
         await window.waitForOpen()
         window.document?.text = "unsaved"
         try Data("elsewhere".utf8).write(to: note)
@@ -181,26 +181,26 @@ import Testing
             return allowLoss
         }
 
-        #expect(!window.prepareWindowClose())
+        #expect(await !window.prepareWindowClose())
         #expect(lossPrompted == 1)
         #expect(window.document?.text == "unsaved")
 
         allowLoss = true
-        #expect(window.prepareWindowClose())
+        #expect(await window.prepareWindowClose())
         #expect(lossPrompted == 2)
         #expect(window.document == nil)
         #expect(try String(contentsOf: note, encoding: .utf8) == "elsewhere")
-        #expect(window.close())
+        #expect(await window.close())
     }
 
     @Test func computesNewFileAndImageFoldersAndRestoration() async throws {
         let scratch = try Scratch()
         let fixture = try await scratch.makeWindow(files: ["sub/page.md": "Hi"])
         let window = fixture.window
-        defer { window.close() }
+        defer { window.cleanup() }
 
         let page = fixture.root.appending(path: "sub/page.md")
-        #expect(window.select(page))
+        #expect(await window.select(page))
         await window.waitForOpen()
 
         window.preferences.newFileLocation = .besideSelection
@@ -235,7 +235,7 @@ import Testing
         let scratch = try Scratch()
         let fixture = try await scratch.makeWindow()
         let window = fixture.window
-        defer { window.close() }
+        defer { window.cleanup() }
 
         window.columnVisibility = .doubleColumn
         window.setFocusMode(true)
@@ -251,7 +251,7 @@ import Testing
         let scratch = try Scratch()
         let fixture = try await scratch.makeWindow()
         let window = fixture.window
-        defer { window.close() }
+        defer { window.cleanup() }
 
         #expect(!window.isAddingFolders)
         window.requestBindFolders()
@@ -264,7 +264,7 @@ import Testing
         #expect(!window.isAddingFolders)
         #expect(platformRequests == 1)
 
-        #expect(window.selectProject(nil))
+        #expect(await window.selectProject(nil))
         window.requestBindFolders()
         #expect(!window.isAddingFolders)
         #expect(platformRequests == 1)
@@ -274,10 +274,10 @@ import Testing
         let scratch = try Scratch()
         let fixture = try await scratch.makeWindow(files: ["note.md": "Body"])
         let window = fixture.window
-        defer { window.close() }
+        defer { window.cleanup() }
 
         let second = try fixture.library.createProject(named: "Second")
-        let deleted = try window.deleteProject(fixture.project.id)
+        let deleted = try await window.deleteProject(fixture.project.id)
         #expect(deleted)
         #expect(fixture.library.project(fixture.project.id) == nil)
         #expect(window.projectID == second.id)
@@ -287,7 +287,7 @@ import Testing
             hookedID = id
             return true
         }
-        #expect(try window.deleteProject(second.id))
+        #expect(try await window.deleteProject(second.id))
         #expect(hookedID == second.id)
     }
 }

@@ -30,9 +30,9 @@ import Testing
             preferences: Preferences(defaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!),
             fileModesDefaults: UserDefaults(suiteName: "test-\(UUID().uuidString)")!,
             versions: VersionStore(folder: scratch.url.appending(path: "versions")))
-        defer { window.close() }
+        defer { window.cleanup() }
 
-        #expect(window.selectProject(syncedProject.id, openLastFile: false))
+        #expect(await window.selectProject(syncedProject.id, openLastFile: false))
         let pending = try #require(macLibrary.unconnectedFolders(for: syncedProject.id).first)
         #expect(pending.id == phoneRoot.id)
 
@@ -45,13 +45,13 @@ import Testing
         window.requestConnectSyncedFolder(pending)
         #expect(hookedFolder == pending)
 
-        window.connectSyncedFolder(pending.id, url: macFolder)
+        await window.connectSyncedFolder(pending.id, url: macFolder)
         #expect(!macLibrary.needsFolders(syncedProject.id))
         try await until { window.workspace?.folders.first?.status == .available }
 
         try phoneLibrary.deleteProject(syncedProject.id)
         #expect(macLibrary.project(syncedProject.id) == nil)
-        window.reconcileDeletedProject()
+        await window.reconcileDeletedProject()
         #expect(window.projectID == fallback.id)
     }
 }

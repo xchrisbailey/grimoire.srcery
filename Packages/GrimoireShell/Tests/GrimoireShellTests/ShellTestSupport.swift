@@ -69,7 +69,7 @@ final class Scratch {
         let versions = VersionStore(folder: url.appending(path: "versions", directoryHint: .isDirectory))
         let window = WindowState(
             library: fixture.library, preferences: preferences, fileModesDefaults: defaults, versions: versions)
-        #expect(window.selectProject(fixture.project.id))
+        #expect(await window.selectProject(fixture.project.id))
         try await until { window.workspace?.folders.first?.status == .available }
         return WindowFixture(
             window: window, library: fixture.library, project: fixture.project, root: fixture.root,
@@ -107,5 +107,86 @@ func until(timeout: Duration = .seconds(5), _ condition: () -> Bool) async throw
             return
         }
         try await Task.sleep(for: .milliseconds(2))
+    }
+}
+
+@MainActor
+extension WindowState {
+    func cleanup() {
+        document?.discard()
+        workspace?.deactivate()
+    }
+}
+
+/// An `NSFilePresenter` test seam that records coordinated reads/writes and can pause
+/// coordination off the main actor until the test releases it.
+final class CoordinatedTestPresenter: NSObject, NSFilePresenter, @unchecked Sendable {
+    let presentedItemURL: URL?
+    let presentedItemOperationQueue: OperationQueue
+    private let lock = NSLock()
+    private var _holdReads = false
+    private var _holdWrites = false
+    private var _readCount = 0
+    private var _writeCount = 0
+    private var pendingReads: [() -> Void] = []
+    private var pendingWrites: [() -> Void] = []
+
+    var holdReads: Bool {
+        get { lock.withLock { _holdReads } }
+        set { lock.withLock { _holdReads = newValue } }
+    }
+
+    var holdWrites: Bool {
+        get { lock.withLock { _holdWrites } }
+        set { lock.withLock { _holdWrites = newValue } }
+    }
+
+    var readCount: Int { lock.withLock { _readCount } }
+    var writeCount: Int { lock.withLock { _writeCount } }
+    var readHoldCount: Int { lock.withLock { pendingReads.count } }
+    var writeHoldCount: Int { lock.withLock { pendingWrites.count } }
+
+    init(url: URL) {
+        self.presentedItemURL = url
+        self.presentedItemOperationQueue = OperationQueue()
+        self.presentedItemOperationQueue.maxConcurrentOperationCount = 4
+    }
+
+    func relinquishPresentedItem(toReader reader: @escaping @Sendable ((@Sendable () -> Void)?) -> Void) {
+        let shouldHold: Bool = lock.withLock {
+            _readCount += 1
+            if _holdReads {
+                pendingReads.append { reader(nil) }
+                return true
+            }
+            return false
+        }
+        if !shouldHold { reader(nil) }
+    }
+
+    func relinquishPresentedItem(toWriter writer: @escaping @Sendable ((@Sendable () -> Void)?) -> Void) {
+        let shouldHold: Bool = lock.withLock {
+            _writeCount += 1
+            if _holdWrites {
+                pendingWrites.append { writer(nil) }
+                return true
+            }
+            return false
+        }
+        if !shouldHold { writer(nil) }
+    }
+
+    func releaseNextRead() {
+        let release: (() -> Void)? = lock.withLock {
+            pendingReads.isEmpty ? nil : pendingReads.removeFirst()
+        }
+        release?()
+    }
+
+    func releaseNextWrite() {
+        let release: (() -> Void)? = lock.withLock {
+            pendingWrites.isEmpty ? nil : pendingWrites.removeFirst()
+        }
+        release?()
     }
 }

@@ -54,7 +54,7 @@ struct SearchResultsView: View {
                     Section {
                         ForEach(file.matches, id: \.range) { match in
                             Button {
-                                window.open(file.document.url, revealing: match.range)
+                                Task { await window.open(file.document.url, revealing: match.range) }
                             } label: {
                                 MatchRow(match: match)
                                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -83,8 +83,10 @@ struct SearchResultsView: View {
                     Section {
                         ForEach(search.related) { hit in
                             Button {
-                                window.open(
-                                    hit.passage.url, revealing: NSRange(location: hit.passage.location, length: 0))
+                                Task {
+                                    await window.open(
+                                        hit.passage.url, revealing: NSRange(location: hit.passage.location, length: 0))
+                                }
                             } label: {
                                 PassageRow(hit: hit)
                                     .frame(maxWidth: .infinity, alignment: .leading)

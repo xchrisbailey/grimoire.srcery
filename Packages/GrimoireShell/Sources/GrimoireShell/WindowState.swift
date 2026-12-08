@@ -97,7 +97,11 @@ public final class WindowState {
     @ObservationIgnored var fileModesDefaults: UserDefaults
     @ObservationIgnored let versions: VersionStore
     @ObservationIgnored var openTask: Task<Void, Never>?
+    @ObservationIgnored var pendingSelectionTask: Task<Void, Never>?
     @ObservationIgnored var openGeneration: UInt64 = 0
+    @ObservationIgnored var closeTask: Task<Bool, Never>?
+    @ObservationIgnored var closeTaskID: UInt64 = 0
+    @ObservationIgnored var transitionGeneration: UInt64 = 0
     @ObservationIgnored var pendingReveal: (url: URL, range: NSRange)?
 
     // MARK: - Platform and multi-window hooks
@@ -106,7 +110,7 @@ public final class WindowState {
     @ObservationIgnored public var confirmDiscardLoss: ((String) -> Bool)?
     @ObservationIgnored public var onBindFolders: (() -> Void)?
     @ObservationIgnored public var onConnectSyncedFolder: ((SyncedFolder) -> Void)?
-    @ObservationIgnored public var onDeleteProject: ((Project.ID) throws -> Bool)?
+    @ObservationIgnored public var onDeleteProject: ((Project.ID) async throws -> Bool)?
     @ObservationIgnored public var openExternalURL: ((URL) -> Void)?
     @ObservationIgnored public var onRevealRange: ((NSRange) -> Void)?
     @ObservationIgnored public var onCheckIntelligenceAvailable: ((Project?) -> Bool)?
@@ -122,9 +126,9 @@ public final class WindowState {
     @ObservationIgnored public var onDidSave: (() -> Void)?
     @ObservationIgnored public var onItemMoved: ((URL, URL) -> Void)?
     @ObservationIgnored public var onItemTrashed: ((URL) -> Void)?
-    @ObservationIgnored public var onWillRelease: (() -> Bool)?
+    @ObservationIgnored public var onWillRelease: (() async -> Bool)?
     @ObservationIgnored public var onDidUnbind: (() -> Void)?
-    @ObservationIgnored public var onWillPerformDestructiveOperation: ((DestructiveLifecyclePlan) -> Bool)?
+    @ObservationIgnored public var onWillPerformDestructiveOperation: ((DestructiveLifecyclePlan) async -> Bool)?
     @ObservationIgnored public var onCloseBlocked: (() -> Void)?
     @ObservationIgnored public var onClosed: (() -> Void)?
 
@@ -140,7 +144,14 @@ public final class WindowState {
         self.fileModesDefaults = fileModesDefaults
         self.versions = versions
         search.semantic = { [weak self] in self?.currentSemanticIndex() }
-        actions.didCreate = { [weak self] created in self?.openCreatedDocument(created) }
+        actions.didCreate = { [weak self] created in
+            guard let self else { return }
+            let previous = pendingSelectionTask
+            pendingSelectionTask = Task {
+                _ = await previous?.value
+                await self.openCreatedDocument(created)
+            }
+        }
         actions.didMove = { [weak self] from, to in
             guard let self else { return }
             if let onItemMoved {
@@ -159,10 +170,11 @@ public final class WindowState {
         }
         actions.willRelease = { [weak self] in
             guard let self else { return false }
-            return onWillRelease?() ?? prepareForRelease()
+            if let onWillRelease { return await onWillRelease() }
+            return await prepareForRelease()
         }
         configureDestructiveActions()
-        actions.retryReconciliation = { [weak self] in self?.retryRecovery() }
+        actions.retryReconciliation = { [weak self] in await self?.retryRecovery() }
     }
 
     public var project: Project? { projectID.flatMap(library.project) }
@@ -171,9 +183,13 @@ public final class WindowState {
 
     /// Shows project `id`, reopening the file it last had open unless `openLastFile` is false.
     @discardableResult
-    public func selectProject(_ id: Project.ID?, openLastFile: Bool = true) -> Bool {
+    public func selectProject(_ id: Project.ID?, openLastFile: Bool = true) async -> Bool {
         guard id != projectID else { return true }
-        guard prepareForRelease(offeringDiscard: true), closeDocument() else { return false }
+        transitionGeneration &+= 1
+        let transition = transitionGeneration
+        guard await prepareForRelease(offeringDiscard: true), transitionGeneration == transition,
+            await closeDocument(), transitionGeneration == transition
+        else { return false }
         cancelPendingOpen()
         workspace?.deactivate()
         projectID = id
@@ -196,7 +212,7 @@ public final class WindowState {
         workspace.activate()
         self.workspace = workspace
         if openLastFile, let reference = project?.lastOpenedFile, let url = workspace.url(for: reference) {
-            select(url)
+            await select(url)
         }
         return true
     }
@@ -224,34 +240,38 @@ public final class WindowState {
     }
 
     /// Connects a picked folder URL to an unconnected synced folder slot on this device.
-    public func connectSyncedFolder(_ folderID: FolderRoot.ID, url: URL) {
+    public func connectSyncedFolder(_ folderID: FolderRoot.ID, url: URL) async {
         guard let projectID else { return }
         do {
             try library.connectSyncedFolder(folderID, url: url, in: projectID)
-            projectRootsChanged()
+            await projectRootsChanged()
         } catch {
             actions.error = error
         }
     }
 
     /// Switches away if the open project was removed by project sync on another device.
-    public func reconcileDeletedProject() {
+    public func reconcileDeletedProject() async {
         guard let projectID, library.project(projectID) == nil else { return }
         let fallback = library.projects.first?.id
-        _ = selectProject(fallback, openLastFile: false)
+        _ = await selectProject(fallback, openLastFile: false)
     }
 
     /// Deletes `id`, coordinating multi-window projects through `onDeleteProject` when set.
     @discardableResult
-    public func deleteProject(_ id: Project.ID) throws -> Bool {
+    public func deleteProject(_ id: Project.ID) async throws -> Bool {
         if let onDeleteProject {
-            return try onDeleteProject(id)
+            return try await onDeleteProject(id)
         }
-        guard prepareProjectDeletion() else { return false }
+        while true {
+            guard await prepareProjectDeletion() else { return false }
+            let needsSave = (document?.isDirty == true) || (document?.isWriting == true)
+            if !needsSave && deferredDocuments.isEmpty { break }
+        }
         try library.deleteProject(id)
         if projectID == id {
             let fallback = library.projects.first?.id
-            let transitioned = selectProject(fallback, openLastFile: false)
+            let transitioned = await selectProject(fallback, openLastFile: false)
             precondition(transitioned, "A prepared project deletion must retire its saved documents")
         }
         return true

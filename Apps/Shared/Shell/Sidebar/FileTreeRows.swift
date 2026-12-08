@@ -118,7 +118,7 @@ struct LooseFileRow: View {
                 Button("Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
             }
             #endif
-            Button("Remove from List") { actions.removeLooseFile(file, from: workspace) }
+            Button("Remove from List") { Task { await actions.removeLooseFile(file, from: workspace) } }
         }
     }
 }

@@ -10,9 +10,9 @@ import Testing
         let scratch = try Scratch()
         let fixture = try await scratch.makeWindow(files: ["note.md": "Body"])
         let window = fixture.window
-        defer { window.close() }
+        defer { window.cleanup() }
 
-        #expect(window.select(fixture.root.appending(path: "note.md")))
+        #expect(await window.select(fixture.root.appending(path: "note.md")))
         await window.waitForOpen()
 
         var available = false
@@ -65,8 +65,8 @@ import Testing
         let scratch = try Scratch()
         let fixture = try await scratch.makeWindow(files: ["note.md": "Body"])
         let window = fixture.window
-        defer { window.close() }
-        #expect(window.select(fixture.root.appending(path: "note.md")))
+        defer { window.cleanup() }
+        #expect(await window.select(fixture.root.appending(path: "note.md")))
         await window.waitForOpen()
 
         let translateCast = IntelligenceCast(
@@ -98,8 +98,8 @@ import Testing
         let scratch = try Scratch()
         let fixture = try await scratch.makeWindow(files: ["note.md": "Body"])
         let window = fixture.window
-        defer { window.close() }
-        #expect(window.select(fixture.root.appending(path: "note.md")))
+        defer { window.cleanup() }
+        #expect(await window.select(fixture.root.appending(path: "note.md")))
         await window.waitForOpen()
 
         window.preferences.usesMagicWording = false

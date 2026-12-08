@@ -47,7 +47,7 @@ extension CommandPalette {
                     "file.save", String(localized: "Save"), "⌘S", icon: "square.and.arrow.down",
                     preferences: preferences
                 ) {
-                    window.save()
+                    Task { await window.save() }
                 })
             items.append(
                 item(

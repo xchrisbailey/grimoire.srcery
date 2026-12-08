@@ -49,7 +49,7 @@ struct GrimoireCommands: Commands {
         CommandGroup(replacing: .saveItem) {
             Button("Close") { NSApp.keyWindow?.performClose(nil) }
                 .keyboardShortcut(shortcut(.close))
-            Button("Save") { window?.save() }
+            Button("Save") { Task { await window?.save() } }
                 .keyboardShortcut(shortcut(.save))
                 .disabled(window?.document == nil)
             Button("Browse Versions…") { window?.showsVersions = true }

@@ -33,7 +33,7 @@ struct FileTreeView: View {
                             Text(url.path).textSelection(.enabled)
                         }
                         Button("Retry Reconciliation") {
-                            actions.retryReconciliation?()
+                            Task { await actions.retryReconciliation?() }
                         }
                         ForEach(workspace.pendingTrashConfigurationRemovals, id: \.self) { id in
                             Button("Finish configuration removal…") {

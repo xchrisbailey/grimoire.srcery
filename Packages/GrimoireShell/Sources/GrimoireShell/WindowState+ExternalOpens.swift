@@ -26,13 +26,14 @@ public extension WindowState {
 
     /// Shows files that were opened from outside the app, ending on the last one. They
     /// belong to this window's project.
-    func open(_ urls: [URL]) {
-        guard let workspace, let url = urls.last else { return }
+    @discardableResult
+    func open(_ urls: [URL]) async -> Bool {
+        guard let workspace, let url = urls.last else { return false }
         workspace.sync()
         let file =
             workspace.reference(for: url).flatMap(workspace.url(for:)) ?? workspace.looseFile(at: url)?.url ?? url
         revealInTree(file)
-        select(file)
+        return await select(file)
     }
 
     /// Opens the folders that hold `url`, so its row shows.

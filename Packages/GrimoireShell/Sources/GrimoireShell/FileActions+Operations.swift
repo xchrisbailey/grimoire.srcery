@@ -88,8 +88,8 @@ public extension FileActions {
         }
     }
 
-    func removeLooseFile(_ file: BoundFile, from workspace: Workspace) {
-        guard willRelease?() ?? true else { return }
+    func removeLooseFile(_ file: BoundFile, from workspace: Workspace) async {
+        guard await willRelease?() ?? true else { return }
         do {
             try workspace.removeLooseFile(file.id)
         } catch {

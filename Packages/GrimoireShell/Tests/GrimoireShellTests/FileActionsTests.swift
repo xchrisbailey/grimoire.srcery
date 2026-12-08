@@ -9,7 +9,7 @@ import Testing
         let fixture = try await scratch.makeWindow()
         let window = fixture.window
         let workspace = try #require(window.workspace)
-        defer { window.close() }
+        defer { window.cleanup() }
 
         window.newFile()
         await window.waitForOpen()
@@ -30,11 +30,11 @@ import Testing
         let fixture = try await scratch.makeWindow(files: ["page.md": "Body", "archive/.keep.md": ""])
         let window = fixture.window
         let workspace = try #require(window.workspace)
-        defer { window.close() }
+        defer { window.cleanup() }
 
         let page = fixture.root.appending(path: "page.md")
         let archive = fixture.root.appending(path: "archive", directoryHint: .isDirectory)
-        #expect(window.select(page))
+        #expect(await window.select(page))
         await window.waitForOpen()
 
         #expect(window.actions.move([page], into: archive, workspace: workspace))
@@ -49,22 +49,22 @@ import Testing
         let fixture = try await scratch.makeWindow(files: ["doomed.md": "Save me first"])
         let window = fixture.window
         let workspace = try #require(window.workspace)
-        defer { window.close() }
+        defer { window.cleanup() }
 
         let doomed = fixture.root.appending(path: "doomed.md")
-        #expect(window.select(doomed))
+        #expect(await window.select(doomed))
         await window.waitForOpen()
         window.document?.text = "Edited before trash"
 
         window.actions.banish(doomed, workspace: workspace)
         #expect(window.actions.destructivePlan?.action == .trash)
         // First confirm saves dirty edits (changing the file's inode), triggering review before trashing.
-        window.actions.confirmDestructiveOperation(workspace: workspace)
+        await window.actions.confirmDestructiveOperation(workspace: workspace)
         #expect(window.actions.destructiveNotice != nil)
         #expect(window.document?.isDirty == false)
 
         // Second confirm on the now-clean file trashes it and clears selection.
-        window.actions.confirmDestructiveOperation(workspace: workspace)
+        await window.actions.confirmDestructiveOperation(workspace: workspace)
         #expect(window.actions.destructivePlan == nil)
         #expect(window.document == nil)
         #expect(window.selectedFile == nil)
@@ -73,7 +73,7 @@ import Testing
         let folder = try #require(workspace.folders.first)
         window.actions.unbind(folder, from: workspace)
         #expect(window.actions.destructivePlan?.action == .unbind)
-        window.actions.confirmDestructiveOperation(workspace: workspace)
+        await window.actions.confirmDestructiveOperation(workspace: workspace)
         #expect(window.actions.destructivePlan == nil)
         #expect(workspace.folders.isEmpty)
     }
@@ -82,7 +82,7 @@ import Testing
         let scratch = try Scratch()
         let fixture = try await scratch.makeWindow()
         let window = fixture.window
-        defer { window.close() }
+        defer { window.cleanup() }
 
         let extraOne = try scratch.folder("extra-one")
         let extraTwo = try scratch.folder("extra-two")
@@ -101,7 +101,7 @@ import Testing
         let fixture = try await scratch.makeWindow(files: ["template.md": "# Template\n"])
         let window = fixture.window
         let workspace = try #require(window.workspace)
-        defer { window.close() }
+        defer { window.cleanup() }
 
         let rootFolder = try #require(workspace.folders.first)
         let plainReplacement = try scratch.folder("notes-moved")

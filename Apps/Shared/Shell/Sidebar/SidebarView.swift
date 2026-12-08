@@ -37,7 +37,10 @@ struct SidebarView: View {
                 } else {
                     FileTreeView(
                         workspace: workspace,
-                        selectedFile: Binding(get: { window.selectedFile }, set: { window.select($0) }),
+                        selectedFile: Binding(
+                            get: { window.selectedFile },
+                            set: { url in Task { await window.select(url) } }
+                        ),
                         actions: window.actions,
                         unconnectedFolders: unconnected,
                         onConnectFolder: { window.requestConnectSyncedFolder($0) }
@@ -50,7 +53,10 @@ struct SidebarView: View {
                 Spacer()
             }
         }
-        .fileActionPrompts(window.actions, workspace: window.workspace, select: { window.select($0) })
+        .fileActionPrompts(
+            window.actions, workspace: window.workspace,
+            select: { url in Task { await window.select(url) } }
+        )
         .fileImporter(
             isPresented: $window.isAddingFolders,
             allowedContentTypes: [.folder],
@@ -73,7 +79,7 @@ struct SidebarView: View {
             switch result {
             case .success(let urls):
                 guard let url = urls.first else { return }
-                window.connectSyncedFolder(folder.id, url: url)
+                Task { await window.connectSyncedFolder(folder.id, url: url) }
             case .failure(let error):
                 window.actions.error = error
             }

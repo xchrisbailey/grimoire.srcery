@@ -39,6 +39,7 @@ public final class OpenDocument {
     public private(set) var saveError: Error?
 
     public var isDirty: Bool { text != savedText }
+    public var isWriting: Bool { activeWrite != nil }
     public var autosaveDelay: Duration
     /// Where earlier versions are kept; nil keeps none.
     public var versions: VersionStore?
@@ -76,14 +77,12 @@ public final class OpenDocument {
 
     /// Releases the watcher only after all edits are saved. A false result requires retaining this document.
     @discardableResult public func close() async -> Bool {
-        guard await save() else { return false }
-        discard()
-        return true
-    }
-
-    /// Synchronous close for callers not yet migrated to async release (#161).
-    @discardableResult public func closeSync() -> Bool {
-        guard saveSync() else { return false }
+        while !isClosed, isDirty || conflict != nil || activeWrite != nil {
+            guard await save() else { return false }
+        }
+        if isClosed {
+            return !isDirty && conflict == nil
+        }
         discard()
         return true
     }
@@ -147,6 +146,8 @@ public final class OpenDocument {
     @discardableResult public func saveSync() -> Bool {
         autosave?.cancel()
         autosave = nil
+        activeWrite?.cancel()
+        activeWrite = nil
         guard isDirty else { return conflict == nil }
         guard !isClosed, conflict == nil else { return false }
         return writeSync()

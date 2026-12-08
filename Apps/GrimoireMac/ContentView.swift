@@ -91,20 +91,24 @@ private struct WindowContent: View {
                 return
             }
             ExternalOpens.shared.whenLaunched {
-                if library.projects.isEmpty {
-                    do {
-                        try library.createProject(named: String(localized: "Grimoire"))
-                    } catch {
-                        window.actions.error = error
+                Task {
+                    if library.projects.isEmpty {
+                        do {
+                            try library.createProject(named: String(localized: "Grimoire"))
+                        } catch {
+                            window.actions.error = error
+                        }
                     }
+                    await window.restore(projectID: stored.project, file: stored.file, fallbackProject: stored.fallback)
                 }
-                window.restore(projectID: stored.project, file: stored.file, fallbackProject: stored.fallback)
             }
         }
         .onDisappear {
             guard window.presentationID == presentationID else { return }
             window.presentationID = nil
-            window.close()
+            if !window.closeIfClean() {
+                Task { await window.close() }
+            }
         }
         .onChange(of: window.projectID) {
             storedProject = window.projectID?.uuidString ?? ""
@@ -150,10 +154,10 @@ private struct FollowsProject: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: window.project?.roots) { window.projectRootsChanged() }
-            .onChange(of: window.project?.looseFiles) { window.projectRootsChanged() }
+            .onChange(of: window.project?.roots) { Task { await window.projectRootsChanged() } }
+            .onChange(of: window.project?.looseFiles) { Task { await window.projectRootsChanged() } }
             .onChange(of: window.project?.templateAssignments) { window.workspace?.refreshTemplateAssignments() }
-            .onChange(of: window.project == nil) { window.reconcileDeletedProject() }
+            .onChange(of: window.project == nil) { Task { await window.reconcileDeletedProject() } }
             .onChange(of: window.workspace?.scanCount) { window.workspaceScanned() }
             .onChange(of: window.workspace?.lastError != nil) { window.reportWorkspaceError() }
             .onChange(of: Preferences.shared.fileExtensions(for: window.project)) { window.preferencesChanged() }
@@ -171,13 +175,13 @@ private struct SavesWithApp: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.willResignActiveNotification)) { _ in
-                window.save()
+                Task { await window.save() }
             }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
-                window.save()
+                window.saveSync()
             }
             .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in
-                window.save()
+                Task { await window.save() }
             }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                 window.refreshLooseFiles()
