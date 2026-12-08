@@ -21,6 +21,10 @@ extension ProjectLibrary {
 
     /// Connects a folder picked by the user on this device to an unconnected synced folder
     /// slot, keeping its synced folder ID and alias so template assignments stay linked.
+    ///
+    /// If the user picks an ancestor folder (such as iCloud Drive or a shared parent folder)
+    /// containing the synced folder at its iCloud-relative path, that parent bookmark is
+    /// saved locally and any other matching iCloud Drive folders connect automatically.
     @discardableResult
     public func connectSyncedFolder(_ folderID: FolderRoot.ID, url: URL, in projectID: Project.ID) throws
         -> FolderRoot
@@ -30,6 +34,35 @@ extension ProjectLibrary {
         guard let syncedFolder = unconnectedFolders(for: projectID).first(where: { $0.id == folderID }) else {
             throw LibraryError.unknownRoot
         }
+
+        let accessing = url.startAccessingSecurityScopedResource()
+        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+
+        if let targetRelativePath = syncedFolder.iCloudRelativePath {
+            let parentRelativePath =
+                ICloudDrivePath.relativePath(for: url, iCloudDriveRoot: iCloudDriveRoot)
+                ?? inferParentRelativePath(for: url, matching: [syncedFolder])
+            if let parentRelativePath,
+                let suffix = ICloudDrivePath.descendantRelativePath(from: parentRelativePath, to: targetRelativePath),
+                !suffix.isEmpty
+            {
+                let descendantURL = url.appending(path: suffix, directoryHint: .isDirectory)
+                if isAccessibleDirectory(descendantURL) {
+                    try? recordParentFolder(url: url, iCloudRelativePath: parentRelativePath)
+                    let bookmark = (try? FolderBookmark.make(for: descendantURL)) ?? Data()
+                    let root = FolderRoot(
+                        id: folderID,
+                        name: descendantURL.lastPathComponent,
+                        alias: syncedFolder.alias,
+                        bookmark: bookmark,
+                        lastKnownPath: descendantURL.standardizedFileURL.path(percentEncoded: false))
+                    try commitRootAddition(root, iCloudRelativePath: targetRelativePath, in: projectID)
+                    _ = connectUnconnectedFoldersFromParents()
+                    return root
+                }
+            }
+        }
+
         let bookmark = try FolderBookmark.make(for: url)
         let path = url.standardizedFileURL.path(percentEncoded: false)
         let relativePath = ICloudDrivePath.relativePath(for: url, iCloudDriveRoot: iCloudDriveRoot)
@@ -40,6 +73,10 @@ extension ProjectLibrary {
             bookmark: bookmark,
             lastKnownPath: path)
         try commitRootAddition(root, iCloudRelativePath: relativePath, in: projectID)
+        if let relativePath {
+            try? recordParentFolder(url: url, iCloudRelativePath: relativePath)
+            _ = connectUnconnectedFoldersFromParents()
+        }
         return root
     }
 

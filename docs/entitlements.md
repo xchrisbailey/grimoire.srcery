@@ -14,6 +14,10 @@ The Mac app is sandboxed and runs with the hardened runtime. This is what each e
 
 Because `com.apple.developer.ubiquity-kvstore-identifier` is a restricted entitlement, signed Developer ID builds embed a provisioning profile (`Contents/embedded.provisionprofile`) authorizing it. Ad-hoc builds (`scripts/package-mac.sh` without `TEAM_ID`) and QA builds (`scripts/package-qa.sh` without `PROVISIONING_PROFILE`) omit it so macOS lets them launch without a matching profile.
 
+## iPhone
+
+`Apps/GrimoireiOS/GrimoireiOS.entitlements` carries only `com.apple.developer.ubiquity-kvstore-identifier` (`$(TeamIdentifierPrefix)$(CFBundleIdentifier)`), pointing at the same iCloud key-value store as the Mac under the shared `computer.srcery.grimoire` bundle identifier. Folder picking on iOS uses the system folder picker and device-local bookmarks without needing sandbox bookmark entitlements.
+
 ## What goes over the network
 
 The #16 brief was "no network unless it's needed". These are the only requests the app makes:

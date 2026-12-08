@@ -121,9 +121,13 @@ struct FileTreeView: View {
 
     private func expansion(of folder: BoundFolder) -> Binding<Bool> {
         // Roots start expanded, so a stored reference marks a collapsed root.
+        // Keep lost-access sections expanded so the Grant Access button stays reachable.
         let reference = FileReference(rootID: folder.id, relativePath: "")
         return Binding(
-            get: { !(workspace.project?.expandedFolders.contains(reference) ?? false) },
+            get: {
+                folder.status == .needsAccess
+                    || !(workspace.project?.expandedFolders.contains(reference) ?? false)
+            },
             set: { expanded in
                 guard let url = folder.url else { return }
                 workspace.setExpanded(url, !expanded)

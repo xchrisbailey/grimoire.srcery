@@ -94,7 +94,21 @@ public struct FileScanner: Sendable {
     /// flood the tree. Empty folders stay, so a folder made from the tree shows up before
     /// it has anything in it.
     public func scan(_ root: URL) -> FileNode {
-        FileNode(url: root, kind: .folder, children: scanChildren(of: root) ?? [])
+        scanAccessible(root) ?? FileNode(url: root, kind: .folder, children: [])
+    }
+
+    /// Scans `root`, or returns `nil` if `root` itself cannot be enumerated (e.g. lost or
+    /// revoked folder access).
+    public func scanAccessible(_ root: URL) -> FileNode? {
+        let keys: [URLResourceKey] = [
+            .isDirectoryKey, .isSymbolicLinkKey, .isRegularFileKey, .contentModificationDateKey, .creationDateKey,
+        ]
+        guard
+            let entries = try? FileManager.default.contentsOfDirectory(
+                at: root, includingPropertiesForKeys: keys,
+                options: listing.showsHiddenFiles ? [] : [.skipsHiddenFiles])
+        else { return nil }
+        return FileNode(url: root, kind: .folder, children: buildChildren(from: entries, keys: keys) ?? [])
     }
 
     /// Children of `folder`, or nil when the folder should be pruned.
@@ -107,6 +121,10 @@ public struct FileScanner: Sendable {
                 at: folder, includingPropertiesForKeys: keys,
                 options: listing.showsHiddenFiles ? [] : [.skipsHiddenFiles])
         else { return nil }
+        return buildChildren(from: entries, keys: keys)
+    }
+
+    private func buildChildren(from entries: [URL], keys: [URLResourceKey]) -> [FileNode]? {
         if entries.isEmpty { return [] }
 
         var folders: [FileNode] = []

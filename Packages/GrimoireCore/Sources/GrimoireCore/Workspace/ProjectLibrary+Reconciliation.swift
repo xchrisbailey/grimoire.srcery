@@ -39,6 +39,12 @@ extension ProjectLibrary {
         guard !relevantKeys.isEmpty else { return }
         let result = reconcile(remoteKeys: relevantKeys, uploadMissingLocal: false)
         applyReconciliation(result)
+        _ = connectUnconnectedFoldersFromParents()
+    }
+
+    /// Requests iCloud key-value synchronization (for example on foreground resume).
+    public func synchronizeSync() {
+        keyValueStore?.synchronize()
     }
 
     private func reconcile(remoteKeys: [String], uploadMissingLocal: Bool) -> ReconciliationResult {
