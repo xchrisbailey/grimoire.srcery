@@ -46,6 +46,11 @@ struct PhoneSplitView: View {
         .sheet(isPresented: $window.showsSettings) {
             PhoneSettingsSheet()
         }
+        .sheet(isPresented: $window.showsVersions) {
+            if let document = window.document {
+                VersionBrowser(document: document, editor: window.editor)
+            }
+        }
     }
 
     private var detailTitle: String {

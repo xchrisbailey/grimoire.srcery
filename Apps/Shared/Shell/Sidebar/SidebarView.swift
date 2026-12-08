@@ -43,7 +43,8 @@ struct SidebarView: View {
                         ),
                         actions: window.actions,
                         unconnectedFolders: unconnected,
-                        onConnectFolder: { window.requestConnectSyncedFolder($0) }
+                        onConnectFolder: { window.requestConnectSyncedFolder($0) },
+                        onBrowseVersions: { url in Task { await window.browseVersions(of: url) } }
                     )
                     // A refused switch leaves the list highlighting the row that was clicked.
                     .id(window.refusedSelections)
