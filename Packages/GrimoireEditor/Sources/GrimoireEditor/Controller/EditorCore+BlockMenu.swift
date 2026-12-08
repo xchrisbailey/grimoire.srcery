@@ -50,7 +50,15 @@ extension EditorCore {
 
     public func openBlockMenu(at offset: Int) {
         guard canOpenBlockMenu(at: offset) else { return }
-        blockMenuSession = BlockMenuSession(start: offset, mode: .blocks)
+        blockMenuSession = BlockMenuSession(start: offset, mode: .blocks, hasSlash: true)
+        blockMenu.onChoose = { [weak self] position in self?.chooseBlockMenuItem(position) }
+        updateBlockMenu()
+    }
+
+    /// Opens the block menu at the current caret without requiring a typed `/`.
+    public func openBlockMenu() {
+        let caret = textView.editorSelection.location
+        blockMenuSession = BlockMenuSession(start: caret, mode: .blocks, hasSlash: false)
         blockMenu.onChoose = { [weak self] position in self?.chooseBlockMenuItem(position) }
         updateBlockMenu()
     }
@@ -61,14 +69,17 @@ extension EditorCore {
         guard let session = blockMenuSession else { return }
         let text = textView.editorText as NSString
         let caret = textView.editorSelection.location
-        let queryStart = session.mode == .blocks ? session.start + 1 : session.start
-        guard caret >= queryStart, session.start < text.length || session.mode != .blocks,
-            session.mode != .blocks || text.character(at: session.start) == UInt16(UInt8(ascii: "/"))
+        let hasLeadingSlash = session.mode == .blocks && session.hasSlash
+        let queryStart = hasLeadingSlash ? session.start + 1 : session.start
+        guard caret >= queryStart,
+            !hasLeadingSlash
+                || (session.start < text.length && text.character(at: session.start) == UInt16(UInt8(ascii: "/")))
         else { return closeBlockMenu() }
         let query = text.substring(with: NSRange(location: queryStart, length: caret - queryStart))
         guard query.rangeOfCharacter(from: .whitespacesAndNewlines) == nil, query.count <= 24 else {
             return closeBlockMenu()
         }
+        blockMenu.query = query
         refreshBlockMenuWording()
         switch session.mode {
         case .blocks:
@@ -104,6 +115,7 @@ extension EditorCore {
 
     public func closeBlockMenu() {
         blockMenuSession = nil
+        blockMenu.query = ""
         onBlockMenuClose?()
     }
 

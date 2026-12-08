@@ -1,7 +1,6 @@
 #if os(iOS)
 import GrimoireCore
 import UIKit
-import UniformTypeIdentifiers
 
 /// Drives an iOS `MarkdownTextView` through the shared `EditorCore`: Dynamic Type scaling,
 /// TextKit 2 incremental styling, auto-pairing, pasteboard conversion, find, and checking.
@@ -17,6 +16,8 @@ public final class EditorController: NSObject {
 
     private var baseTheme: EditorTheme
     private var lastLoadedCategory: UIContentSizeCategory?
+    let accessory: EditorAccessoryHost
+    let undoObservers = UndoObserverBag()
 
     public var onTextChange: ((String) -> Void)? {
         get { core.onTextChange }
@@ -51,7 +52,10 @@ public final class EditorController: NSObject {
 
     public var wording: Wording {
         get { core.wording }
-        set { core.wording = newValue }
+        set {
+            core.wording = newValue
+            accessory.updateWording(newValue)
+        }
     }
 
     public var indentsWithTabs = false
@@ -105,12 +109,21 @@ public final class EditorController: NSObject {
         let textView = MarkdownTextView(frame: .zero, textContainer: nil)
         let scaled = Self.scaledTheme(theme, for: textView.traitCollection)
         self.textView = textView
-        self.core = EditorCore(textView: textView, theme: scaled)
+        let core = EditorCore(textView: textView, theme: scaled)
+        self.core = core
+        var dispatch: ((EditorAccessoryAction) -> Void)?
+        self.accessory = EditorAccessoryHost(blockMenu: core.blockMenu) { action in
+            dispatch?(action)
+        }
         super.init()
 
+        dispatch = { [weak self] action in
+            self?.handleAccessoryAction(action)
+        }
         lastLoadedCategory = textView.traitCollection.preferredContentSizeCategory
         styler.theme.isDark = textView.isDarkAppearance
         configureTextView()
+        configureAccessory()
         applyChrome(styler.theme)
         applyTextChecking()
     }
@@ -199,6 +212,7 @@ public final class EditorController: NSObject {
         let category = textView.traitCollection.preferredContentSizeCategory
         guard category != lastLoadedCategory else { return }
         applyResolvedTheme()
+        accessory.updateHeight(for: textView)
     }
 
     private func applyTextChecking() {
@@ -217,70 +231,17 @@ public final class EditorController: NSObject {
         textView.caretLineColor = mode == .raw ? styler.theme.lineHighlight : nil
         core.load(text, flavor: flavor)
         textView.updatePlaceholderVisibility()
+        syncUndoState()
     }
 
     public func replaceText(_ text: String, flavor: DocumentFlavor) {
         core.replaceText(text, flavor: flavor)
         textView.updatePlaceholderVisibility()
+        syncUndoState()
     }
 
     public func restyleAll() {
         core.restyleAll()
-    }
-
-    // MARK: - Paste
-
-    @discardableResult
-    public func paste(from pasteboard: UIPasteboard) -> Bool {
-        let htmlType = UTType.html.identifier
-        let csvType = UTType.commaSeparatedText.identifier
-        let plainString = pasteboard.string
-        let urlString = pasteboard.url?.absoluteString
-        let content = PasteContent(
-            csv: pasteboard.string(forPasteboardType: csvType),
-            string: plainString ?? urlString,
-            html: pasteboard.data(forPasteboardType: htmlType))
-        if core.paste(content) { return true }
-        // When a pasteboard holds only a URL without a plain-text representation and no text
-        // is selected, insert the URL string directly rather than leaving super.paste empty.
-        if plainString == nil, let urlString {
-            let selection = textView.editorSelection
-            let end = selection.location + urlString.utf16.count
-            core.apply(
-                TextEdit(
-                    range: selection.location..<NSMaxRange(selection), replacement: urlString,
-                    selection: end..<end),
-                actionName: String(localized: "Paste"))
-            return true
-        }
-        return false
-    }
-
-    private func insertSoftTab() -> Bool {
-        guard !indentsWithTabs else { return false }
-        let selection = textView.editorSelection
-        let text = textView.editorText as NSString
-        let lineStart = text.lineRange(for: NSRange(location: selection.location, length: 0)).location
-        let width = max(1, styler.theme.tabWidth)
-        var column = 0
-        for offset in lineStart..<selection.location {
-            column = text.character(at: offset) == 9 ? (column / width + 1) * width : column + 1
-        }
-        let spaces = String(repeating: " ", count: width - column % width)
-        let end = selection.location + spaces.utf16.count
-        core.apply(
-            TextEdit(
-                range: selection.location..<NSMaxRange(selection), replacement: spaces,
-                selection: end..<end))
-        return true
-    }
-}
-
-private extension UIPasteboard {
-    func string(forPasteboardType type: String) -> String? {
-        if let string = value(forPasteboardType: type) as? String { return string }
-        guard let data = data(forPasteboardType: type) else { return nil }
-        return String(data: data, encoding: .utf8)
     }
 }
 
@@ -358,12 +319,21 @@ extension EditorController: UITextViewDelegate {
     public func textViewDidChange(_ textView: UITextView) {
         self.textView.updatePlaceholderVisibility()
         core.didChangeText()
+        syncUndoState()
     }
 
     public func textViewDidChangeSelection(_ textView: UITextView) {
         guard !isLoading else { return }
         self.textView.updateSelectionDisplay()
         core.didChangeSelection()
+    }
+
+    public func textView(
+        _ textView: UITextView,
+        editMenuForTextIn range: NSRange,
+        suggestedActions: [UIMenuElement]
+    ) -> UIMenu? {
+        buildEditMenu(for: range, suggestedActions: suggestedActions)
     }
 }
 
