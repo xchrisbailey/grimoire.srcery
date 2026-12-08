@@ -228,6 +228,13 @@ public final class OpenDocument {
         let previousSaved = savedText
         writeGeneration &+= 1
         let generation = writeGeneration
+        do {
+            // Finalize pending filesystem intent before atomic replacement destroys its identity evidence.
+            try authorizeWrite?(targetURL)
+        } catch {
+            saveError = error
+            return false
+        }
         activeWriteID &+= 1
         let writeID = activeWriteID
 
@@ -240,8 +247,6 @@ public final class OpenDocument {
             }
             guard !isClosed else { return false }
             do {
-                // Finalize pending filesystem intent before atomic replacement destroys its identity evidence.
-                try authorizeWrite?(targetURL)
                 try await FileCoordination.write(Data(textToWrite.utf8), to: targetURL)
                 guard !isClosed, writeGeneration == generation else { return false }
                 applyWriteSuccess(
@@ -299,7 +304,9 @@ public final class OpenDocument {
         saveError = nil
         didSave?(targetURL)
     }
+}
 
+extension OpenDocument {
     private func scheduleAutosave() {
         autosave?.cancel()
         guard isDirty, !isClosed else { return }

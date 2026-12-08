@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import GrimoireCore
 import ImageIO
 
 /// Decoded images for previews under image lines, loaded off the main thread.
@@ -27,7 +28,7 @@ public final class ImageCache {
         }
         loading[url] = [completion]
         Task.detached(priority: .utility) {
-            let image = Self.decode(url)
+            let image = await Self.decode(url)
             await MainActor.run {
                 if let image { self.images[url] = image } else { self.failed.insert(url) }
                 for waiter in self.loading.removeValue(forKey: url) ?? [] { waiter(image) }
@@ -41,14 +42,17 @@ public final class ImageCache {
         failed.remove(url)
     }
 
-    private nonisolated static func decode(_ url: URL) -> CGImage? {
-        guard url.isFileURL, let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-        // Previews never need more than a couple thousand pixels.
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceThumbnailMaxPixelSize: 2000,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-        ]
-        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+    private nonisolated static func decode(_ url: URL) async -> CGImage? {
+        guard url.isFileURL else { return nil }
+        return try? await FileCoordination.coordinateRead(at: url) { actualURL in
+            guard let source = CGImageSourceCreateWithURL(actualURL as CFURL, nil) else { return nil }
+            // Previews never need more than a couple thousand pixels.
+            let options: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceThumbnailMaxPixelSize: 2000,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+            ]
+            return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+        }
     }
 }
