@@ -2,11 +2,12 @@ import Bedrock
 import GrimoireCore
 import GrimoireShell
 import SwiftUI
+
 #if os(macOS)
 import AppKit
 #endif
 
-/// A bound folder's section header: its alias or name, and where it lives.
+/// A project folder's section header: its alias or name, and where it lives.
 struct RootHeader: View {
     let folder: BoundFolder
     let workspace: Workspace
@@ -23,12 +24,13 @@ struct RootHeader: View {
             if folder.status == .needsAccess {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundStyle(Colors.warning)
+                    .accessibilityLabel(Text("Needs access"))
                     .help(Text("Needs access"))
             }
             Spacer(minLength: Space.s1)
             Text(abbreviatedLocation)
                 .bedrockType(.caption)
-                .foregroundStyle(Colors.textSubtle)
+                .foregroundStyle(Colors.textMuted)
                 .lineLimit(1)
                 .truncationMode(.head)
         }
@@ -110,7 +112,7 @@ struct LooseFileRow: View {
             Spacer(minLength: Space.s1)
             Text(url == nil ? String(localized: "Unavailable") : (url?.pathExtension.lowercased() ?? ""))
                 .bedrockType(.caption)
-                .foregroundStyle(Colors.textSubtle)
+                .foregroundStyle(Colors.textMuted)
         }
         .help(Text(url?.path(percentEncoded: false) ?? file.file.lastKnownPath))
         .contextMenu {
@@ -229,7 +231,7 @@ private struct DocumentRow: View {
             }
             Text(node.url.pathExtension.lowercased())
                 .bedrockType(.caption)
-                .foregroundStyle(Colors.textSubtle)
+                .foregroundStyle(Colors.textMuted)
         }
         .draggable(node.url)
         .contextMenu {

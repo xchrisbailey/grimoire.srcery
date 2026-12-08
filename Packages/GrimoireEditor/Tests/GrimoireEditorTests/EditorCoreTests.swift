@@ -110,7 +110,8 @@ import Testing
         fake.simulateTyping("/")
         #expect(core.blockMenuSession != nil)
         #expect(core.blockMenu.title == "Blocks")
-        #expect(core.blockMenu.items.count == Spellbook.standard.count)
+        #expect(core.blockMenu.items.count == Spellbook.standard.count - 1)
+        #expect(!core.blockMenu.items.contains { $0.id == "image" })
         #expect(shownAnchors.last == 7)
 
         fake.simulateTyping("h2")

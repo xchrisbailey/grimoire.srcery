@@ -1,4 +1,5 @@
 import CoreGraphics
+import CoreTransferable
 import Foundation
 import GrimoireCore
 import GrimoireShell
@@ -53,7 +54,7 @@ struct PhoneShareTests {
         document.text = "# Unsaved Title\n\nFresh edits in memory.\n"
         #expect(document.isDirty)
 
-        let exportedURL = try await PhonePageExport.prepareShareFile(
+        let exportedURL = try await PageExport.prepareFile(
             format: .markdown,
             markdown: document.text,
             fileURL: document.url,
@@ -85,7 +86,7 @@ struct PhoneShareTests {
             defaults: defaults)
         themes.setDarkTheme(Theme.mocha.id)
 
-        let exportedURL = try await PhonePageExport.prepareShareFile(
+        let exportedURL = try await PageExport.prepareFile(
             format: .html,
             markdown: markdown,
             fileURL: pageURL,
@@ -119,7 +120,7 @@ struct PhoneShareTests {
         NSFileCoordinator.addFilePresenter(presenter)
         defer { NSFileCoordinator.removeFilePresenter(presenter) }
 
-        let exportedURL = try await PhonePageExport.prepareShareFile(
+        let exportedURL = try await PageExport.prepareFile(
             format: .pdf,
             markdown: markdown,
             fileURL: pageURL,
@@ -138,45 +139,47 @@ struct PhoneShareTests {
         #expect(UIPrintInteractionController.canPrint(exportedURL))
     }
 
-    @Test func activityItemsIncludePrintableAndSaveableItemsForEveryFormat() async throws {
+    @Test func shareMenuTransferableProducesPrintableAndSaveableFilesForEveryFormat() async throws {
         let scratch = try TestScratch()
         let mdURL = try scratch.file("Notes/note.md", "# Hello\n\nBody text.")
 
-        let mdItems = try await PhonePageExport.prepareShareItems(
-            format: .markdown,
-            markdown: "# Hello\n\nEdited buffer.",
-            fileURL: mdURL,
-            isDark: false,
-            directory: scratch.url.appending(path: "out-md", directoryHint: .isDirectory))
-        let mdExportURL = try #require(mdItems.compactMap { $0 as? URL }.first)
-        #expect(mdExportURL.lastPathComponent == "note.md")
-        #expect(try String(contentsOf: mdExportURL, encoding: .utf8) == "# Hello\n\nEdited buffer.")
-        #expect(mdItems.contains { $0 is UISimpleTextPrintFormatter })
-        #expect(mdItems.contains { ($0 as? UIPrintInfo)?.jobName == "note.md" })
+        let mdTransferable = SharedExportFile<MarkdownExportType> {
+            try await PageExport.prepareFile(
+                format: .markdown,
+                markdown: "# Hello\n\nEdited buffer.",
+                fileURL: mdURL,
+                isDark: false,
+                directory: scratch.url.appending(path: "out-md", directoryHint: .isDirectory))
+        }
+        let mdData = try await mdTransferable.exported(as: MarkdownExportType.contentType)
+        #expect(String(data: mdData, encoding: .utf8) == "# Hello\n\nEdited buffer.")
 
-        let htmlItems = try await PhonePageExport.prepareShareItems(
-            format: .html,
-            markdown: "# Hello\n\nBody text.",
-            fileURL: mdURL,
-            isDark: false,
-            directory: scratch.url.appending(path: "out-html", directoryHint: .isDirectory))
-        let htmlExportURL = try #require(htmlItems.compactMap { $0 as? URL }.first)
-        #expect(htmlExportURL.lastPathComponent == "note.html")
-        #expect(htmlItems.contains { $0 is UIMarkupTextPrintFormatter })
-        #expect(htmlItems.contains { ($0 as? UIPrintInfo)?.jobName == "note.html" })
+        let htmlTransferable = SharedExportFile<HTMLExportType> {
+            try await PageExport.prepareFile(
+                format: .html,
+                markdown: "# Hello\n\nBody text.",
+                fileURL: mdURL,
+                isDark: false,
+                directory: scratch.url.appending(path: "out-html", directoryHint: .isDirectory))
+        }
+        let htmlData = try await htmlTransferable.exported(as: .html)
+        let htmlString = try #require(String(data: htmlData, encoding: .utf8))
+        #expect(htmlString.contains("<h1 id=\"hello\">Hello</h1>"))
 
-        let pdfItems = try await PhonePageExport.prepareShareItems(
-            format: .pdf,
-            markdown: "# Hello\n\nBody text.",
-            fileURL: mdURL,
-            isDark: false,
-            directory: scratch.url.appending(path: "out-pdf", directoryHint: .isDirectory))
-        let pdfExportURL = try #require(pdfItems.compactMap { $0 as? URL }.first)
-        #expect(pdfExportURL.lastPathComponent == "note.pdf")
-        #expect(UIPrintInteractionController.canPrint(pdfExportURL))
-        #expect(pdfItems.contains { ($0 as? UIPrintInfo)?.jobName == "note.pdf" })
+        let pdfTransferable = SharedExportFile<PDFExportType> {
+            try await PageExport.prepareFile(
+                format: .pdf,
+                markdown: "# Hello\n\nBody text.",
+                fileURL: mdURL,
+                isDark: false,
+                directory: scratch.url.appending(path: "out-pdf", directoryHint: .isDirectory))
+        }
+        let pdfData = try await pdfTransferable.exported(as: .pdf)
+        let pdfDoc = try #require(PDFDocument(data: pdfData))
+        #expect(pdfDoc.pageCount >= 1)
+        #expect(UIPrintInteractionController.canPrint(pdfData))
 
-        for format in PhoneShareFormat.allCases {
+        for format in PageExportFormat.allCases {
             #expect(UIImage(systemName: format.systemImage) != nil, "Missing SF Symbol: \(format.systemImage)")
         }
 

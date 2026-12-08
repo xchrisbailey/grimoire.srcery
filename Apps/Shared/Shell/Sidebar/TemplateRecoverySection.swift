@@ -3,6 +3,7 @@ import GrimoireCore
 import GrimoireShell
 import SwiftUI
 import UniformTypeIdentifiers
+
 #if os(macOS)
 import AppKit
 #endif

@@ -27,6 +27,7 @@ struct PhoneSettingsTests {
         macPrefs.usesMagicWording = true
         macPrefs.showsLineNumbers = true
         macPrefs.imageLocation = .projectFolder
+        macPrefs.textReplacement = false
         macThemes.setLightTheme("imported.mac-light")
 
         let phoneDefaults = TestUserDefaults()
@@ -62,6 +63,8 @@ struct PhoneSettingsTests {
         #expect(!macPrefs.usesMagicWording)
         #expect(macPrefs.showsLineNumbers)
         #expect(macPrefs.imageLocation == .projectFolder)
+        #expect(!macPrefs.textReplacement)
+        #expect(!PlatformSettingsCapabilities.iOS.showsTextReplacement)
     }
 
     @Test func visibleIPhoneSectionsMatchSpecAndHaveTitles() {

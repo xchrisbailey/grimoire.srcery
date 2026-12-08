@@ -201,6 +201,10 @@ struct SidebarView: View {
             } label: {
                 Label(Phrase.addFolder.text(in: window.wording), systemImage: "plus")
                     .bedrockType(.callout)
+                    #if os(iOS)
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+                    #endif
             }
             .buttonStyle(.plain)
             .foregroundStyle(Colors.textMuted)

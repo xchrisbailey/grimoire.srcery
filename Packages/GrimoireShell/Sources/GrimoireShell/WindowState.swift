@@ -30,6 +30,16 @@ public struct ImageMarkdownDraft: Identifiable, Equatable, Sendable {
     }
 }
 
+/// Identifies the open document presented in the Version Browser sheet.
+public struct VersionBrowserTarget: Identifiable {
+    public let document: OpenDocument
+    public var id: ObjectIdentifier { ObjectIdentifier(document) }
+
+    public init(document: OpenDocument) {
+        self.document = document
+    }
+}
+
 /// Everything one window shows: its project, the open workspace, the selected file and
 /// the document being edited. One project per window, one document per window.
 @MainActor @Observable
@@ -48,7 +58,17 @@ public final class WindowState {
     public let ask = ProjectAsk()
     public var semantic: SemanticIndex?
     public var palette: Palette?
-    public var showsVersions = false
+    public var versionsTarget: VersionBrowserTarget?
+    public var showsVersions: Bool {
+        get { versionsTarget != nil }
+        set {
+            if newValue {
+                if let document { versionsTarget = VersionBrowserTarget(document: document) }
+            } else {
+                versionsTarget = nil
+            }
+        }
+    }
     public var altTextOffer: AltTextOffer?
     public var imageMarkdown: ImageMarkdownDraft?
 
@@ -66,6 +86,10 @@ public final class WindowState {
     public internal(set) var downloadState: PageDownloadState?
     @ObservationIgnored public var isURLDownloaded: @Sendable (URL) -> Bool = { FileScanner.isDownloaded($0) }
     public var projectPrompt: ProjectPrompt?
+    public var isNamingProject: Bool {
+        get { projectPrompt != nil }
+        set { if !newValue { projectPrompt = nil } }
+    }
     public var isAddingFolders = false
     public var isGrantingParentFolder = false
     public var connectingSyncedFolder: SyncedFolder?

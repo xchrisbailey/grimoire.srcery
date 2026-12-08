@@ -27,7 +27,7 @@ public struct EditorStreamingBarView: View {
         HStack(spacing: Space.s2) {
             Image(systemName: "sparkles")
                 .bedrockType(.callout)
-                .foregroundStyle(Colors.primary)
+                .foregroundStyle(Colors.textMuted)
                 .accessibilityHidden(true)
             Text(statusTitle)
                 .bedrockType(.callout)
@@ -37,19 +37,38 @@ public struct EditorStreamingBarView: View {
             if expands {
                 Spacer(minLength: Space.s2)
             }
-            if isFinished {
-                Button("Discard", role: .destructive, action: onDiscard)
-                    .buttonStyle(.bordered)
-                Button("Keep", action: onKeep)
-                    .buttonStyle(.borderedProminent)
+            if expands {
+                actionButtons(prominent: false)
             } else {
-                Button("Stop", role: .destructive, action: onDiscard)
-                    .buttonStyle(.bordered)
+                actionButtons(prominent: true)
             }
         }
         .padding(.horizontal, Space.s3)
         .padding(.vertical, Space.s1)
         .frame(minHeight: expands ? 52 : 44)
+    }
+
+    @ContentBuilder
+    private func actionButtons(prominent: Bool) -> some View {
+        if isFinished {
+            if prominent {
+                Button("Discard", role: .destructive, action: onDiscard)
+                    .buttonStyle(.glass)
+                Button("Keep", action: onKeep)
+                    .buttonStyle(.glassProminent)
+            } else {
+                Button("Discard", role: .destructive, action: onDiscard)
+                    .buttonStyle(.bordered)
+                Button("Keep", action: onKeep)
+                    .buttonStyle(.borderedProminent)
+            }
+        } else if prominent {
+            Button("Stop", role: .destructive, action: onDiscard)
+                .buttonStyle(.glass)
+        } else {
+            Button("Stop", role: .destructive, action: onDiscard)
+                .buttonStyle(.bordered)
+        }
     }
 
     private var statusTitle: String {

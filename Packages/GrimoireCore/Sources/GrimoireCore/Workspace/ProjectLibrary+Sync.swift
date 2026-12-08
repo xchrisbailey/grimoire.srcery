@@ -80,7 +80,7 @@ extension ProjectLibrary {
         return root
     }
 
-    /// Updates any bound roots across the library whose folder (or ancestor) was renamed or
+    /// Updates any project folders across the library whose folder (or ancestor) was renamed or
     /// moved on disk by Grimoire, keeping their names, paths, and iCloud-relative paths current.
     func relocateFoldersIfNeeded(from source: URL, to destination: URL) {
         let sourceComponents = source.standardizedFileURL.resolvingSymlinksInPath().pathComponents

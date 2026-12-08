@@ -13,7 +13,7 @@ extension WindowState {
     private var keepsLineBreaks: Bool { !Preferences.shared.strictLineBreaks }
 
     private var exportTitle: String {
-        document?.url.deletingPathExtension().lastPathComponent ?? String(localized: "Untitled")
+        document.map { PageExport.exportTitle(for: $0.url) } ?? String(localized: "Untitled")
     }
 
     /// The page as HTML in the theme on screen now.
@@ -125,11 +125,7 @@ struct SharedPDF: Transferable {
     static var transferRepresentation: some TransferRepresentation {
         FileRepresentation(exportedContentType: .pdf) { shared in
             let data = try await shared.make()
-            let url = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
-                .appending(path: shared.name + ".pdf")
-            try FileManager.default.createDirectory(
-                at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try data.write(to: url)
+            let url = try PageExport.writeTemporaryFile(data: data, filename: shared.name + ".pdf")
             return SentTransferredFile(url)
         }
     }

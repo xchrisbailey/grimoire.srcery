@@ -8,12 +8,12 @@ import UniformTypeIdentifiers
 import AppKit
 #endif
 
-/// The project's files: one collapsible section per bound folder, with only `.md` and
+/// The project's files: one collapsible section per project folder, with only `.md` and
 /// `.mdx` files listed.
 struct FileTreeView: View {
     let workspace: Workspace
     @Binding var selectedFile: URL?
-    let actions: FileActions
+    @Bindable var actions: FileActions
     var unconnectedFolders: [SyncedFolder] = []
     var onConnectFolder: (SyncedFolder) -> Void = { _ in }
     var onBrowseVersions: ((URL) -> Void)?
@@ -49,7 +49,9 @@ struct FileTreeView: View {
                         #endif
                     }
                     .bedrockType(.callout)
+                    #if os(macOS)
                     .controlSize(.small)
+                    #endif
                 }
             }
             if !workspace.looseFiles.isEmpty {
@@ -91,9 +93,7 @@ struct FileTreeView: View {
         .listStyle(.sidebar)
         .scrollContentBackground(.hidden)
         .fileImporter(
-            isPresented: Binding(
-                get: { actions.regrantingFolder != nil },
-                set: { if !$0 { actions.regrantingFolder = nil } }),
+            isPresented: $actions.isRegrantingFolder,
             allowedContentTypes: [.folder],
             allowsMultipleSelection: false
         ) { result in
@@ -109,9 +109,7 @@ struct FileTreeView: View {
         }
         .alert(
             "Carry Content Templates to a Different Folder?",
-            isPresented: Binding(
-                get: { actions.pendingRootAccessPlan != nil },
-                set: { if !$0 { actions.cancelPendingRootAccess() } }),
+            isPresented: $actions.isConfirmingPendingRootAccess,
             presenting: actions.pendingRootAccessPlan
         ) { _ in
             Button("Carry Configuration") {
@@ -147,7 +145,9 @@ struct FileTreeView: View {
                 .foregroundStyle(Colors.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
             Button("Grant Access…") { regrant(folder) }
-                .controlSize(.small)
+                #if os(macOS)
+            .controlSize(.small)
+                #endif
         }
         .padding(.vertical, Space.s1)
     }

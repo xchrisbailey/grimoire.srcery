@@ -31,6 +31,8 @@ public final class EditorCore {
     }
     /// Whether brackets, quotes and backticks pair themselves and markers wrap a selection.
     public var autoPairs = true
+    /// Whether Tab inserts a literal tab character rather than spaces to the next tab stop.
+    public var indentsWithTabs = false
     /// Whether straight quotes pair with curly quotes in prose.
     public var smartQuotesEnabled = false
     /// Focus mode: everything but the caret's block fades back.
@@ -335,6 +337,28 @@ extension EditorCore {
     public func perform(_ edit: TextEdit?, actionName: String) -> Bool {
         guard let edit else { return false }
         apply(edit, actionName: actionName)
+        return true
+    }
+
+    /// Inserts spaces up to the next tab stop when `indentsWithTabs` is false.
+    /// Returns false when literal tabs are preferred so the caller can insert `\t`.
+    @discardableResult
+    public func insertSoftTab() -> Bool {
+        guard !indentsWithTabs else { return false }
+        let selection = textView.editorSelection
+        let text = textView.editorText as NSString
+        let lineStart = text.lineRange(for: NSRange(location: selection.location, length: 0)).location
+        let width = max(1, styler.theme.tabWidth)
+        var column = 0
+        for offset in lineStart..<selection.location {
+            column = text.character(at: offset) == 9 ? (column / width + 1) * width : column + 1
+        }
+        let spaces = String(repeating: " ", count: width - column % width)
+        let end = selection.location + spaces.utf16.count
+        apply(
+            TextEdit(
+                range: selection.location..<NSMaxRange(selection), replacement: spaces,
+                selection: end..<end))
         return true
     }
 }

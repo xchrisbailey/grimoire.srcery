@@ -25,11 +25,37 @@ struct SyncedFolderRow: View {
             Spacer(minLength: Space.s2)
             Button("Connect…", action: connect)
                 .buttonStyle(.bordered)
-                .controlSize(.small)
+                #if os(macOS)
+            .controlSize(.small)
+                #endif
                 .accessibilityLabel(Text("Connect \(folder.displayName)"))
         }
         .padding(Space.s2)
         .background(Colors.bgSurface, in: .rect(cornerRadius: Radius.md))
         .overlay { RoundedRectangle(cornerRadius: Radius.md).strokeBorder(Colors.border) }
     }
+}
+
+#Preview("Synced Folder Row (Light)") {
+    SyncedFolderRow(
+        folder: SyncedFolder(id: UUID(), name: "Drafts", alias: "Book Drafts", iCloudRelativePath: "Writing/Drafts"),
+        connect: {}
+    )
+    .padding()
+    .background(Colors.bg)
+    .tint(Colors.primary)
+    .bedrockFontSet(.geist)
+    .environment(\.colorScheme, .light)
+}
+
+#Preview("Synced Folder Row (Dark)") {
+    SyncedFolderRow(
+        folder: SyncedFolder(id: UUID(), name: "Research", iCloudRelativePath: ""),
+        connect: {}
+    )
+    .padding()
+    .background(Colors.bg)
+    .tint(Colors.primary)
+    .bedrockFontSet(.geist)
+    .environment(\.colorScheme, .dark)
 }

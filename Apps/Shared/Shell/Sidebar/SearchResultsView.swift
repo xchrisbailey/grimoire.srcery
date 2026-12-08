@@ -153,11 +153,11 @@ struct SearchResultsView: View {
                             .foregroundStyle(Colors.textMuted)
                         Text(String(file.matches.count))
                             .bedrockType(.caption.numeric)
-                            .foregroundStyle(Colors.textSubtle)
+                            .foregroundStyle(Colors.textMuted)
                         Spacer(minLength: Space.s1)
                         Text(file.document.path)
                             .bedrockType(.caption)
-                            .foregroundStyle(Colors.textSubtle)
+                            .foregroundStyle(Colors.textMuted)
                             .lineLimit(1)
                             .truncationMode(.head)
                     }
@@ -170,7 +170,11 @@ struct SearchResultsView: View {
                             openPassage(hit)
                         } label: {
                             PassageRow(hit: hit)
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .frame(
+                                    maxWidth: .infinity,
+                                    minHeight: passageRowMinHeight,
+                                    alignment: .leading
+                                )
                                 .contentShape(.rect)
                         }
                         .buttonStyle(.plain)
@@ -184,6 +188,14 @@ struct SearchResultsView: View {
         }
         .listStyle(.sidebar)
         .scrollContentBackground(.hidden)
+    }
+
+    private var passageRowMinHeight: CGFloat? {
+        #if os(iOS)
+        44
+        #else
+        nil
+        #endif
     }
 
     private func openPage(_ url: URL) {
@@ -211,7 +223,12 @@ struct SearchResultsView: View {
 
     private func option(_ label: String, isOn: Binding<Bool>, help: String) -> some View {
         Toggle(isOn: isOn) {
-            Text(label).bedrockType(.caption)
+            Text(label)
+                .bedrockType(.caption)
+                #if os(iOS)
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(.rect)
+                #endif
         }
         .toggleStyle(.button)
         .help(help)
@@ -227,7 +244,7 @@ private struct MatchRow: View {
         HStack(alignment: .firstTextBaseline, spacing: Space.s2) {
             Text(String(match.line))
                 .bedrockType(.caption.numeric)
-                .foregroundStyle(Colors.textSubtle)
+                .foregroundStyle(Colors.textMuted)
                 .frame(minWidth: 24, alignment: .trailing)
             Text(highlighted)
                 .bedrockType(.callout)

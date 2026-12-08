@@ -45,6 +45,8 @@ public struct PaletteHandlers {
     public var includesAsk: Bool
     public var includesFocusMode: Bool
     public var includesIntelligence: Bool
+    public var includesImageInsert: Bool
+    public var includesImageActions: Bool
     public var extraFileCommands: [PaletteItem]
     public var editCommands: [PaletteItem]
     public var extraIntelligenceCommands: [PaletteItem]
@@ -60,6 +62,8 @@ public struct PaletteHandlers {
         includesAsk: Bool = true,
         includesFocusMode: Bool = true,
         includesIntelligence: Bool = true,
+        includesImageInsert: Bool = true,
+        includesImageActions: Bool = true,
         extraFileCommands: [PaletteItem] = [],
         editCommands: [PaletteItem] = [],
         extraIntelligenceCommands: [PaletteItem] = [],
@@ -74,6 +78,8 @@ public struct PaletteHandlers {
         self.includesAsk = includesAsk
         self.includesFocusMode = includesFocusMode
         self.includesIntelligence = includesIntelligence
+        self.includesImageInsert = includesImageInsert
+        self.includesImageActions = includesImageActions
         self.extraFileCommands = extraFileCommands
         self.editCommands = editCommands
         self.extraIntelligenceCommands = extraIntelligenceCommands
@@ -100,14 +106,18 @@ public enum CommandPalette {
                 + handlers.extraFileCommands
                 + handlers.editCommands
                 + viewCommands(for: window, includesFocusMode: handlers.includesFocusMode)
-                + blockCommands(for: window, cast: handlers.castSpell)
+                + blockCommands(
+                    for: window,
+                    cast: handlers.castSpell,
+                    includesImageInsert: handlers.includesImageInsert)
                 + (handlers.includesIntelligence
                     ? intelligenceCommands(
                         for: window,
                         cast: handlers.castSpell,
                         runIntelligenceAction: handlers.runIntelligenceAction,
                         runImageAction: handlers.runImageAction,
-                        includesAsk: handlers.includesAsk)
+                        includesAsk: handlers.includesAsk,
+                        includesImageActions: handlers.includesImageActions)
                     : [])
                 + handlers.extraIntelligenceCommands
                 + themeCommands(themeLibrary: themeLibrary, applyAppearance: handlers.applyAppearance)
@@ -122,9 +132,12 @@ public enum CommandPalette {
             openSettings: { window.showsSettings = true },
             bindFolders: { window.requestBindFolders() },
             castSpell: { window.editor.cast($0) },
+            runIntelligenceAction: { window.editor.runIntelligenceAction($0) },
             includesAsk: false,
             includesFocusMode: false,
-            includesIntelligence: false,
+            includesIntelligence: true,
+            includesImageInsert: false,
+            includesImageActions: false,
             editCommands: phoneEditCommands(for: window)
         )
     }

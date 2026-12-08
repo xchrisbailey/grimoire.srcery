@@ -46,7 +46,7 @@ private struct FileActionPrompts: ViewModifier {
             )
             .alert(
                 String(localized: "Rename “\(actions.renaming?.lastPathComponent ?? "")”"),
-                isPresented: Binding(get: { actions.renaming != nil }, set: { if !$0 { actions.renaming = nil } })
+                isPresented: $actions.isRenaming
             ) {
                 TextField("Name", text: $actions.newName)
                 Button("Cancel", role: .cancel) {}
@@ -57,7 +57,7 @@ private struct FileActionPrompts: ViewModifier {
             }
             .alert(
                 String(localized: "Alias for “\(actions.aliasing?.name ?? "")”"),
-                isPresented: Binding(get: { actions.aliasing != nil }, set: { if !$0 { actions.aliasDismissed() } })
+                isPresented: $actions.isAliasing
             ) {
                 TextField("Alias", text: $actions.newAlias)
                 Button("Skip", role: .cancel) {}
@@ -89,9 +89,7 @@ private struct TemplateConfigurationPrompt: ViewModifier {
                 if presented { onPresentedChange(true) }
             }
             .sheet(
-                isPresented: Binding(
-                    get: { actions.configuringTemplate != nil },
-                    set: { if !$0 { actions.configuringTemplate = nil } }),
+                isPresented: $actions.isConfiguringTemplate,
                 onDismiss: {
                     actions.templateConfigurationDismissed(select: select)
                     onPresentedChange(false)

@@ -10,7 +10,7 @@ struct DocumentEditedMarker: NSViewRepresentable {
 
     func updateNSView(_ view: NSView, context: Context) {
         let isEdited = isEdited
-        DispatchQueue.main.async { view.window?.isDocumentEdited = isEdited }
+        Task { @MainActor in view.window?.isDocumentEdited = isEdited }
     }
 }
 

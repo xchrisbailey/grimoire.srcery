@@ -20,16 +20,36 @@ public struct CreatedDocumentOpenError: LocalizedError {
 @MainActor @Observable
 public final class FileActions {
     public var renaming: URL?
+    public var isRenaming: Bool {
+        get { renaming != nil }
+        set { if !newValue { renaming = nil } }
+    }
     public var newName = ""
-    /// The bound folder being given an alias, and the name it had when the prompt opened.
+    /// The project folder being given an alias, and the name it had when the prompt opened.
     public var aliasing: (id: FolderRoot.ID, name: String)?
+    public var isAliasing: Bool {
+        get { aliasing != nil }
+        set { if !newValue { aliasDismissed() } }
+    }
     public var newAlias = ""
     public var destructivePlan: DestructiveLifecyclePlan?
     public var destructiveNotice: String?
     public var regrantingFolder: FolderRoot.ID?
+    public var isRegrantingFolder: Bool {
+        get { regrantingFolder != nil }
+        set { if !newValue { regrantingFolder = nil } }
+    }
     public var pendingRootAccessPlan: RootAccessPlan?
+    public var isConfirmingPendingRootAccess: Bool {
+        get { pendingRootAccessPlan != nil }
+        set { if !newValue { cancelPendingRootAccess() } }
+    }
     public var error: Error?
     public var configuringTemplate: URL?
+    public var isConfiguringTemplate: Bool {
+        get { configuringTemplate != nil }
+        set { if !newValue { configuringTemplate = nil } }
+    }
     public var creationPlan: DocumentCreationPlan?
     public var creationStem = ""
     public var creationNameEdited = false

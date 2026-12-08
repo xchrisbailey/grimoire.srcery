@@ -106,7 +106,8 @@ import Testing
         let (core, fake) = makeCore("Alpha", caret: 5, freshDefaults: true)
         core.openBlockMenu()
         #expect(core.blockMenuSession != nil)
-        #expect(core.blockMenu.items.count == Spellbook.standard.count)
+        #expect(core.blockMenu.items.count == Spellbook.standard.count - 1)
+        #expect(!core.blockMenu.items.contains { $0.id == "image" })
         #expect(core.blockMenu.query.isEmpty)
 
         fake.simulateTyping("h2")
@@ -229,6 +230,46 @@ import Testing
         proxy.discardStreamedText()
         #expect(!proxy.isStreaming)
         #expect(core.text == "Hi there world")
+    }
+
+    @Test func availableSpellsExcludesImageUnlessOnPickImageIsProvided() {
+        let (core, fake) = makeCore("", caret: 0, freshDefaults: true)
+        #expect(core.onPickImage == nil)
+        #expect(!core.availableSpells.contains { $0.id == "image" })
+
+        core.openBlockMenu()
+        fake.simulateTyping("image")
+        #expect(!core.blockMenu.items.contains { $0.id == "image" })
+        core.closeBlockMenu()
+
+        var pickedOffsets: [Int] = []
+        core.onPickImage = { pickedOffsets.append($0) }
+        #expect(core.availableSpells.contains { $0.id == "image" })
+        core.load("", flavor: .markdown)
+        fake.editorSelection = NSRange(location: 0, length: 0)
+        core.openBlockMenu()
+        fake.simulateTyping("image")
+        #expect(core.blockMenu.items.contains { $0.id == "image" })
+        core.chooseBlockMenuItem(core.blockMenu.selected)
+        #expect(pickedOffsets == [0])
+    }
+
+    @Test func insertSoftTabAlignsToNextStopUnlessTabsArePreferred() {
+        let (core, fake) = makeCore("ab", mode: .raw, caret: 2)
+        var theme = core.styler.theme
+        theme.tabWidth = 4
+        core.styler.theme = theme
+
+        #expect(core.insertSoftTab())
+        #expect(core.text == "ab  ")
+        #expect(fake.editorSelection == NSRange(location: 4, length: 0))
+
+        #expect(core.insertSoftTab())
+        #expect(core.text == "ab      ")
+
+        core.indentsWithTabs = true
+        #expect(!core.insertSoftTab())
+        #expect(core.text == "ab      ")
     }
 }
 

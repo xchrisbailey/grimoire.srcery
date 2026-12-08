@@ -97,7 +97,8 @@ struct ThemeRow: View {
 
     private func pill(_ title: String, isOn: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title.uppercased())
+            Text(title)
+                .textCase(.uppercase)
                 .bedrockType(.caption)
                 .padding(.horizontal, Space.s2)
                 .padding(.vertical, Space.s1)
@@ -113,4 +114,56 @@ struct ThemeRow: View {
         .accessibilityAddTraits(isOn ? .isSelected : [])
         .help(isOn ? Text("Used in \(title) mode") : Text("Use in \(title) mode"))
     }
+}
+
+#Preview("Theme Row (Light)") {
+    VStack(spacing: Space.s2) {
+        ThemeRow(
+            theme: .bedrockLight,
+            isLight: true,
+            isDark: false,
+            allowsRemoval: false,
+            useForLight: {},
+            useForDark: {},
+            remove: {})
+        ThemeRow(
+            theme: .latte,
+            isLight: false,
+            isDark: false,
+            allowsRemoval: true,
+            useForLight: {},
+            useForDark: {},
+            remove: {})
+    }
+    .padding()
+    .background(Colors.bg)
+    .tint(Colors.primary)
+    .bedrockFontSet(.geist)
+    .environment(\.colorScheme, .light)
+}
+
+#Preview("Theme Row (Dark)") {
+    VStack(spacing: Space.s2) {
+        ThemeRow(
+            theme: .bedrockDark,
+            isLight: false,
+            isDark: true,
+            allowsRemoval: false,
+            useForLight: {},
+            useForDark: {},
+            remove: {})
+        ThemeRow(
+            theme: .mocha,
+            isLight: false,
+            isDark: false,
+            allowsRemoval: true,
+            useForLight: {},
+            useForDark: {},
+            remove: {})
+    }
+    .padding()
+    .background(Colors.bg)
+    .tint(Colors.primary)
+    .bedrockFontSet(.geist)
+    .environment(\.colorScheme, .dark)
 }

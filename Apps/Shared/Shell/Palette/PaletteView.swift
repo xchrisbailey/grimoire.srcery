@@ -22,7 +22,8 @@ struct PaletteView: View {
         let results = Array(filtered.prefix(200))
         let wording = preferences.wording
         VStack(alignment: .leading, spacing: Space.s0) {
-            Text(palette.title(in: wording).uppercased())
+            Text(palette.title(in: wording))
+                .textCase(.uppercase)
                 .bedrockType(.caption)
                 .foregroundStyle(Colors.textMuted)
                 .padding(.horizontal, Space.s4)
@@ -84,7 +85,7 @@ struct PaletteView: View {
                 Text("esc close")
             }
             .bedrockType(.caption)
-            .foregroundStyle(Colors.textSubtle)
+            .foregroundStyle(Colors.textMuted)
             .padding(.horizontal, Space.s4)
             .padding(.vertical, Space.s2)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -139,7 +140,7 @@ struct PaletteView: View {
             Spacer(minLength: Space.s2)
             Text(item.shortcut)
                 .bedrockType(.caption.numeric)
-                .foregroundStyle(Colors.textSubtle)
+                .foregroundStyle(Colors.textMuted)
         }
         .padding(.horizontal, Space.s2)
         .padding(.vertical, Space.s1)
@@ -148,4 +149,58 @@ struct PaletteView: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
+}
+
+#Preview("Palette View (Light)") {
+    PaletteView(
+        palette: .incantations,
+        items: [
+            PaletteItem(
+                id: "view.raw",
+                title: "Show Raw Source",
+                subtitle: "Switch editor mode",
+                shortcut: "⇧⌘R",
+                icon: "chevron.left.forwardslash.chevron.right",
+                perform: {}),
+            PaletteItem(
+                id: "spell.h2",
+                title: "Insert Heading 2",
+                shortcut: "##",
+                icon: "textformat.size",
+                perform: {}),
+        ],
+        close: {}
+    )
+    .padding()
+    .background(Colors.bg)
+    .tint(Colors.primary)
+    .bedrockFontSet(.geist)
+    .environment(\.colorScheme, .light)
+}
+
+#Preview("Palette View (Dark)") {
+    PaletteView(
+        palette: .incantations,
+        items: [
+            PaletteItem(
+                id: "view.raw",
+                title: "Show Raw Source",
+                subtitle: "Switch editor mode",
+                shortcut: "⇧⌘R",
+                icon: "chevron.left.forwardslash.chevron.right",
+                perform: {}),
+            PaletteItem(
+                id: "spell.h2",
+                title: "Insert Heading 2",
+                shortcut: "##",
+                icon: "textformat.size",
+                perform: {}),
+        ],
+        close: {}
+    )
+    .padding()
+    .background(Colors.bg)
+    .tint(Colors.primary)
+    .bedrockFontSet(.geist)
+    .environment(\.colorScheme, .dark)
 }

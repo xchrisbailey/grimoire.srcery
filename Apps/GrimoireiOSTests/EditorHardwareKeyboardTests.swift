@@ -9,7 +9,7 @@ import UIKit
 @Suite("iOS Editor Hardware Keyboard Bindings")
 @MainActor
 struct EditorHardwareKeyboardTests {
-    @Test func tabAndShiftTabKeyCommandsIndentOutdentNavigateTablesAndRespectEditability() throws {
+    @Test func tabAndShiftTabKeyCommandsIndentOutdentKeepTablesAsTextAndRespectEditability() throws {
         let (window, controller) = makeHostedEditor("- One\n- Two\n")
         let textView = controller.textView
         #expect(textView.becomeFirstResponder())
@@ -38,21 +38,18 @@ struct EditorHardwareKeyboardTests {
         controller.performUndo()
         #expect(controller.text == "- One\n  - Two\n")
 
-        // Inside a table, Tab moves to next cell and Shift-Tab moves back.
+        // Inside a table on iOS, Tab/Return/Shift-Tab keep tables editable as text (Spec:290).
         controller.load("| a | b |\n| --- | --- |\n| 1 | 2 |\n", flavor: .markdown)
         let firstCell = (controller.text as NSString).range(of: "1").location
         textView.selectedRange = NSRange(location: firstCell, length: 0)
         textView.perform(indentAction, with: indent)
-        let secondCell = (controller.text as NSString).range(of: "2")
-        #expect(NSLocationInRange(textView.selectedRange.location, NSRange(location: secondCell.location, length: 2)))
+        #expect(controller.text.contains("|   1 | 2 |"))
 
+        let beforeOutdentSelection = textView.selectedRange
         textView.perform(outdentAction, with: outdent)
-        let formattedFirstCell = (controller.text as NSString).range(of: "1")
-        #expect(
-            NSLocationInRange(
-                textView.selectedRange.location, NSRange(location: formattedFirstCell.location, length: 2)))
+        #expect(textView.selectedRange == beforeOutdentSelection)
 
-        // Outside lists and tables, Tab inserts spaces (or literal tab when indentsWithTabs is true).
+        // Outside lists, Tab inserts spaces (or literal tab when indentsWithTabs is true).
         controller.load("Plain", flavor: .markdown)
         textView.selectedRange = NSRange(location: 0, length: 0)
         textView.perform(indentAction, with: indent)

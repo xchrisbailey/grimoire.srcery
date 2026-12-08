@@ -117,7 +117,8 @@ public struct MarkdownEditor: UIViewRepresentable {
         controller.styler.mode = mode
         controller.load(text, flavor: flavor)
         wire(controller, openURL: context.environment.openURL)
-        DispatchQueue.main.async { proxy?.applyPendingReveal() }
+        let proxy = proxy
+        Task { @MainActor in proxy?.applyPendingReveal() }
         return controller.textView
     }
 
@@ -139,7 +140,8 @@ public struct MarkdownEditor: UIViewRepresentable {
         }
         controller.mode = mode
         controller.theme = theme
-        DispatchQueue.main.async { proxy?.applyPendingReveal() }
+        let proxy = proxy
+        Task { @MainActor in proxy?.applyPendingReveal() }
     }
 
     private func wire(_ controller: EditorController, openURL: OpenURLAction) {

@@ -34,7 +34,9 @@ struct NeedsFoldersView: View {
                         window.requestBindFolders()
                     }
                     .buttonStyle(.borderedProminent)
+                    #if os(macOS)
                     .controlSize(.small)
+                    #endif
                 } else {
                     VStack(alignment: .leading, spacing: Space.s2) {
                         ForEach(folders) { folder in
@@ -47,7 +49,9 @@ struct NeedsFoldersView: View {
                         VStack(alignment: .leading, spacing: Space.s2) {
                             Button("Choose Parent Folder…", action: window.requestGrantParentFolder)
                                 .buttonStyle(.bordered)
-                                .controlSize(.small)
+                                #if os(macOS)
+                            .controlSize(.small)
+                                #endif
                             Text(
                                 """
                                 Or grant access to iCloud Drive or a parent folder once to connect matching folders \

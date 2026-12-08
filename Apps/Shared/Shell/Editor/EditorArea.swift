@@ -19,9 +19,7 @@ struct EditorArea: View {
                     onClose: { window.closeDeletedDocument() })
                 #if os(macOS)
                 if window.editor.isFindVisible { FindBar(proxy: window.editor) }
-                #endif
                 FrontmatterSuggestionBar(document: document, window: window)
-                #if os(macOS)
                 if let offer = window.altTextOffer { AltTextBar(offer: offer, window: window) }
                 #endif
                 DocumentEditor(document: document, window: window)
@@ -48,8 +46,8 @@ struct EditorArea: View {
         .background(window.document == nil ? Colors.bg : Color.brand(\.page))
         #if os(macOS)
         .sheet(item: Bindable(window).imageMarkdown) { draft in ImageMarkdownSheet(draft: draft, window: window) }
-        .sheet(isPresented: Bindable(window).showsVersions) {
-            if let document = window.document { VersionBrowser(document: document, editor: window.editor) }
+        .sheet(item: Bindable(window).versionsTarget) { target in
+            VersionBrowser(document: target.document, editor: window.editor)
         }
         #endif
         .overlay(alignment: .bottom) {

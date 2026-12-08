@@ -2,16 +2,13 @@ import SwiftUI
 
 /// Presents `PhoneDiscardPrompt` requests via a native SwiftUI alert.
 struct PhoneDiscardAlert: ViewModifier {
-    let prompt: PhoneDiscardPrompt
+    @Bindable var prompt: PhoneDiscardPrompt
 
     func body(content: Content) -> some View {
         content
             .alert(
                 alertTitle,
-                isPresented: Binding(
-                    get: { prompt.current != nil },
-                    set: { if !$0 { prompt.resolve(false) } }
-                ),
+                isPresented: $prompt.isPresented,
                 presenting: prompt.current
             ) { _ in
                 Button("Keep Editing", role: .cancel) {

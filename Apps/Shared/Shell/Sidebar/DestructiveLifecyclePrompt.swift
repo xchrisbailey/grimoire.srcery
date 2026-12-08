@@ -13,14 +13,10 @@ struct DestructiveLifecyclePrompt: ViewModifier {
                 if presented { onPresentedChange(true) }
             }
             .sheet(
-                isPresented: Binding(
-                    get: { actions.destructivePlan != nil },
-                    set: { if !$0 { actions.destructivePlan = nil } }),
+                item: $actions.destructivePlan,
                 onDismiss: { onPresentedChange(false) },
-                content: {
-                    if let plan = actions.destructivePlan {
-                        DestructiveLifecycleSheet(plan: plan, actions: actions, workspace: workspace)
-                    }
+                content: { plan in
+                    DestructiveLifecycleSheet(plan: plan, actions: actions, workspace: workspace)
                 }
             )
     }

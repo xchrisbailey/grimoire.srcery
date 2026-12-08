@@ -12,9 +12,11 @@ extension EditorCore {
         set { defaults.set(Array(newValue.prefix(5)), forKey: Self.recentKey) }
     }
 
-    /// Items on offer: the standard blocks, plus the AI actions when enabled.
+    /// Items on offer: the standard blocks (excluding image insert when no picker is wired),
+    /// plus the AI actions when enabled.
     public var availableSpells: [Spell] {
-        Spellbook.standard + (intelligenceEnabled ? Spellbook.intelligence : [])
+        let standard = Spellbook.standard.filter { $0.id != "image" || onPickImage != nil }
+        return standard + (intelligenceEnabled ? Spellbook.intelligence : [])
     }
 
     // MARK: - Block Menu Planning

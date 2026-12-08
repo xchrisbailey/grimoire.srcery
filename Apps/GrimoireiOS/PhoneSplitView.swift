@@ -37,7 +37,7 @@ struct PhoneSplitView: View {
         .onChange(of: window.projectID, persistProjectSelection)
         .onChange(of: window.selectedFile, persistFileSelection)
         .modifier(PhoneSceneLifecycleObserver(controller: controller, window: window))
-        .modifier(PhoneProjectObserver(window: window))
+        .modifier(ProjectObserver(window: window))
         .modifier(PhoneDiscardAlert(prompt: controller.discardPrompt))
         .fileActionPrompts(
             window.actions, workspace: window.workspace,
@@ -46,10 +46,8 @@ struct PhoneSplitView: View {
         .sheet(isPresented: $window.showsSettings) {
             PhoneSettingsSheet()
         }
-        .sheet(isPresented: $window.showsVersions) {
-            if let document = window.document {
-                VersionBrowser(document: document, editor: window.editor)
-            }
+        .sheet(item: $window.versionsTarget) { target in
+            VersionBrowser(document: target.document, editor: window.editor)
         }
         .sheet(item: $window.palette, onDismiss: performPendingPaletteAction) { palette in
             PhonePaletteSheet(

@@ -116,11 +116,10 @@ final class PhoneLibraryController {
         return window
     }
 
-    private static func runWithBackgroundTime(
+    private static func beginScopedBackgroundTask(
         using manager: any BackgroundTaskManaging,
-        name: String,
-        _ work: @MainActor () async -> Void
-    ) async {
+        name: String
+    ) -> @MainActor () -> Void {
         var taskID: UIBackgroundTaskIdentifier = .invalid
         let finish: @MainActor () -> Void = {
             guard taskID != .invalid else { return }
@@ -131,6 +130,15 @@ final class PhoneLibraryController {
         taskID = manager.beginBackgroundTask(withName: name) {
             finish()
         }
+        return finish
+    }
+
+    private static func runWithBackgroundTime(
+        using manager: any BackgroundTaskManaging,
+        name: String,
+        _ work: @MainActor () async -> Void
+    ) async {
+        let finish = beginScopedBackgroundTask(using: manager, name: name)
         await work()
         finish()
     }
@@ -199,18 +207,11 @@ final class PhoneLibraryController {
     private func suspendForBackground(_ window: WindowState) {
         let id = ObjectIdentifier(window)
         guard backgroundedWindowIDs.insert(id).inserted else { return }
-        var outerTaskID: UIBackgroundTaskIdentifier = .invalid
-        let endOuterTask: @MainActor () -> Void = { [backgroundTaskManager] in
-            guard outerTaskID != .invalid else { return }
-            let current = outerTaskID
-            outerTaskID = .invalid
-            backgroundTaskManager.endBackgroundTask(current)
-        }
         // Claim background execution time synchronously before returning from the scene/notification
         // callback so iOS does not suspend the process before `window.suspend()` begins.
-        outerTaskID = backgroundTaskManager.beginBackgroundTask(withName: "Suspend Grimoire Scene") {
-            endOuterTask()
-        }
+        let endOuterTask = Self.beginScopedBackgroundTask(
+            using: backgroundTaskManager,
+            name: "Suspend Grimoire Scene")
         enqueueSceneLifecycleTask(for: id) { [weak window] in
             defer { endOuterTask() }
             guard let window else { return }

@@ -861,6 +861,10 @@
     "Hide Others" : {
       "comment" : "plain: app menu item"
     },
+    "HTML" : {
+      "comment" : "plain: share format title",
+      "extractionState" : "manual"
+    },
     "If you discard them now, they will be lost. The file itself isn't touched." : {
       "comment" : "plain: alert text warning that discarding without a kept version loses the changes"
     },
@@ -1092,6 +1096,10 @@
     },
     "Make Upper Case" : {
       "comment" : "plain: Edit › Transformations item"
+    },
+    "Markdown" : {
+      "comment" : "plain: share format title",
+      "extractionState" : "manual"
     },
     "Markdown files opened from Finder that belong to no project are kept here." : {
       "comment" : "voice: sidebar empty state for the Unsorted project"
@@ -1349,6 +1357,10 @@
     },
     "Paste Table" : {
       "comment" : "plain: table editing command (#22)",
+      "extractionState" : "manual"
+    },
+    "PDF" : {
+      "comment" : "plain: share format title",
       "extractionState" : "manual"
     },
     "Per project" : {
@@ -2118,7 +2130,8 @@
       "comment" : "plain: name of the project that holds Markdown files opened from Finder that belong to no other project"
     },
     "Untitled" : {
-      "comment" : "plain: name for an export with no file name"
+      "comment" : "plain: name for an export with no file name",
+      "extractionState" : "manual"
     },
     "Use %@ in Dark Mode" : {
       "comment" : "plain: incantation that picks a dark theme; %@ is the theme name",

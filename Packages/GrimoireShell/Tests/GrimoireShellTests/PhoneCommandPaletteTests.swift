@@ -3,6 +3,8 @@ import GrimoireCore
 import GrimoireShell
 import Testing
 
+@testable import GrimoireEditor
+
 @MainActor @Suite struct PhoneCommandPaletteTests {
     @Test func phoneCommandsExcludeMacOnlyItemsAndFollowWording() async throws {
         let scratch = try Scratch()
@@ -40,7 +42,7 @@ import Testing
 
         for excludedID in [
             "file.window", "file.print", "file.html", "file.pdf", "file.close",
-            "view.focus", "ai.ask", "ai.rewrite", "app.quit",
+            "view.focus", "spell.image", "ai.ask", "ai.describe", "ai.transcribe", "ai.pasteImage", "app.quit",
         ] {
             #expect(!plainIDs.contains(excludedID), "Unexpected Mac-only command \(excludedID)")
         }
@@ -93,5 +95,49 @@ import Testing
         #expect(window.search.isActive)
         #expect(window.search.scope == .contents)
         #expect(window.preferredCompactColumn == .sidebar)
+    }
+
+    @Test func phoneCommandsIncludeTextAIActionsWhenReadyAndExcludeImageAICommands() async throws {
+        let scratch = try Scratch()
+        let fixture = try await scratch.makeWindow(files: ["note.md": "Body text to rewrite"])
+        let window = fixture.window
+        defer { window.cleanup() }
+
+        #expect(await window.select(fixture.root.appending(path: "note.md")))
+        await window.waitForOpen()
+        window.onCheckIntelligenceAvailable = { _ in true }
+
+        let themeLibrary = ThemeLibrary(
+            folder: scratch.url.appending(path: "themes", directoryHint: .isDirectory), defaults: TestDefaults())
+        let items = CommandPalette.phoneItems(for: .incantations, in: window, themeLibrary: themeLibrary)
+        let ids = Set(items.map(\.id))
+
+        for aiID in ["ai.rewrite", "ai.shorten", "ai.expand", "ai.explain", "spell.summarize", "spell.continue"] {
+            #expect(ids.contains(aiID), "Missing iPhone text AI command \(aiID)")
+        }
+        for excludedID in ["ai.ask", "ai.describe", "ai.transcribe", "ai.pasteImage", "spell.image"] {
+            #expect(!ids.contains(excludedID), "Unexpected excluded command \(excludedID)")
+        }
+
+        var streamedActions: [String] = []
+        window.streamWriting = { _, _ in
+            AsyncThrowingStream { continuation in
+                continuation.yield("Improved body")
+                continuation.finish()
+            }
+        }
+        window.onStreamReplacing = { _, _, actionName, _ in
+            streamedActions.append(actionName)
+        }
+        let controller = EditorController()
+        controller.load("Body text to rewrite", flavor: .markdown)
+        controller.textView.setSelectedRange(NSRange(location: 0, length: 4))
+        controller.intelligenceEnabled = true
+        controller.onIntelligence = { window.runIntelligence($0) }
+        controller.proxy = window.editor
+        window.editor.core = controller.core
+
+        try #require(items.first { $0.id == "ai.rewrite" }).perform()
+        #expect(streamedActions == ["Rewrite"])
     }
 }

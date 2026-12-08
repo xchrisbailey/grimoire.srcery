@@ -70,20 +70,18 @@ extension EditorController: UITextViewDelegate {
             core.apply(edit)
             return true
         }
-        if core.editing.tableCell != nil, core.handleTableCommand(.newline(soft: false)) { return true }
         guard let edit = core.editing.newline() else { return false }
         core.apply(edit)
         return true
     }
 
     func handleTab() -> Bool {
-        guard mode == .preview else { return insertSoftTab() }
-        if core.editing.tableCell != nil, core.handleTableCommand(.nextCell) { return true }
+        guard mode == .preview else { return core.insertSoftTab() }
         if let edit = core.editing.indent(outdent: false) {
             core.apply(edit, actionName: String(localized: "Indent"))
             return true
         }
-        return insertSoftTab()
+        return core.insertSoftTab()
     }
 
     @discardableResult
@@ -92,9 +90,9 @@ extension EditorController: UITextViewDelegate {
             syncUndoState()
             return true
         }
-        // When `indentsWithTabs` is true outside lists and tables, `insertSoftTab()`
-        // returns false so `shouldChangeText` falls back to inserting a literal tab;
-        // a `UIKeyCommand` intercepts the key press, so insert the tab explicitly here.
+        // When `indentsWithTabs` is true outside lists, `insertSoftTab()` returns false so
+        // `shouldChangeText` falls back to inserting a literal tab; a `UIKeyCommand`
+        // intercepts the key press, so insert the tab explicitly here.
         let selection = textView.editorSelection
         let end = selection.location + 1
         core.apply(
@@ -109,10 +107,6 @@ extension EditorController: UITextViewDelegate {
     @discardableResult
     func handleOutdentKeyCommand() -> Bool {
         guard mode == .preview else { return false }
-        if core.editing.tableCell != nil, core.handleTableCommand(.previousCell) {
-            syncUndoState()
-            return true
-        }
         guard let edit = core.editing.indent(outdent: true) else { return false }
         core.apply(edit, actionName: String(localized: "Outdent"))
         syncUndoState()
