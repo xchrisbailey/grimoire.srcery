@@ -147,25 +147,29 @@ extension CommandPalette {
     // MARK: - Blocks
 
     public static func blockCommands(
-        for window: WindowState, cast: ((Spell) -> Void)? = nil
+        for window: WindowState,
+        cast: ((Spell) -> Void)? = nil,
+        includesImageInsert: Bool = true
     ) -> [PaletteItem] {
         guard window.document != nil else { return [] }
         let wording = window.preferences.wording
-        return Spellbook.standard.map { spell in
-            let keywords =
-                spellKeywords(for: spell, naming: { Phrase.insert(block: spell.title, in: $0) })
-                + " " + Phrase.blockMenuTitle.searchTerms
-            return PaletteItem(
-                id: "spell." + spell.id,
-                title: Phrase.insert(block: spell.title, in: wording),
-                subtitle: spell.subtitle,
-                shortcut: spell.hint,
-                icon: spell.icon,
-                keywords: keywords
-            ) {
-                cast?(spell)
+        return Spellbook.standard
+            .filter { includesImageInsert || $0.id != "image" }
+            .map { spell in
+                let keywords =
+                    spellKeywords(for: spell, naming: { Phrase.insert(block: spell.title, in: $0) })
+                    + " " + Phrase.blockMenuTitle.searchTerms
+                return PaletteItem(
+                    id: "spell." + spell.id,
+                    title: Phrase.insert(block: spell.title, in: wording),
+                    subtitle: spell.subtitle,
+                    shortcut: spell.hint,
+                    icon: spell.icon,
+                    keywords: keywords
+                ) {
+                    cast?(spell)
+                }
             }
-        }
     }
 
     // MARK: - Intelligence
@@ -176,7 +180,8 @@ extension CommandPalette {
         cast: ((Spell) -> Void)? = nil,
         runIntelligenceAction: ((String) -> Void)? = nil,
         runImageAction: ((String) -> Void)? = nil,
-        includesAsk: Bool = true
+        includesAsk: Bool = true,
+        includesImageActions: Bool = true
     ) -> [PaletteItem] {
         guard window.intelligenceReady else { return [] }
         let preferences = window.preferences
@@ -204,20 +209,22 @@ extension CommandPalette {
                     window.showAsk()
                 })
         }
-        items += [
-            item(
-                "ai.describe", String(localized: "Describe Image"), "", icon: "photo",
-                keywords: "alt text ai", preferences: preferences
-            ) {
-                runImageAction?("describe")
-            },
-            item(
-                "ai.transcribe", String(localized: "Image to Markdown…"), "", icon: "photo",
-                keywords: "ocr text ai", preferences: preferences
-            ) {
-                runImageAction?("transcribe")
-            },
-        ]
+        if includesImageActions {
+            items += [
+                item(
+                    "ai.describe", String(localized: "Describe Image"), "", icon: "photo",
+                    keywords: "alt text ai", preferences: preferences
+                ) {
+                    runImageAction?("describe")
+                },
+                item(
+                    "ai.transcribe", String(localized: "Image to Markdown…"), "", icon: "photo",
+                    keywords: "ocr text ai", preferences: preferences
+                ) {
+                    runImageAction?("transcribe")
+                },
+            ]
+        }
         return items
     }
 

@@ -118,8 +118,7 @@ extension WindowState {
 
     /// Presents the version browser when a document is open.
     public func showVersions() {
-        guard document != nil else { return }
-        showsVersions = true
+        versionsTarget = document.map(VersionBrowserTarget.init)
     }
 
     /// Opens `url` if needed and presents its version browser once loaded.
@@ -155,7 +154,7 @@ extension WindowState {
     }
 
     /// The folder new files go in, as Settings › General says: beside the open file, at
-    /// the top of the first bound folder, or in a named folder inside it (which may not
+    /// the top of the first project folder, or in a named folder inside it (which may not
     /// exist yet).
     public var folderForNewFiles: URL? {
         let first = workspace?.folders.first { $0.status == .available }?.url
@@ -175,7 +174,7 @@ extension WindowState {
     }
 
     /// Where images pasted into `url` are saved, when Settings puts them at the top of the
-    /// bound folder. Nil keeps the editor's default, `assets/` next to the page.
+    /// project folder. Nil keeps the editor's default, `assets/` next to the page.
     public func imageFolder(for url: URL) -> URL? {
         guard preferences.imageLocation(for: project) == .projectFolder,
             let root = workspace?.folder(containing: url)?.url

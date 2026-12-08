@@ -16,6 +16,10 @@ final class PhoneDiscardPrompt {
     }
 
     private(set) var current: Request?
+    var isPresented: Bool {
+        get { current != nil }
+        set { if !newValue { resolve(false) } }
+    }
     @ObservationIgnored private var continuation: CheckedContinuation<Bool, Never>?
 
     func ask(about refusal: ReleaseRefusal, name: String) async -> Bool {

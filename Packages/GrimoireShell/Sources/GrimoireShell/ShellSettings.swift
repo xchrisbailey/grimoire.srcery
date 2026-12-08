@@ -11,6 +11,7 @@ public struct PlatformSettingsCapabilities: Equatable, Sendable {
     public var showsFontAndTextSize: Bool
     public var showsThemeImport: Bool
     public var showsProjectDictionary: Bool
+    public var showsTextReplacement: Bool
     public var showsAltTextSetting: Bool
     public var showsShortcutsSection: Bool
 
@@ -22,6 +23,7 @@ public struct PlatformSettingsCapabilities: Equatable, Sendable {
         showsFontAndTextSize: Bool,
         showsThemeImport: Bool,
         showsProjectDictionary: Bool,
+        showsTextReplacement: Bool = true,
         showsAltTextSetting: Bool,
         showsShortcutsSection: Bool
     ) {
@@ -32,6 +34,7 @@ public struct PlatformSettingsCapabilities: Equatable, Sendable {
         self.showsFontAndTextSize = showsFontAndTextSize
         self.showsThemeImport = showsThemeImport
         self.showsProjectDictionary = showsProjectDictionary
+        self.showsTextReplacement = showsTextReplacement
         self.showsAltTextSetting = showsAltTextSetting
         self.showsShortcutsSection = showsShortcutsSection
     }
@@ -44,6 +47,7 @@ public struct PlatformSettingsCapabilities: Equatable, Sendable {
         showsFontAndTextSize: true,
         showsThemeImport: true,
         showsProjectDictionary: true,
+        showsTextReplacement: true,
         showsAltTextSetting: true,
         showsShortcutsSection: true
     )
@@ -56,6 +60,7 @@ public struct PlatformSettingsCapabilities: Equatable, Sendable {
         showsFontAndTextSize: false,
         showsThemeImport: false,
         showsProjectDictionary: false,
+        showsTextReplacement: false,
         showsAltTextSetting: false,
         showsShortcutsSection: false
     )
@@ -208,14 +213,19 @@ public enum ShellSettings {
         }
     }
 
-    /// Resets the Spelling & Substitutions toggles to their defaults.
-    public static func resetSpelling(_ preferences: Preferences) {
+    /// Resets the Spelling & Substitutions toggles visible on the active platform to their defaults.
+    public static func resetSpelling(
+        _ preferences: Preferences,
+        capabilities: PlatformSettingsCapabilities = .current
+    ) {
         preferences.checksSpelling = true
         preferences.checksGrammar = true
         preferences.correctsSpelling = true
         preferences.smartQuotes = true
         preferences.smartDashes = true
-        preferences.textReplacement = true
+        if capabilities.showsTextReplacement {
+            preferences.textReplacement = true
+        }
     }
 
     /// Resets only the Intelligence settings that the given platform exposes, leaving
@@ -253,7 +263,7 @@ public enum ShellSettings {
         case .appearance:
             resetAppearance(preferences, themes: themes, capabilities: capabilities)
         case .spelling:
-            resetSpelling(preferences)
+            resetSpelling(preferences, capabilities: capabilities)
         case .intelligence:
             resetIntelligence(preferences, capabilities: capabilities)
         case .newPages:

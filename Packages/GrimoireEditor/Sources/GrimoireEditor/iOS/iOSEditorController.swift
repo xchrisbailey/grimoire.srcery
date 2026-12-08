@@ -80,7 +80,10 @@ public final class EditorController: NSObject {
         }
     }
 
-    public var indentsWithTabs = false
+    public var indentsWithTabs: Bool {
+        get { core.indentsWithTabs }
+        set { core.indentsWithTabs = newValue }
+    }
 
     public var typewriterScrolling: Bool {
         get { core.typewriterScrolling }

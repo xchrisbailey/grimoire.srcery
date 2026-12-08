@@ -23,7 +23,9 @@ struct UnconnectedFolderSection: View {
                         .truncationMode(.head)
                 }
                 Button("Connect Folder…", action: connect)
-                    .controlSize(.small)
+                    #if os(macOS)
+                .controlSize(.small)
+                    #endif
                     .accessibilityLabel(Text("Connect \(folder.displayName)"))
             }
             .padding(.vertical, Space.s1)
@@ -39,4 +41,32 @@ struct UnconnectedFolderSection: View {
             .accessibilityElement(children: .combine)
         }
     }
+}
+
+#Preview("Unconnected Folder Section (Light)") {
+    List {
+        UnconnectedFolderSection(
+            folder: SyncedFolder(id: UUID(), name: "Notes", iCloudRelativePath: "Writing/Notes"),
+            connect: {})
+    }
+    .listStyle(.sidebar)
+    .scrollContentBackground(.hidden)
+    .background(Colors.bg)
+    .tint(Colors.primary)
+    .bedrockFontSet(.geist)
+    .environment(\.colorScheme, .light)
+}
+
+#Preview("Unconnected Folder Section (Dark)") {
+    List {
+        UnconnectedFolderSection(
+            folder: SyncedFolder(id: UUID(), name: "Notes", iCloudRelativePath: nil),
+            connect: {})
+    }
+    .listStyle(.sidebar)
+    .scrollContentBackground(.hidden)
+    .background(Colors.bg)
+    .tint(Colors.primary)
+    .bedrockFontSet(.geist)
+    .environment(\.colorScheme, .dark)
 }

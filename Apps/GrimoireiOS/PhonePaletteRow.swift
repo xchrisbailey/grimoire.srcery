@@ -34,7 +34,7 @@ struct PhonePaletteRow: View {
                 if !item.shortcut.isEmpty {
                     Text(item.shortcut)
                         .bedrockType(.caption.numeric)
-                        .foregroundStyle(Colors.textSubtle)
+                        .foregroundStyle(Colors.textMuted)
                 }
             }
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)

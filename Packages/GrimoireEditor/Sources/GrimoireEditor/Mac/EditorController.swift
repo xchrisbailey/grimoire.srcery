@@ -100,7 +100,10 @@ public final class EditorController: NSObject {
     /// Keeps the caret's line in the middle of the view while typing.
     /// Whether Tab types a tab character rather than spaces to the next tab stop, in Raw
     /// and outside lists.
-    public var indentsWithTabs = false
+    public var indentsWithTabs: Bool {
+        get { core.indentsWithTabs }
+        set { core.indentsWithTabs = newValue }
+    }
     /// Whether brackets, quotes and backticks pair themselves and markers wrap a selection.
     public var autoPairs: Bool {
         get { core.autoPairs }

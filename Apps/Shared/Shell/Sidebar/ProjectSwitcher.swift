@@ -7,7 +7,7 @@ import SwiftUI
 /// The card at the top of the sidebar: the current project, with a menu to switch,
 /// create, rename, customize icon and colour, or delete projects.
 struct ProjectSwitcher: View {
-    let window: WindowState
+    @Bindable var window: WindowState
 
     @State private var name = ""
     @State private var confirmingDelete = false
@@ -49,7 +49,7 @@ struct ProjectSwitcher: View {
                     .foregroundStyle(current.map { Color.brand($0.color.brandRole) } ?? Colors.primary)
                 Text(current?.name ?? String(localized: "No Project"))
                     .bedrockType(.callout)
-                    .fontWeight(.semibold)
+                    .bold()
                     .foregroundStyle(Colors.text)
                     .lineLimit(1)
                 Spacer(minLength: Space.s0)
@@ -66,6 +66,9 @@ struct ProjectSwitcher: View {
             }
             .padding(.horizontal, Space.s3)
             .padding(.vertical, Space.s2)
+            #if os(iOS)
+            .frame(minHeight: 44)
+            #endif
             .background(Colors.bgSurface, in: .rect(cornerRadius: Radius.md))
             .overlay { RoundedRectangle(cornerRadius: Radius.md).strokeBorder(Colors.border) }
             .contentShape(.rect)
@@ -76,7 +79,7 @@ struct ProjectSwitcher: View {
         .onChange(of: window.projectPrompt, initial: true) {
             if case .rename(let id) = window.projectPrompt { name = library.project(id)?.name ?? "" } else { name = "" }
         }
-        .alert(namingTitle, isPresented: isNaming) {
+        .alert(namingTitle, isPresented: $window.isNamingProject) {
             TextField("Name", text: $name)
             Button("Cancel", role: .cancel) {}
             Button(namingConfirm) { finishNaming() }
@@ -94,10 +97,6 @@ struct ProjectSwitcher: View {
         } message: {
             Text("The project is removed from Grimoire. Its folders and files stay on disk.")
         }
-    }
-
-    private var isNaming: Binding<Bool> {
-        Binding(get: { window.projectPrompt != nil }, set: { if !$0 { window.projectPrompt = nil } })
     }
 
     private var namingTitle: String {

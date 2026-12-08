@@ -77,6 +77,7 @@ import Testing
         #expect(macThemes.darkThemeID == Theme.bedrockDark.id)
         #expect(macPrefs.imageLocation == .besideFile)
         #expect(macPrefs.proseFont == Preferences.defaultProseFont)
+        #expect(macPrefs.textReplacement)
         #expect(macPrefs.altText == .ask)
     }
 
@@ -150,7 +151,6 @@ import Testing
         #expect(prefs.correctsSpelling)
         #expect(prefs.smartQuotes)
         #expect(prefs.smartDashes)
-        #expect(prefs.textReplacement)
         #expect(prefs.intelligenceEnabled)
         #expect(!prefs.allowsPrivateCloud)
         #expect(prefs.newFileLocation == .besideSelection)
@@ -179,6 +179,7 @@ import Testing
         #expect(!prefs.focusDimming)
         #expect(prefs.focusUnit == .sentence)
         #expect(prefs.wordCount == .focusMode)
+        #expect(!prefs.textReplacement)
         #expect(prefs.altText == .always)
         #expect(prefs.shortcut(for: .save) == KeyCombo("y", [.control, .command]))
     }

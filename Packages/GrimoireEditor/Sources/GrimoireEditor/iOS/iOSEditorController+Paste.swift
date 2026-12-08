@@ -3,7 +3,7 @@ import GrimoireCore
 import UIKit
 import UniformTypeIdentifiers
 
-/// Pasteboard conversion (text, URLs, HTML, CSV) and soft-tab insertion on iOS.
+/// Pasteboard conversion (text, URLs, HTML, CSV) on iOS.
 extension EditorController {
     @discardableResult
     public func paste(from pasteboard: UIPasteboard) -> Bool {
@@ -29,25 +29,6 @@ extension EditorController {
             return true
         }
         return false
-    }
-
-    func insertSoftTab() -> Bool {
-        guard !indentsWithTabs else { return false }
-        let selection = textView.editorSelection
-        let text = textView.editorText as NSString
-        let lineStart = text.lineRange(for: NSRange(location: selection.location, length: 0)).location
-        let width = max(1, styler.theme.tabWidth)
-        var column = 0
-        for offset in lineStart..<selection.location {
-            column = text.character(at: offset) == 9 ? (column / width + 1) * width : column + 1
-        }
-        let spaces = String(repeating: " ", count: width - column % width)
-        let end = selection.location + spaces.utf16.count
-        core.apply(
-            TextEdit(
-                range: selection.location..<NSMaxRange(selection), replacement: spaces,
-                selection: end..<end))
-        return true
     }
 }
 

@@ -2,8 +2,8 @@ import GrimoireCore
 import GrimoireShell
 import SwiftUI
 
-/// Keeps the active workspace and search index synced with project and preference changes.
-struct PhoneProjectObserver: ViewModifier {
+/// Keeps the active workspace, search index, and editor in step with project and preference changes.
+struct ProjectObserver: ViewModifier {
     let window: WindowState
 
     func body(content: Content) -> some View {
@@ -17,5 +17,8 @@ struct PhoneProjectObserver: ViewModifier {
             .onChange(of: window.preferences.fileExtensions(for: window.project)) { window.preferencesChanged() }
             .onChange(of: window.preferences.autosaveDelay) { window.preferencesChanged() }
             .onChange(of: window.preferences.fileListing) { window.preferencesChanged() }
+            #if os(macOS)
+        .onChange(of: ThemeLibrary.shared.appearance) { ThemeLibrary.shared.applyAppearance() }
+            #endif
     }
 }

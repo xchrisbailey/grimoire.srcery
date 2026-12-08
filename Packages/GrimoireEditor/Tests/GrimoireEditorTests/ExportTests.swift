@@ -107,4 +107,51 @@ import UniformTypeIdentifiers
         #expect(html.contains("<body class=\"paged\">"))
         #expect(!html.contains("@font-face"))
     }
+
+    @Test func pageExportPreparesTitleDataHTMLAndFiles() async throws {
+        BrandFontTests.registerRepoFonts()
+        let folder = FileManager.default.temporaryDirectory
+            .appending(path: "grimoire-page-export-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        let noteURL = folder.appending(path: "draft.mdx")
+        #expect(PageExport.exportTitle(for: noteURL) == "draft")
+        #expect(PageExport.exportTitle(for: try #require(URL(string: "untitled://"))) == "Untitled")
+        #expect(PageExportFormat.markdown.filename(for: noteURL) == "draft.mdx")
+        #expect(PageExportFormat.markdown.filename(for: folder.appending(path: "untitled")) == "untitled.md")
+        #expect(PageExportFormat.html.filename(for: noteURL) == "draft.html")
+        #expect(PageExportFormat.pdf.filename(for: noteURL) == "draft.pdf")
+
+        let defaults = EditorTestDefaults()
+        let preferences = Preferences(defaults: defaults)
+        let themes = ThemeLibrary(
+            folder: folder.appending(path: "themes", directoryHint: .isDirectory), defaults: defaults)
+        themes.setDarkTheme(Theme.mocha.id)
+
+        let outDir = folder.appending(path: "out", directoryHint: .isDirectory)
+        let mdFile = try await PageExport.prepareFile(
+            format: .markdown,
+            markdown: "# Unsaved\n\nBody.\n",
+            fileURL: noteURL,
+            isDark: false,
+            themeLibrary: themes,
+            preferences: preferences,
+            directory: outDir)
+        #expect(mdFile.lastPathComponent == "draft.mdx")
+        #expect(try String(contentsOf: mdFile, encoding: .utf8) == "# Unsaved\n\nBody.\n")
+
+        let htmlFile = try await PageExport.prepareFile(
+            format: .html,
+            markdown: "# Ledger\n\nBody.\n",
+            fileURL: noteURL,
+            isDark: true,
+            themeLibrary: themes,
+            preferences: preferences,
+            directory: outDir)
+        #expect(htmlFile.lastPathComponent == "draft.html")
+        let html = try String(contentsOf: htmlFile, encoding: .utf8)
+        #expect(html.contains("<h1 id=\"ledger\">Ledger</h1>"))
+        #expect(html.contains("background: #1e1e2e"))
+    }
 }

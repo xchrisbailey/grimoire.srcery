@@ -115,7 +115,7 @@ private struct WindowContent: View {
             if !storedProject.isEmpty { lastProject = storedProject }
         }
         .onChange(of: window.selectedFile) { storedFile = window.restorationFile }
-        .modifier(FollowsProject(window: window))
+        .modifier(ProjectObserver(window: window))
         .modifier(SavesWithApp(window: window))
         .fileActionPrompts(
             window.actions, workspace: window.workspace,
@@ -133,7 +133,7 @@ private struct WindowContent: View {
                     .onTapGesture { window.palette = nil }
                 PaletteView(palette: palette, items: items(for: palette)) {
                     window.palette = nil
-                    DispatchQueue.main.async { window.editor.focusEditor() }
+                    Task { @MainActor in window.editor.focusEditor() }
                 }
                 .padding(.top, Space.s16)
                 .id(palette)
@@ -149,25 +149,6 @@ private struct WindowContent: View {
             Incantations.items(
                 for: window, openWindow: { openWindow(id: "project") }, openSettings: { openSettings() })
         }
-    }
-}
-
-/// Keeps the workspace and the editor current as the project and the preferences change.
-private struct FollowsProject: ViewModifier {
-    let window: WindowState
-
-    func body(content: Content) -> some View {
-        content
-            .onChange(of: window.project?.roots) { Task { await window.projectRootsChanged() } }
-            .onChange(of: window.project?.looseFiles) { Task { await window.projectRootsChanged() } }
-            .onChange(of: window.project?.templateAssignments) { window.workspace?.refreshTemplateAssignments() }
-            .onChange(of: window.project == nil) { Task { await window.reconcileDeletedProject() } }
-            .onChange(of: window.workspace?.scanCount) { window.workspaceScanned() }
-            .onChange(of: window.workspace?.lastError != nil) { window.reportWorkspaceError() }
-            .onChange(of: Preferences.shared.fileExtensions(for: window.project)) { window.preferencesChanged() }
-            .onChange(of: Preferences.shared.autosaveDelay) { window.preferencesChanged() }
-            .onChange(of: Preferences.shared.fileListing) { window.preferencesChanged() }
-            .onChange(of: ThemeLibrary.shared.appearance) { ThemeLibrary.shared.applyAppearance() }
     }
 }
 

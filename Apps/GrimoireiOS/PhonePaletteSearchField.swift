@@ -42,6 +42,8 @@ struct PhonePaletteSearchField: View {
                     .labelStyle(.iconOnly)
                     .buttonStyle(.plain)
                     .foregroundStyle(Colors.textMuted)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(.rect)
             }
         }
         .padding(.horizontal, Space.s3)

@@ -33,25 +33,9 @@ extension EditorController {
             return handleBlockCommand(selector)
         }
         guard let edit else {
-            return selector == #selector(NSResponder.insertTab(_:)) && insertSoftTab()
+            return selector == #selector(NSResponder.insertTab(_:)) && core.insertSoftTab()
         }
         apply(edit)
-        return true
-    }
-
-    /// Tab outside a list: spaces up to the next tab stop, unless tabs are preferred.
-    /// Returns false to let the text view type a tab.
-    func insertSoftTab() -> Bool {
-        guard !indentsWithTabs else { return false }
-        let selection = textView.selectedRange()
-        let text = textView.string as NSString
-        let lineStart = text.lineRange(for: NSRange(location: selection.location, length: 0)).location
-        let width = max(1, styler.theme.tabWidth)
-        var column = 0
-        for offset in lineStart..<selection.location {
-            column = text.character(at: offset) == 9 ? (column / width + 1) * width : column + 1
-        }
-        textView.insertText(String(repeating: " ", count: width - column % width), replacementRange: selection)
         return true
     }
 
@@ -68,7 +52,7 @@ extension EditorController {
     /// Raw mode keeps one block behavior: Enter continues a list. Tab follows the
     /// indentation setting.
     private func handleRawCommand(_ selector: Selector) -> Bool {
-        if selector == #selector(NSResponder.insertTab(_:)) { return insertSoftTab() }
+        if selector == #selector(NSResponder.insertTab(_:)) { return core.insertSoftTab() }
         let shift = NSApp.currentEvent?.modifierFlags.contains(.shift) ?? false
         guard selector == #selector(NSResponder.insertNewline(_:)), !shift,
             let block = editing.currentBlock, index.blocks[block].kind.isListItem,

@@ -24,7 +24,9 @@ struct DocumentBanner<Actions: View>: View {
                         HStack(spacing: Space.s2) {
                             actions()
                         }
+                        #if os(macOS)
                         .controlSize(.small)
+                        #endif
                     }
                     stackedLayout
                 }
@@ -42,7 +44,9 @@ struct DocumentBanner<Actions: View>: View {
             BannerActionsFlowLayout {
                 actions()
             }
+            #if os(macOS)
             .controlSize(.small)
+            #endif
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

@@ -1,79 +1,86 @@
 import Bedrock
+import CoreTransferable
 import GrimoireCore
+import GrimoireEditor
 import GrimoireShell
 import SwiftUI
-import UIKit
+import UniformTypeIdentifiers
 
-/// The iPhone page toolbar's Share menu, offering Markdown, HTML, and paginated PDF.
+/// The iPhone page toolbar's Share menu, offering Markdown, HTML, and paginated PDF via `ShareLink`.
 struct PhoneShareMenu: View {
     let window: WindowState
     let document: OpenDocument
     @Environment(\.colorScheme) private var colorScheme
-    @State private var isPreparing = false
 
     var body: some View {
         let wording = window.preferences.wording
         Menu {
-            ForEach(PhoneShareFormat.allCases) { format in
-                Button(format.title, systemImage: format.systemImage) {
-                    share(format)
-                }
+            ForEach(PageExportFormat.allCases) { format in
+                shareLink(for: format)
             }
         } label: {
             Label(
                 PhonePageToolbarAction.share.title(for: window.editorMode, wording: wording),
                 systemImage: PhonePageToolbarAction.share.systemImage(for: window.editorMode, wording: wording))
         }
-        .disabled(isPreparing)
     }
 
-    private func share(_ format: PhoneShareFormat) {
-        guard !isPreparing else { return }
-        isPreparing = true
+    @ContentBuilder
+    private func shareLink(for format: PageExportFormat) -> some View {
+        let filename = format.filename(for: document.url)
+        let preview = SharePreview(filename, image: Image(systemName: format.systemImage))
         let markdown = document.text
         let fileURL = document.url
         let isDark = colorScheme == .dark
         let preferences = window.preferences
-        Task {
-            defer { isPreparing = false }
-            do {
-                let items = try await PhonePageExport.prepareShareItems(
-                    format: format,
-                    markdown: markdown,
-                    fileURL: fileURL,
-                    isDark: isDark,
-                    preferences: preferences)
-                presentShareSheet(items: items)
-            } catch {
-                window.actions.error = error
+        let makeFile: @MainActor () async throws -> URL = {
+            try await PageExport.prepareFile(
+                format: format,
+                markdown: markdown,
+                fileURL: fileURL,
+                isDark: isDark,
+                preferences: preferences)
+        }
+        switch format {
+        case .markdown:
+            ShareLink(item: SharedExportFile<MarkdownExportType>(make: makeFile), preview: preview) {
+                Label(format.title, systemImage: format.systemImage)
+            }
+        case .html:
+            ShareLink(item: SharedExportFile<HTMLExportType>(make: makeFile), preview: preview) {
+                Label(format.title, systemImage: format.systemImage)
+            }
+        case .pdf:
+            ShareLink(item: SharedExportFile<PDFExportType>(make: makeFile), preview: preview) {
+                Label(format.title, systemImage: format.systemImage)
             }
         }
     }
+}
 
-    private func presentShareSheet(items: [Any]) {
-        guard let presenter = topViewController(), presenter.view.window != nil else { return }
-        let controller = UIActivityViewController(activityItems: items, applicationActivities: nil)
-        if let popover = controller.popoverPresentationController {
-            let isRTL = presenter.view.effectiveUserInterfaceLayoutDirection == .rightToLeft
-            let anchorX = isRTL ? 44 : max(44, presenter.view.bounds.maxX - 44)
-            popover.sourceView = presenter.view
-            popover.sourceRect = CGRect(x: anchorX, y: 44, width: 1, height: 1)
-        }
-        presenter.present(controller, animated: true)
-    }
+protocol PhoneExportContentType {
+    static var contentType: UTType { get }
+}
 
-    private func topViewController() -> UIViewController? {
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let activeScene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
-        let keyWindow =
-            activeScene?.keyWindow
-            ?? activeScene?.windows.first(where: \.isKeyWindow)
-            ?? activeScene?.windows.first
-        guard var presenter = keyWindow?.rootViewController else { return nil }
-        while let presented = presenter.presentedViewController {
-            presenter = presented
+enum MarkdownExportType: PhoneExportContentType {
+    static var contentType: UTType { UTType(filenameExtension: "md") ?? .plainText }
+}
+
+enum HTMLExportType: PhoneExportContentType {
+    static var contentType: UTType { .html }
+}
+
+enum PDFExportType: PhoneExportContentType {
+    static var contentType: UTType { .pdf }
+}
+
+struct SharedExportFile<Kind: PhoneExportContentType>: Transferable {
+    let make: @MainActor () async throws -> URL
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: Kind.contentType) { item in
+            SentTransferredFile(try await item.make())
         }
-        return presenter
     }
 }
 

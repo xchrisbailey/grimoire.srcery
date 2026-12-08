@@ -27,7 +27,9 @@ struct SpellingSettings: View {
             Section("Substitutions") {
                 Toggle("Smart quotes", isOn: $preferences.smartQuotes)
                 Toggle("Smart dashes", isOn: $preferences.smartDashes)
-                Toggle("Text replacement", isOn: $preferences.textReplacement)
+                if capabilities.showsTextReplacement {
+                    Toggle("Text replacement", isOn: $preferences.textReplacement)
+                }
             }
             if capabilities.showsProjectDictionary && !library.projects.isEmpty {
                 dictionarySection
@@ -45,7 +47,7 @@ struct SpellingSettings: View {
     }
 
     private func restoreDefaults() {
-        ShellSettings.resetSpelling(preferences)
+        ShellSettings.resetSpelling(preferences, capabilities: capabilities)
     }
 
     private var dictionarySection: some View {

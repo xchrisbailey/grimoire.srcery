@@ -14,6 +14,7 @@ import Testing
         #expect(mac.showsFontAndTextSize)
         #expect(mac.showsThemeImport)
         #expect(mac.showsProjectDictionary)
+        #expect(mac.showsTextReplacement)
         #expect(mac.showsAltTextSetting)
         #expect(mac.showsShortcutsSection)
         #expect(
@@ -29,6 +30,7 @@ import Testing
         #expect(!ios.showsFontAndTextSize)
         #expect(!ios.showsThemeImport)
         #expect(!ios.showsProjectDictionary)
+        #expect(!ios.showsTextReplacement)
         #expect(!ios.showsAltTextSetting)
         #expect(!ios.showsShortcutsSection)
         #expect(

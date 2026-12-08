@@ -3,6 +3,7 @@ import GrimoireCore
 import GrimoireShell
 import SwiftUI
 import UniformTypeIdentifiers
+
 #if os(macOS)
 import AppKit
 #endif
@@ -12,13 +13,16 @@ struct DocumentCreationSheet: View {
     let workspace: Workspace
     @FocusState private var nameFocused: Bool
     @State private var stem = ""
+    #if os(macOS)
     @State private var replacementSource: URL?
-    @State private var isChoosingReplacement = false
+    #endif
     @State private var preferences = Preferences.shared
 
+    #if os(macOS)
     private static let markdownTypes: [UTType] = [
         UTType(filenameExtension: "md") ?? .plainText, UTType(filenameExtension: "mdx") ?? .text,
     ]
+    #endif
 
     private var validation: String? {
         guard actions.creationNameEdited else { return nil }
@@ -54,18 +58,6 @@ struct DocumentCreationSheet: View {
         .onChange(of: actions.creationStem) { _, newValue in
             if stem != newValue { stem = newValue }
         }
-        .fileImporter(
-            isPresented: $isChoosingReplacement,
-            allowedContentTypes: Self.markdownTypes,
-            allowsMultipleSelection: false
-        ) { result in
-            switch result {
-            case .success(let urls):
-                replacementSource = urls.first
-            case .failure(let error):
-                actions.creationNotice = error.localizedDescription
-            }
-        }
     }
 
     #if os(iOS)
@@ -99,31 +91,9 @@ struct DocumentCreationSheet: View {
                     }
                 }
 
-                if let source = replacementSource {
-                    Section("Replacement source") {
-                        Text(source.path)
-                            .bedrockType(.callout)
-                            .textSelection(.enabled)
-                        Text(
-                            """
-                            This repairs the owning folder shown above and descendants that inherit its choice \
-                            within this project folder. \
-                            Nearer overrides, opt-outs, and separate project folders are excluded. \
-                            Other explicit assignments using the old source are unchanged.
-                            """
-                        )
-                        .bedrockType(.callout)
-                        .foregroundStyle(Colors.textMuted)
-                        Button("Confirm Replacement") {
-                            confirmReplacement(source)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        Button("Discard Replacement", role: .cancel, action: discardReplacement)
-                    }
-                } else if actions.creationSourceFailed {
-                    Section("Template recovery") {
-                        Button("Choose Replacement…", action: chooseReplacement)
-                        Button("Create Empty Once", action: createEmptyOnce)
+                if actions.creationSourceFailed {
+                    Section {
+                        Button("Create Empty", action: createEmptyOnce)
                             .disabled(validation != nil)
                     }
                 }
@@ -139,7 +109,7 @@ struct DocumentCreationSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(confirmTitle, action: confirm)
-                        .disabled(validation != nil || replacementSource != nil)
+                        .disabled(validation != nil)
                 }
             }
         }
@@ -207,7 +177,10 @@ struct DocumentCreationSheet: View {
     #endif
 
     private func confirm() {
-        guard validation == nil, replacementSource == nil else { return }
+        #if os(macOS)
+        guard replacementSource == nil else { return }
+        #endif
+        guard validation == nil else { return }
         actions.confirmCreation(workspace: workspace)
     }
 
@@ -219,6 +192,7 @@ struct DocumentCreationSheet: View {
         actions.confirmCreation(workspace: workspace, recovery: .createEmptyOnce)
     }
 
+    #if os(macOS)
     private func discardReplacement() {
         replacementSource = nil
     }
@@ -231,7 +205,6 @@ struct DocumentCreationSheet: View {
     }
 
     private func chooseReplacement() {
-        #if os(macOS)
         let panel = NSOpenPanel()
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
@@ -241,10 +214,8 @@ struct DocumentCreationSheet: View {
         panel.prompt = String(localized: "Choose Replacement…")
         guard panel.runModal() == .OK, let source = panel.url else { return }
         replacementSource = source
-        #else
-        isChoosingReplacement = true
-        #endif
     }
+    #endif
 
     private func ownerPath(_ owner: FileReference) -> String {
         workspace.url(for: owner)?.path ?? "[" + owner.rootID.uuidString + "]/" + owner.relativePath
