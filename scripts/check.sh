@@ -6,10 +6,10 @@
 #
 #   --core-runs N   Run GrimoireCore's debug `swift test` N times (default 1). Each run counts,
 #                   so a test that fails now and then fails the check.
-#   --only STEPS    Run just these steps: xcodegen, build-mac, build-ios, test-core,
-#                   test-editor, test-intelligence, perf-core, swift-format, swiftlint,
-#                   package-strings, dmg-layout. A partial run never writes the stamp; it
-#                   exists for working on a failure.
+#   --only STEPS    Run just these steps: xcodegen, build-mac, build-ios, test-ios, test-core,
+#                   test-editor, test-shell, test-intelligence, perf-core, swift-format,
+#                   swiftlint, package-strings, dmg-layout. A partial run never writes the
+#                   stamp; it exists for working on a failure.
 #
 # Every step runs even after a failure, so one run reports everything. Full logs go to
 # build/check-logs/<sha>/, with summary.txt beside them. A passing, clean, full run records
@@ -25,6 +25,7 @@ diag_dir=${GRIMOIRE_CHECK_DIAGNOSTICS_DIR:-$HOME/Library/Logs/DiagnosticReports}
 # --- Reading logs -----------------------------------------------------------------------
 
 build_line() { grep -aE '\*\* BUILD (SUCCEEDED|FAILED) \*\*' "$1" | tail -1; }
+test_line() { grep -aE '\*\* TEST (SUCCEEDED|FAILED) \*\*' "$1" | tail -1; }
 test_run_lines() { grep -a 'Test run with' "$1"; }
 test_run_passed() { test_run_lines "$1" | grep -aq 'passed'; }
 failed_test_lines() { grep -aE '^. (Test|Suite) .* failed after' "$1" | grep -av 'Test run with'; }
@@ -175,6 +176,25 @@ build_step() {
   fi
 }
 
+# An xcodebuild test: needs exit 0 and the TEST SUCCEEDED line.
+xcode_test_step() {
+  local name=$1 log="$logdir/$1.log" line
+  shift
+  want "$name" || return 0
+  progress "-> $name"
+  run_logged "$log" "$root" "$@"
+  local rc=$?
+  line=$(test_line "$log")
+  if [ "$rc" -eq 0 ] && [ "$line" = "** TEST SUCCEEDED **" ]; then
+    record "$name" PASS "$line"
+    report_test_lines "$name" "$log"
+  else
+    record "$name" FAIL "${line:-no ** TEST … ** line, exit $rc}"
+    report_test_lines "$name" "$log"
+    failed_test_lines "$log" | while IFS= read -r l; do note "$name" "  $l"; done
+  fi
+}
+
 # One `swift test` run. Needs exit 0 and a passing `Test run with` line: a run that crashed
 # before printing one has not passed. Sets run_ok and the lines for the caller to report.
 swift_test_run() {
@@ -249,6 +269,7 @@ SECONDS=0
 
 mac_dest='platform=macOS'
 ios_dest='generic/platform=iOS Simulator'
+ios_test_dest='platform=iOS Simulator,name=iPhone Duo'
 
 plain_step xcodegen "$root" xcodegen generate
 
@@ -281,10 +302,15 @@ build_step build-ios xcodebuild build -project Grimoire.xcodeproj -scheme Grimoi
 if [ -n "$perf_build_pid" ]; then wait "$perf_build_pid"; fi
 core_step
 package_step test-editor GrimoireEditor
+package_step test-shell GrimoireShell
 
 wait "$intelligence_pid"
 cat "$intelligence_results" >> "$results"
 if grep -q "$(printf '\tFAIL\t')" "$intelligence_results"; then failed=1; fi
+
+xcode_test_step test-ios xcodebuild test -project Grimoire.xcodeproj -scheme GrimoireiOS \
+  -destination "$ios_test_dest" -derivedDataPath build/DerivedData \
+  -clonedSourcePackagesDirPath "$source_packages" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
 
 # Release-mode parse speed, run alone so nothing competes with its timings. It builds in its own
 # scratch path: sharing .build with the debug runs above made every check rebuild the release

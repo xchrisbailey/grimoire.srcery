@@ -40,10 +40,11 @@ import Testing
         let workspace = fixture.workspace
         let requester = foreign ? fixture.foreign : workspace
         let path = resolved ? fixture.actual : fixture.lexical
-        let document = try OpenDocument(url: path, authorizeWrite: { try requester.authorizeDocumentSave(at: $0) })
+        let document = try await OpenDocument.open(
+            url: path, authorizeWrite: { try requester.authorizeDocumentSave(at: $0) })
         defer { document.discard() }
         document.text = "dirty retained text"
-        #expect(!document.save())
+        #expect(await !document.save())
         #expect(document.isDirty)
         #expect(try String(contentsOf: fixture.actual, encoding: .utf8) == "original")
         #expect(workspace.hasPendingLifecycleOperations)
@@ -71,7 +72,7 @@ import Testing
         #expect(try LifecycleIdentity(fixture.lexical) == inode)
         #expect(try String(contentsOf: fixture.lexical, encoding: .utf8) == "original")
         document.moved(to: fixture.lexical)
-        #expect(document.save())
+        #expect(await document.save())
         #expect(try String(contentsOf: fixture.lexical, encoding: .utf8) == "dirty retained text")
     }
 }

@@ -39,6 +39,9 @@ public final class FolderWatcher: @unchecked Sendable {
         // Closes the gate first, so a callback already running on the queue finishes before
         // this returns and none starts afterwards, whatever the stream does next.
         delivery.close()
+        #if !os(macOS)
+        var removedPresenter: Presenter?
+        #endif
         lock.withLock {
             #if os(macOS)
             if let stream {
@@ -48,12 +51,15 @@ public final class FolderWatcher: @unchecked Sendable {
                 self.stream = nil
             }
             #else
-            if let presenter {
-                NSFileCoordinator.removeFilePresenter(presenter)
-                self.presenter = nil
-            }
+            removedPresenter = presenter
+            self.presenter = nil
             #endif
         }
+        #if !os(macOS)
+        if let removedPresenter {
+            NSFileCoordinator.removeFilePresenter(removedPresenter)
+        }
+        #endif
     }
 
     #if !os(macOS)
@@ -129,8 +135,8 @@ public final class FolderWatcher: @unchecked Sendable {
     #else
     private func start(latency: TimeInterval) {
         let presenter = Presenter(url: url, watcher: self)
-        NSFileCoordinator.addFilePresenter(presenter)
         lock.withLock { self.presenter = presenter }
+        NSFileCoordinator.addFilePresenter(presenter)
     }
 
     private final class Presenter: NSObject, NSFilePresenter, @unchecked Sendable {
@@ -145,12 +151,23 @@ public final class FolderWatcher: @unchecked Sendable {
             self.watcher = watcher
         }
 
+        func presentedSubitemDidAppear(at url: URL) {
+            watcher?.deliver([url.path(percentEncoded: false)])
+        }
+
         func presentedSubitemDidChange(at url: URL) {
             watcher?.deliver([url.path(percentEncoded: false)])
         }
 
         func presentedSubitem(at oldURL: URL, didMoveTo newURL: URL) {
             watcher?.deliver([oldURL.path(percentEncoded: false), newURL.path(percentEncoded: false)])
+        }
+
+        func accommodatePresentedSubitemDeletion(
+            at url: URL, completionHandler: @escaping @Sendable ((any Error)?) -> Void
+        ) {
+            completionHandler(nil)
+            watcher?.deliver([url.path(percentEncoded: false)])
         }
 
         func presentedItemDidChange() {

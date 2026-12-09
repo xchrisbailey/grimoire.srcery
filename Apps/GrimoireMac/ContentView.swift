@@ -2,6 +2,7 @@ import AppKit
 import Bedrock
 import GrimoireCore
 import GrimoireEditor
+import GrimoireShell
 import SwiftUI
 
 /// One window: the project sidebar and the editor.
@@ -34,7 +35,7 @@ struct ContentView: View {
         }
         .frame(minWidth: 640, minHeight: 400)
         .onAppear {
-            if window == nil { window = ExternalOpens.shared.reclaimBlocked() ?? WindowState(library: library) }
+            if window == nil { window = ExternalOpens.shared.reclaimBlocked() ?? ExternalOpens.shared.makeWindow() }
             ThemeLibrary.shared.applyAppearance()
         }
     }
@@ -90,28 +91,36 @@ private struct WindowContent: View {
                 return
             }
             ExternalOpens.shared.whenLaunched {
-                if library.projects.isEmpty {
-                    do {
-                        try library.createProject(named: String(localized: "Grimoire"))
-                    } catch {
-                        window.actions.error = error
+                Task {
+                    if library.projects.isEmpty {
+                        do {
+                            try library.createProject(named: String(localized: "Grimoire"))
+                        } catch {
+                            window.actions.error = error
+                        }
                     }
+                    await window.restore(projectID: stored.project, file: stored.file, fallbackProject: stored.fallback)
                 }
-                window.restore(projectID: stored.project, file: stored.file, fallbackProject: stored.fallback)
             }
         }
         .onDisappear {
             guard window.presentationID == presentationID else { return }
             window.presentationID = nil
-            window.close()
+            if !window.closeIfClean() {
+                Task { await window.close() }
+            }
         }
         .onChange(of: window.projectID) {
             storedProject = window.projectID?.uuidString ?? ""
             if !storedProject.isEmpty { lastProject = storedProject }
         }
         .onChange(of: window.selectedFile) { storedFile = window.restorationFile }
-        .modifier(FollowsProject(window: window))
+        .modifier(ProjectObserver(window: window))
         .modifier(SavesWithApp(window: window))
+        .fileActionPrompts(
+            window.actions, workspace: window.workspace,
+            select: { url in Task { await window.select(url) } }
+        )
     }
 
     // MARK: - Palettes
@@ -124,7 +133,7 @@ private struct WindowContent: View {
                     .onTapGesture { window.palette = nil }
                 PaletteView(palette: palette, items: items(for: palette)) {
                     window.palette = nil
-                    DispatchQueue.main.async { window.editor.focusEditor() }
+                    Task { @MainActor in window.editor.focusEditor() }
                 }
                 .padding(.top, Space.s16)
                 .id(palette)
@@ -132,43 +141,14 @@ private struct WindowContent: View {
         }
     }
 
-    private func items(for palette: Palette) -> [PaletteItem] {
+    private func items(for palette: GrimoireShell.Palette) -> [PaletteItem] {
         switch palette {
-        case .summon:
-            window.index.documents.map { document in
-                PaletteItem(
-                    id: document.url.absoluteString, title: document.name, subtitle: document.path, icon: "doc.text",
-                    keywords: document.path
-                ) { window.select(document.url) }
-            }
-        case .headings:
-            window.editor.headings.map { heading in
-                PaletteItem(
-                    id: String(heading.offset), title: heading.title,
-                    shortcut: String(repeating: "#", count: heading.level),
-                    indent: heading.level - 1
-                ) { window.editor.reveal(NSRange(location: heading.offset, length: 0)) }
-            }
+        case .summon, .headings:
+            CommandPalette.items(for: palette, in: window)
         case .incantations:
             Incantations.items(
                 for: window, openWindow: { openWindow(id: "project") }, openSettings: { openSettings() })
         }
-    }
-}
-
-/// Keeps the workspace and the editor current as the project and the preferences change.
-private struct FollowsProject: ViewModifier {
-    let window: WindowState
-
-    func body(content: Content) -> some View {
-        content
-            .onChange(of: window.project?.roots) { window.projectRootsChanged() }
-            .onChange(of: window.project?.looseFiles) { window.projectRootsChanged() }
-            .onChange(of: window.workspace?.scanCount) { window.workspaceScanned() }
-            .onChange(of: window.workspace?.lastError != nil) { window.reportWorkspaceError() }
-            .onChange(of: Preferences.shared.fileExtensions(for: window.project)) { window.preferencesChanged() }
-            .onChange(of: Preferences.shared.autosaveDelay) { window.preferencesChanged() }
-            .onChange(of: Preferences.shared.fileListing) { window.preferencesChanged() }
     }
 }
 
@@ -180,17 +160,17 @@ private struct SavesWithApp: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.willResignActiveNotification)) { _ in
-                window.save()
+                Task { await window.save() }
             }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
-                window.save()
+                window.saveSync()
             }
             .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in
-                window.save()
+                Task { await window.save() }
             }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                 window.refreshLooseFiles()
-                window.document?.checkDisk()
+                Task { await window.document?.checkDisk() }
             }
     }
 }

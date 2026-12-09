@@ -15,16 +15,6 @@ public struct LifecycleResult {
     }
 }
 
-struct LifecycleOperations {
-    var trash: (URL) throws -> URL? = FileOperations.moveToTrash
-    var rename: (URL, String) throws -> URL = { try FileOperations.rename($0, to: $1) }
-    var move: (URL, URL) throws -> URL = { try FileOperations.move($0, into: $1) }
-    var caseSensitiveNames: (URL) -> Bool? = LifecyclePath.volumeCaseSensitiveNames
-    var isSameVolume: (URL, URL) throws -> Bool = {
-        try LifecycleIdentity($0).device == LifecycleIdentity($1).device
-    }
-}
-
 extension Workspace {
     public var hasPendingLifecycleOperations: Bool { !(project?.pendingLifecycleOperations.isEmpty ?? true) }
 
@@ -41,20 +31,31 @@ extension Workspace {
         }
     }
 
-    public func rename(_ url: URL, to name: String) -> LifecycleResult {
+    public func rename(_ url: URL, to name: String, filePresenter: (any NSFilePresenter)? = nil) -> LifecycleResult {
         do {
             let destination = try FileOperations.renameDestination(url, to: name)
-            return relocate(url, to: destination) { try lifecycleOperations.rename(url, name) }
+            return relocate(url, to: destination, filePresenter: filePresenter) {
+                try lifecycleOperations.performRename(url, to: name, filePresenter: filePresenter)
+            }
         } catch { return LifecycleResult(movedURL: nil, error: error) }
     }
 
-    public func move(_ url: URL, into folder: URL) -> LifecycleResult {
-        relocate(url, to: folder.appending(path: url.lastPathComponent)) {
-            try lifecycleOperations.move(url, folder)
+    public func move(_ url: URL, into folder: URL, filePresenter: (any NSFilePresenter)? = nil) -> LifecycleResult {
+        relocate(url, to: folder.appending(path: url.lastPathComponent), filePresenter: filePresenter) {
+            try lifecycleOperations.performMove(url, into: folder, filePresenter: filePresenter)
         }
     }
 
-    private func relocate(_ source: URL, to destination: URL, perform: () throws -> URL) -> LifecycleResult {
+    private func relocate(
+        _ source: URL, to destination: URL, filePresenter: (any NSFilePresenter)?, perform: () throws -> URL
+    ) -> LifecycleResult {
+        let presenter = filePresenter ?? OpenDocument.activePresenter(forOrInside: source)
+        return FileCoordination.withScopedMovePresenter(presenter) {
+            relocateScoped(source, to: destination, perform: perform)
+        }
+    }
+
+    private func relocateScoped(_ source: URL, to destination: URL, perform: () throws -> URL) -> LifecycleResult {
         var moved: URL?
         var pending: PendingLifecycleOperation?
         do {
@@ -69,6 +70,7 @@ extension Workspace {
             let preparation = try prepareRelocation(source, to: destination)
             if preparation.isLegacy {
                 let legacy = try perform()
+                library.relocateFoldersIfNeeded(from: source, to: legacy)
                 refreshAll()
                 return LifecycleResult(movedURL: nil, error: nil, legacyMovedURL: legacy)
             }
@@ -79,33 +81,40 @@ extension Workspace {
                     $0.pendingLifecycleOperations.append(operation)
                 }
             }
-            do {
-                guard try !preparation.observation.completed(caseSensitiveNames: lifecycleOperations.caseSensitiveNames)
-                else { throw LifecycleError.pendingRepair }
-                _ = try perform()
-            } catch {
-                // Even a failed filesystem call can leave an uncertain outcome. Inspect identities,
-                // never reverse or replay it; failed cleanup persistence must retain the intent.
-                if (try? preparation.observation.completed(caseSensitiveNames: lifecycleOperations.caseSensitiveNames))
-                    == true
-                {
-                    moved = preparation.observation.destination
-                }
-                reconcileLifecycleOperations()
-                throw error
-            }
+            try runRelocation(preparation: preparation, moved: &moved, perform: perform)
             guard try preparation.observation.completed(caseSensitiveNames: lifecycleOperations.caseSensitiveNames)
             else {
                 throw LifecycleError.pendingRepair
             }
             moved = preparation.observation.destination
-            if let operation {
-                try finishRelocation(operation, completed: true)
-            }
+            if let operation { try finishRelocation(operation, completed: true) }
+            if let moved { library.relocateFoldersIfNeeded(from: source, to: moved) }
             refreshAll()
             return LifecycleResult(movedURL: moved, error: nil)
         } catch {
             return relocationFailure(moved: moved, pending: pending, error: error)
+        }
+    }
+
+    private func runRelocation(
+        preparation: LifecyclePreparation,
+        moved: inout URL?,
+        perform: () throws -> URL
+    ) throws {
+        do {
+            guard try !preparation.observation.completed(caseSensitiveNames: lifecycleOperations.caseSensitiveNames)
+            else { throw LifecycleError.pendingRepair }
+            _ = try perform()
+        } catch {
+            // Even a failed filesystem call can leave an uncertain outcome. Inspect identities,
+            // never reverse or replay it; failed cleanup persistence must retain the intent.
+            if (try? preparation.observation.completed(caseSensitiveNames: lifecycleOperations.caseSensitiveNames))
+                == true
+            {
+                moved = preparation.observation.destination
+            }
+            reconcileLifecycleOperations()
+            throw error
         }
     }
 

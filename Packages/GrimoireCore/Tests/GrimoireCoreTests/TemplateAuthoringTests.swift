@@ -46,10 +46,10 @@ import Testing
         #expect(try workspace.templateAssignment(for: editedFolder) == nil)
         let before = library.projects
         let openedSource = try #require(try workspace.templateSourceURL(for: inherited))
-        let document = try OpenDocument(url: openedSource, autosaveDelay: .seconds(3600))
+        let document = try await OpenDocument.open(url: openedSource, autosaveDelay: .seconds(3600))
         defer { document.discard() }
         document.text = "saved ordinary source\r\n"
-        document.save()
+        await document.save()
         #expect(library.projects == before)
         #expect(try workspace.effectiveTemplateAssignment(for: editedFolder) == ancestor)
         #expect(try workspace.prepareDocument(in: destination, filenamePattern: "Draft").assignment == ancestor)
@@ -211,10 +211,10 @@ import Testing
             return
         }
         try workspace.assignTemplate(source.url, to: second)
-        let document = try OpenDocument(url: source.url, autosaveDelay: .seconds(3600))
+        let document = try await OpenDocument.open(url: source.url, autosaveDelay: .seconds(3600))
         defer { document.discard() }
         document.text = "first saved\r\n"
-        document.save()
+        await document.save()
         let firstPlan = try workspace.prepareDocument(in: first, filenamePattern: "First")
         document.text = "unsaved buffer"
         guard case .published(let original) = workspace.createDocument(firstPlan, naming: .generated) else {
@@ -223,7 +223,7 @@ import Testing
         }
         #expect(try String(contentsOf: original.url, encoding: .utf8) == "first saved\r\n")
         document.text = "second saved\n"
-        document.save()
+        await document.save()
         let secondPlan = try workspace.prepareDocument(in: second, filenamePattern: "Second")
         document.text = "another unsaved buffer"
         guard case .published(let updated) = workspace.createDocument(secondPlan, naming: .generated) else {

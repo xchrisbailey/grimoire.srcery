@@ -3,7 +3,7 @@ options:
   bundleIdPrefix: computer.srcery
   deploymentTarget:
     macOS: "27.0"
-    iOS: "27.0"
+    iOS: "27.1"
   createIntermediateGroups: false
   groupSortPosition: top
 settings:
@@ -45,6 +45,8 @@ packages:
     path: Packages/GrimoireEditor
   GrimoireIntelligence:
     path: Packages/GrimoireIntelligence
+  GrimoireShell:
+    path: Packages/GrimoireShell
   # Mac target only. Pinned exactly so the framework and the sign_update and
   # generate_appcast tools the release workflow runs are always the same version.
   Sparkle:
@@ -73,6 +75,7 @@ targets:
       - package: GrimoireCore
       - package: GrimoireEditor
       - package: GrimoireIntelligence
+      - package: GrimoireShell
       - package: Sparkle
       - package: Bedrock
     settings:
@@ -86,6 +89,7 @@ targets:
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/../Frameworks"
         CODE_SIGN_ENTITLEMENTS: Apps/GrimoireMac/GrimoireMac.entitlements
         ENABLE_HARDENED_RUNTIME: YES
+        PROVISIONING_PROFILE_SPECIFIER: "$(GRIMOIRE_MAC_PROVISIONING_PROFILE)"
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.productivity
         # Keys with no INFOPLIST_KEY_ setting live in this file; GENERATE_INFOPLIST_FILE
         # merges it with the generated ones.
@@ -109,6 +113,7 @@ targets:
       - package: GrimoireCore
       - package: GrimoireEditor
       - package: GrimoireIntelligence
+      - package: GrimoireShell
       - package: Bedrock
     settings:
       base:
@@ -120,11 +125,33 @@ targets:
         SUPPORTED_PLATFORMS: "iphoneos iphonesimulator"
         TARGETED_DEVICE_FAMILY: "1,2"
         LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+        CODE_SIGN_ENTITLEMENTS: Apps/GrimoireiOS/GrimoireiOS.entitlements
+        PROVISIONING_PROFILE_SPECIFIER: "$(GRIMOIRE_IOS_PROVISIONING_PROFILE)"
         INFOPLIST_FILE: Config/GrimoireiOS-Info.plist
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+  GrimoireiOSTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Apps/GrimoireiOSTests
+        type: syncedFolder
+    dependencies:
+      - target: GrimoireiOS
+      - package: GrimoireCore
+      - package: GrimoireEditor
+      - package: GrimoireShell
+    settings:
+      base:
+        PRODUCT_NAME: GrimoireiOSTests
+        PRODUCT_BUNDLE_IDENTIFIER: computer.srcery.grimoire.tests
+        SDKROOT: iphoneos
+        SUPPORTED_PLATFORMS: "iphoneos iphonesimulator"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Grimoire.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Grimoire"
+        BUNDLE_LOADER: "$(TEST_HOST)"
 schemes:
   GrimoireMac:
     build:
@@ -136,5 +163,10 @@ schemes:
     build:
       targets:
         GrimoireiOS: all
+        GrimoireiOSTests: [test]
     run:
       config: Debug
+    test:
+      config: Debug
+      targets:
+        - GrimoireiOSTests

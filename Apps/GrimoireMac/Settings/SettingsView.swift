@@ -1,5 +1,6 @@
 import GrimoireCore
 import GrimoireEditor
+import GrimoireShell
 import SwiftUI
 
 /// The Settings window (⌘,). Every setting applies as soon as it changes.
@@ -43,21 +44,6 @@ struct SettingsView: View {
     }
 }
 
-extension ProjectLibrary {
-    /// Settings bindings cannot throw. Keep their displayed value in the committed
-    /// snapshot and report failures in the Settings window instead of accepting the edit.
-    @discardableResult
-    func editProject(_ id: Project.ID, _ change: (inout Project) -> Void) -> Bool {
-        do {
-            try update(id, change)
-            return true
-        } catch {
-            lastError = error
-            return false
-        }
-    }
-}
-
 extension ThemeLibrary {
     /// Puts the app in light or dark mode, or lets it follow the system.
     func applyAppearance() {
@@ -66,21 +52,5 @@ extension ThemeLibrary {
         case .light: NSApp.appearance = NSAppearance(named: .aqua)
         case .dark: NSApp.appearance = NSAppearance(named: .darkAqua)
         }
-    }
-
-    /// The editor's look: the chosen light and dark themes, with the fonts and sizes from
-    /// Settings › Appearance and the layout from Settings › Editor.
-    func editorTheme(_ preferences: Preferences) -> EditorTheme {
-        var theme = EditorTheme(light: lightTheme, dark: darkTheme)
-        theme.bodySize = preferences.proseSize
-        theme.codeSize = preferences.codeSize
-        theme.proseFamily = preferences.proseFont
-        theme.codeFamily = preferences.codeFont
-        theme.setLineHeight(preferences.lineHeight)
-        // Without the limit the column fills the window.
-        theme.maxLineWidth = preferences.limitsLineWidth ? preferences.maxLineWidth : 100_000
-        theme.tabWidth = preferences.tabWidth
-        theme.partsOfSpeech = preferences.highlightsSyntax ? preferences.partsOfSpeech : []
-        return theme
     }
 }

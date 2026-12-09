@@ -130,6 +130,7 @@ public final class VersionStore: @unchecked Sendable {
         lock.withLock {
             let source = directory(for: old)
             let destination = directory(for: new)
+            guard source != destination else { return }
             guard FileManager.default.fileExists(atPath: source.path(percentEncoded: false)) else { return }
             try? FileManager.default.removeItem(at: destination)
             try? FileManager.default.createDirectory(

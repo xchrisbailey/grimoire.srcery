@@ -24,6 +24,13 @@ public final class ThemeLibrary {
 
     @ObservationIgnored private let folder: URL
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private var syncObservers: [WeakSettingsObserver] = []
+
+    enum SyncKey {
+        static let light = "settings.theme.light"
+        static let dark = "settings.theme.dark"
+        static let appearance = "settings.theme.appearance"
+    }
 
     private enum Key {
         static let light = "theme.light"
@@ -61,16 +68,33 @@ public final class ThemeLibrary {
     public func setLightTheme(_ id: String) {
         lightThemeID = id
         defaults.set(id, forKey: Key.light)
+        notifySyncObservers(forKey: SyncKey.light)
     }
 
     public func setDarkTheme(_ id: String) {
         darkThemeID = id
         defaults.set(id, forKey: Key.dark)
+        notifySyncObservers(forKey: SyncKey.dark)
     }
 
     public func setAppearance(_ mode: AppearanceMode) {
         appearance = mode
         defaults.set(mode.rawValue, forKey: Key.appearance)
+        notifySyncObservers(forKey: SyncKey.appearance)
+    }
+
+    func addSyncObserver(_ observer: any SettingsObserver) {
+        syncObservers.removeAll { $0.observer == nil }
+        if !syncObservers.contains(where: { $0.observer === observer }) {
+            syncObservers.append(WeakSettingsObserver(observer: observer))
+        }
+    }
+
+    private func notifySyncObservers(forKey key: String) {
+        syncObservers.removeAll { $0.observer == nil }
+        for entry in syncObservers {
+            entry.observer?.settingDidChange(forKey: key)
+        }
     }
 
     /// Imports the themes in a VS Code `.json` or `.vsix` file and saves them. A theme

@@ -230,7 +230,13 @@ extension Workspace {
         do {
             // No suspension: MainActor stages project mutations across the whole publication attempt.
             try validateCreationContext(current)
-            try FileManager.default.createDirectory(at: current.destination, withIntermediateDirectories: true)
+            var isDirectory: ObjCBool = false
+            if !FileManager.default.fileExists(
+                atPath: current.destination.path(percentEncoded: false), isDirectory: &isDirectory)
+                || !isDirectory.boolValue
+            {
+                try FileCoordination.createDirectorySync(at: current.destination, withIntermediateDirectories: true)
+            }
             var expanded = Data()
             let url = try FileOperations.createDocument(
                 in: current.destination, named: stem, operations: operations,

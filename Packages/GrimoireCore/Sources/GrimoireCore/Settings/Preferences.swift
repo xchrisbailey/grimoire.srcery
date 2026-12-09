@@ -164,6 +164,7 @@ public final class Preferences {
     public static let defaultCodeFont = "Geist Mono"
 
     @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private var syncObservers: [WeakSettingsObserver] = []
 
     enum Key {
         static let opensInRaw = "settings.opensInRaw"
@@ -322,8 +323,19 @@ public final class Preferences {
         return parsed.isEmpty ? defaultExtensions : parsed
     }
 
+    func addSyncObserver(_ observer: any SettingsObserver) {
+        syncObservers.removeAll { $0.observer == nil }
+        if !syncObservers.contains(where: { $0.observer === observer }) {
+            syncObservers.append(WeakSettingsObserver(observer: observer))
+        }
+    }
+
     private func save(_ value: Any, _ key: String) {
         defaults.set(value, forKey: key)
+        syncObservers.removeAll { $0.observer == nil }
+        for entry in syncObservers {
+            entry.observer?.settingDidChange(forKey: key)
+        }
     }
 }
 

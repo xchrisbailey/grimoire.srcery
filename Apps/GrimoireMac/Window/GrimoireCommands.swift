@@ -2,6 +2,7 @@ import AppKit
 import GrimoireCore
 import GrimoireEditor
 import GrimoireIntelligence
+import GrimoireShell
 import SwiftUI
 
 /// The File and View menu commands. Menu bar titles stay plain, per the brand voice.
@@ -48,7 +49,7 @@ struct GrimoireCommands: Commands {
         CommandGroup(replacing: .saveItem) {
             Button("Close") { NSApp.keyWindow?.performClose(nil) }
                 .keyboardShortcut(shortcut(.close))
-            Button("Save") { window?.save() }
+            Button("Save") { Task { await window?.save() } }
                 .keyboardShortcut(shortcut(.save))
                 .disabled(window?.document == nil)
             Button("Browse Versions…") { window?.showsVersions = true }
@@ -98,34 +99,6 @@ struct GrimoireCommands: Commands {
             }
             .keyboardShortcut(shortcut(.incantations))
             .disabled(window == nil)
-        }
-    }
-}
-
-extension KeyCombo {
-    /// The combo as a SwiftUI menu shortcut.
-    var keyboardShortcut: KeyboardShortcut {
-        var modifiers: EventModifiers = []
-        if self.modifiers.contains(.control) { modifiers.insert(.control) }
-        if self.modifiers.contains(.option) { modifiers.insert(.option) }
-        if self.modifiers.contains(.shift) { modifiers.insert(.shift) }
-        if self.modifiers.contains(.command) { modifiers.insert(.command) }
-        return KeyboardShortcut(keyEquivalent, modifiers: modifiers)
-    }
-
-    private var keyEquivalent: KeyEquivalent {
-        switch named {
-        case .return: .return
-        case .tab: .tab
-        case .space: .space
-        case .delete: .delete
-        case .forwardDelete: .deleteForward
-        case .escape: .escape
-        case .upArrow: .upArrow
-        case .downArrow: .downArrow
-        case .leftArrow: .leftArrow
-        case .rightArrow: .rightArrow
-        case nil: KeyEquivalent(key.first ?? " ")
         }
     }
 }

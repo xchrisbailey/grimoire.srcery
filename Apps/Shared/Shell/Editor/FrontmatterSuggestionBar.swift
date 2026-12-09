@@ -1,0 +1,89 @@
+import Bedrock
+import GrimoireCore
+import GrimoireEditor
+import GrimoireIntelligence
+import GrimoireShell
+import SwiftUI
+
+/// Above a page with no frontmatter: an offer to add a title, tags and summary. It
+/// never writes anything until "Add" is chosen, and "Not now" hides it for that page.
+struct FrontmatterSuggestionBar: View {
+    let document: OpenDocument
+    let window: WindowState
+
+    @State private var suggestion: FrontmatterSuggestion?
+    @State private var isWorking = false
+    @State private var preferences = Preferences.shared
+    @AppStorage("grimoire.dismissedFrontmatter") private var dismissed = ""
+
+    private var dismissedPaths: Set<String> { Set(dismissed.split(separator: "\n").map(String.init)) }
+    private var path: String { document.url.standardizedFileURL.path(percentEncoded: false) }
+
+    private var isOffered: Bool {
+        // Cheap checks: this runs as the page is typed in.
+        window.intelligenceReady && !dismissedPaths.contains(path) && !document.text.hasPrefix("---")
+            && document.text.utf8.count >= 400
+    }
+
+    var body: some View {
+        if isOffered {
+            HStack(spacing: Space.s2) {
+                Image(systemName: "sparkle")
+                    .foregroundStyle(Colors.primary)
+                    .accessibilityHidden(true)
+                if let suggestion {
+                    VStack(alignment: .leading, spacing: Space.s1) {
+                        Text(suggestion.title).bedrockType(.callout).foregroundStyle(Colors.text)
+                        Text("\(suggestion.tags.joined(separator: " · ")) — \(suggestion.summary)")
+                            .bedrockType(.caption)
+                            .foregroundStyle(Colors.textMuted)
+                            .lineLimit(1)
+                    }
+                    Spacer()
+                    Button("Add") { add(suggestion) }
+                    Button("Dismiss", action: dismiss)
+                } else {
+                    Text(Phrase.frontmatterSuggestion.text(in: preferences.wording))
+                        .bedrockType(.callout)
+                        .foregroundStyle(Colors.textMuted)
+                    Spacer()
+                    if isWorking {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Button("Suggest", action: suggest)
+                    }
+                    Button("Not now", action: dismiss)
+                }
+            }
+            .controlSize(.small)
+            .padding(.horizontal, Space.s4)
+            .padding(.vertical, Space.s2)
+            .background(Colors.primarySubtle)
+            .overlay(alignment: .bottom) { Divider() }
+            .onChange(of: document.url) { suggestion = nil }
+        }
+    }
+
+    private func suggest() {
+        isWorking = true
+        Task {
+            defer { isWorking = false }
+            do {
+                suggestion = try await IntelligenceService.shared.suggestFrontmatter(for: document.text)
+            } catch {
+                window.actions.error = error
+            }
+        }
+    }
+
+    private func add(_ suggestion: FrontmatterSuggestion) {
+        document.keepVersion(.intelligence)
+        window.editor.replaceText(suggestion.yaml + document.text, actionName: String(localized: "Add Frontmatter"))
+        self.suggestion = nil
+    }
+
+    private func dismiss() {
+        dismissed = (dismissedPaths.union([path])).sorted().joined(separator: "\n")
+        suggestion = nil
+    }
+}

@@ -99,7 +99,8 @@ extension Workspace {
         var verified = false
         do {
             try requireTrashIdentities(plan)
-            let destination = try lifecycleOperations.trash(plan.item)
+            let destination = try lifecycleOperations.performTrash(
+                plan.item, filePresenter: OpenDocument.activePresenter(forOrInside: plan.item))
             actualSuccess = true
             try requireTrashRoots(plan.roots)
             guard try LifecycleIdentity(plan.item.deletingLastPathComponent()) == plan.parentIdentity else {

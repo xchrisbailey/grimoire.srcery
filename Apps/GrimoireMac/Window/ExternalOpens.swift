@@ -1,5 +1,6 @@
 import AppKit
 import GrimoireCore
+import GrimoireShell
 import SwiftUI
 
 /// Receives the files Finder and the Dock hand over, and finds a window for each.
@@ -11,10 +12,18 @@ import SwiftUI
 final class ExternalOpens {
     static let shared = ExternalOpens()
 
+    private let keyValueStore = UbiquitousKeyValueStore()
     /// The one library of the app, since files can arrive before any window exists.
-    let library = ProjectLibrary()
+    let library: ProjectLibrary
+    /// Keeps shared preferences and theme selections in step through iCloud key-value storage.
+    let settingsSync: SettingsSync
     /// Opens a new project window. Set by the first window to appear.
     var openWindow: (() -> Void)?
+
+    private init() {
+        library = ProjectLibrary(keyValueStore: keyValueStore)
+        settingsSync = SettingsSync(preferences: .shared, themes: .shared, keyValueStore: keyValueStore)
+    }
 
     /// Finder's files arrive after the first windows appear but before launching ends, so
     /// windows hold off restoring until then.
@@ -27,6 +36,75 @@ final class ExternalOpens {
 
     private struct WeakWindow {
         weak var window: WindowState?
+    }
+
+    /// Creates a window state wired to this coordinator and the Mac's alerts and windows.
+    func makeWindow() -> WindowState {
+        let window = WindowState(library: library)
+        configure(window)
+        return window
+    }
+
+    func configure(_ window: WindowState) {
+        window.confirmDiscard = { refusal, name in
+            DiscardPrompt.ask(about: refusal, name: name) == .discard
+        }
+        window.confirmDiscardLoss = { name in
+            DiscardPrompt.confirmLoss(name: name) == .discard
+        }
+        window.onBindFolders = { [weak window] in
+            window?.bindFolders()
+        }
+        window.onGrantParentFolder = { [weak window] in
+            window?.grantParentFolderPanel()
+        }
+        window.onConnectSyncedFolder = { [weak window] folder in
+            window?.connectSyncedFolderPanel(folder)
+        }
+        window.onDeleteProject = { [weak self, weak window] id in
+            guard let self, let window else { return false }
+            return try await deleteProject(id, in: window.library)
+        }
+        window.openExternalURL = { NSWorkspace.shared.open($0) }
+        window.onImageCommand = { [weak window] cast in
+            window?.runImageCommand(cast) ?? false
+        }
+        window.onBringToFront = { [weak window] in
+            window?.hostWindow?.makeKeyAndOrderFront(nil)
+        }
+        configureLifecycleHooks(window)
+    }
+
+    private func configureLifecycleHooks(_ window: WindowState) {
+        window.onDidSave = { [weak self, weak window] in
+            guard let self, let window else { return }
+            saved(window)
+        }
+        window.onItemMoved = { [weak self, weak window] from, to in
+            self?.itemMoved(from: from, to: to, in: window?.projectID)
+        }
+        window.onItemTrashed = { [weak self, weak window] url in
+            self?.itemTrashed(url, in: window?.projectID)
+        }
+        window.onWillRelease = { [weak self, weak window] in
+            guard let self, let window else { return false }
+            return await prepareRelease(in: window.projectID)
+        }
+        window.onDidUnbind = { [weak self, weak window] in
+            self?.rootsRemoved(in: window?.projectID)
+        }
+        window.onWillPerformDestructiveOperation = { [weak self, weak window] plan in
+            guard let self, let window else { return false }
+            return await prepareDestructiveOperation(plan, in: window.projectID)
+        }
+        window.onCloseBlocked = { [weak self, weak window] in
+            guard let self, let window else { return }
+            retainBlocked(window)
+        }
+        window.onClosed = { [weak self, weak window] in
+            guard let self, let window else { return }
+            unregister(window)
+        }
     }
 
     /// Runs `work` once the app has finished launching, and at once if it has.
@@ -52,8 +130,11 @@ final class ExternalOpens {
         }
         for placement in placements {
             if let window = windowShowing(placement.projectID) {
-                window.open(placement.urls)
                 window.bringToFront()
+                Task {
+                    await window.open(placement.urls)
+                    window.bringToFront()
+                }
             } else {
                 pending.add(placement)
             }
@@ -113,10 +194,10 @@ final class ExternalOpens {
     func saved(_ window: WindowState) {
         guard !preparingDeletion, blockedWindows.contains(where: { $0 === window }), window.deferredDocuments.isEmpty
         else { return }
-        window.close()
+        Task { await window.close() }
     }
 
-    @discardableResult func deleteProject(_ id: Project.ID, in library: ProjectLibrary) throws -> Bool {
+    @discardableResult func deleteProject(_ id: Project.ID, in library: ProjectLibrary) async throws -> Bool {
         var affected = windows.compactMap(\.window).filter { $0.library === library && $0.projectID == id }
         for window in blockedWindows where window.library === library && window.projectID == id {
             if !affected.contains(where: { $0 === window }) { affected.append(window) }
@@ -124,23 +205,30 @@ final class ExternalOpens {
         // Saving a retained state must not release its access/ownership before the store commit.
         preparingDeletion = true
         defer { preparingDeletion = false }
-        var allowed = true
-        for window in affected where !window.prepareProjectDeletion() { allowed = false }
-        guard allowed else { return false }
+        while true {
+            var allowed = true
+            for window in affected where await !window.prepareProjectDeletion() { allowed = false }
+            guard allowed else { return false }
+            let needsSave = affected.contains {
+                ($0.document?.isDeletedElsewhere == false && $0.document?.isDirty == true)
+                    || $0.document?.isWriting == true || !$0.deferredDocuments.isEmpty
+            }
+            if !needsSave { break }
+        }
         try library.deleteProject(id)
         let fallback = library.projects.first?.id
         // No suspension between preparation, persistence, and retiring every old authorizer.
         for window in affected {
-            let transitioned = window.selectProject(fallback, openLastFile: false)
+            let transitioned = await window.selectProject(fallback, openLastFile: false)
             precondition(transitioned, "A prepared project deletion must retire its saved documents")
-            if blockedWindows.contains(where: { $0 === window }) { window.close() }
+            if blockedWindows.contains(where: { $0 === window }) { await window.close() }
         }
         return true
     }
 
-    func prepareRelease(in project: Project.ID?) -> Bool {
+    func prepareRelease(in project: Project.ID?) async -> Bool {
         var allowed = true
-        for window in affectedWindows(in: project) where !window.prepareForRelease() { allowed = false }
+        for window in affectedWindows(in: project) where await !window.prepareForRelease() { allowed = false }
         return allowed
     }
 
@@ -153,7 +241,9 @@ final class ExternalOpens {
     }
 
     func rootsRemoved(in project: Project.ID?) {
-        for window in affectedWindows(in: project) { window.projectRootsChanged() }
+        for window in affectedWindows(in: project) {
+            Task { await window.projectRootsChanged() }
+        }
     }
 
     func itemTrashed(_ url: URL, in project: Project.ID?) {
@@ -166,7 +256,7 @@ final class ExternalOpens {
         return all
     }
 
-    func prepareDestructiveOperation(_ plan: DestructiveLifecyclePlan, in project: Project.ID?) -> Bool {
+    func prepareDestructiveOperation(_ plan: DestructiveLifecyclePlan, in project: Project.ID?) async -> Bool {
         var allowed = true
         // Retained states stay owned until persistence succeeds, including when their
         // pre-save drains a published-document queue.
@@ -178,7 +268,7 @@ final class ExternalOpens {
                 && (window.selectedFile.map { (try? DestructiveLifecyclePlan.affects(plan.item, document: $0)) ?? true }
                     ?? false)
             if window.projectID == project || physical {
-                if !window.prepareForRelease() { allowed = false }
+                if await !window.prepareForRelease() { allowed = false }
             }
         }
         return allowed
@@ -197,9 +287,9 @@ final class ExternalOpens {
             // keeps editing in one, quitting is off, so the rest only save, without pulling
             // focus away from the window the user chose to stay in.
             if allowed {
-                if !window.prepareWindowClose() { allowed = false }
+                if !window.prepareTermination() { allowed = false }
             } else {
-                window.save()
+                window.saveSync()
             }
         }
         return allowed

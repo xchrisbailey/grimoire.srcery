@@ -1,6 +1,7 @@
 import Foundation
 
-public struct DestructiveLifecyclePlan: Hashable, Sendable {
+public struct DestructiveLifecyclePlan: Hashable, Identifiable, Sendable {
+    public var id: Self { self }
     public enum Action: Hashable, Sendable { case unbind, trash, finishTrash(UUID) }
     public let action: Action
     public let item: URL

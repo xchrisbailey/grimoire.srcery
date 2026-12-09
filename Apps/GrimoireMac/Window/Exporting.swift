@@ -2,6 +2,7 @@ import AppKit
 import CoreTransferable
 import GrimoireCore
 import GrimoireEditor
+import GrimoireShell
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -12,7 +13,7 @@ extension WindowState {
     private var keepsLineBreaks: Bool { !Preferences.shared.strictLineBreaks }
 
     private var exportTitle: String {
-        document?.url.deletingPathExtension().lastPathComponent ?? String(localized: "Untitled")
+        document.map { PageExport.exportTitle(for: $0.url) } ?? String(localized: "Untitled")
     }
 
     /// The page as HTML in the theme on screen now.
@@ -27,7 +28,7 @@ extension WindowState {
     func exportHTML() {
         guard let html = screenHTML(), let url = askWhereToSave(type: .html, extension: "html") else { return }
         do {
-            try Data(html.utf8).write(to: url, options: .atomic)
+            try FileCoordination.writeSync(Data(html.utf8), to: url)
         } catch {
             actions.error = error
         }
@@ -37,7 +38,8 @@ extension WindowState {
         guard let url = askWhereToSave(type: .pdf, extension: "pdf") else { return }
         Task {
             do {
-                try await makePDF().write(to: url, options: .atomic)
+                let pdf = try await makePDF()
+                try await FileCoordination.write(pdf, to: url)
             } catch {
                 actions.error = error
             }
@@ -123,11 +125,7 @@ struct SharedPDF: Transferable {
     static var transferRepresentation: some TransferRepresentation {
         FileRepresentation(exportedContentType: .pdf) { shared in
             let data = try await shared.make()
-            let url = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
-                .appending(path: shared.name + ".pdf")
-            try FileManager.default.createDirectory(
-                at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try data.write(to: url)
+            let url = try PageExport.writeTemporaryFile(data: data, filename: shared.name + ".pdf")
             return SentTransferredFile(url)
         }
     }

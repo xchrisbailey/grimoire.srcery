@@ -23,6 +23,16 @@ public final class MarkdownLayoutFragment: NSTextLayoutFragment {
         fatalError("init(coder:) is not supported")
     }
 
+    /// Returns a `MarkdownLayoutFragment` when `textElement` carries a line decoration, or a
+    /// standard `NSTextLayoutFragment` otherwise.
+    public static func make(for textElement: NSTextElement, theme: EditorTheme) -> NSTextLayoutFragment {
+        guard let decoration = decoration(of: textElement) else {
+            return NSTextLayoutFragment(textElement: textElement, range: textElement.elementRange)
+        }
+        return MarkdownLayoutFragment(
+            textElement: textElement, range: textElement.elementRange, decoration: decoration, theme: theme)
+    }
+
     /// The decoration for a paragraph, if its first character carries one.
     static func decoration(of element: NSTextElement) -> LineDecoration? {
         guard let paragraph = element as? NSTextParagraph, paragraph.attributedString.length > 0 else { return nil }

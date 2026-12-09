@@ -8,8 +8,17 @@ public struct IndexedDocument: Identifiable, Hashable, Sendable {
     public var name: String
     /// The path inside its bound folder, starting with the folder's name: `notes/potions.md`.
     public var path: String
+    /// Whether the page is currently downloaded locally.
+    public var isDownloaded: Bool
 
     public var id: URL { url }
+
+    public init(url: URL, name: String, path: String, isDownloaded: Bool = true) {
+        self.url = url
+        self.name = name
+        self.path = path
+        self.isDownloaded = isDownloaded
+    }
 }
 
 /// One match in a file, with its line for showing in results.
@@ -49,6 +58,9 @@ public final class ProjectIndex {
 
     /// Called each time new or changed files have been read.
     @ObservationIgnored public var onRead: (() -> Void)?
+    /// Returns whether the file at `url` is downloaded locally and safe to index without
+    /// triggering an iCloud download.
+    @ObservationIgnored public var isURLDownloaded: @Sendable (URL) -> Bool = ProjectIndex.isDownloaded
 
     @ObservationIgnored private var texts: [URL: (modified: Date, text: String)] = [:]
     @ObservationIgnored private var reading: Task<Void, Never>?
@@ -66,7 +78,11 @@ public final class ProjectIndex {
                 let relative = full.hasPrefix(rootPath) ? String(full.dropFirst(rootPath.count)) : node.name
                 let path = folder.root.displayName + "/" + relative.trimmingPrefix("/")
                 documents.append(
-                    IndexedDocument(url: node.url, name: node.url.deletingPathExtension().lastPathComponent, path: path)
+                    IndexedDocument(
+                        url: node.url,
+                        name: node.url.deletingPathExtension().lastPathComponent,
+                        path: path,
+                        isDownloaded: node.isDownloaded)
                 )
             }
         }
@@ -75,34 +91,67 @@ public final class ProjectIndex {
         readChanged()
     }
 
-    /// Reads files that are new or changed since they were last read, off the main thread.
+    /// Reads files that are new or changed since they were last read, off the main thread,
+    /// skipping files that aren't downloaded locally.
     private func readChanged() {
         reading?.cancel()
+        let downloadedURLs = Set(documents.filter(\.isDownloaded).map(\.url))
+        let urls = documents.filter(\.isDownloaded).map(\.url)
         let known = texts.mapValues(\.modified)
-        let urls = documents.map(\.url)
-        texts = texts.filter { url, _ in urls.contains(url) }
+        let isDownloaded = isURLDownloaded
+        texts = texts.filter { url, _ in downloadedURLs.contains(url) }
         isReading = true
         reading = Task { [weak self] in
-            let fresh = await Task.detached(priority: .utility) { Self.read(urls, known: known) }.value
+            let worker = Task.detached(priority: .utility) {
+                await Self.read(urls, known: known, isDownloaded: isDownloaded)
+            }
+            let result = await withTaskCancellationHandler {
+                await worker.value
+            } onCancel: {
+                worker.cancel()
+            }
             guard !Task.isCancelled, let self else { return }
-            for (url, entry) in fresh { self.texts[url] = entry }
+            for url in result.evicted { self.texts.removeValue(forKey: url) }
+            for (url, entry) in result.fresh { self.texts[url] = entry }
             self.isReading = false
             self.onRead?()
         }
     }
 
-    private nonisolated static func read(_ urls: [URL], known: [URL: Date]) -> [URL: (modified: Date, text: String)] {
+    /// Returns whether `url` is downloaded locally and safe to read without triggering a download.
+    public nonisolated static func isDownloaded(_ url: URL) -> Bool {
+        FileScanner.isDownloaded(url)
+    }
+
+    private nonisolated static func read(
+        _ urls: [URL], known: [URL: Date], isDownloaded: @Sendable (URL) -> Bool
+    ) async -> (fresh: [URL: (modified: Date, text: String)], evicted: [URL]) {
         var fresh: [URL: (modified: Date, text: String)] = [:]
+        var evicted: [URL] = []
         for url in urls {
             guard !Task.isCancelled else { break }
+            guard isDownloaded(url) else {
+                if known[url] != nil { evicted.append(url) }
+                continue
+            }
             // Not URL resource values: those are cached on the URL and miss later edits.
             let attributes = try? FileManager.default.attributesOfItem(atPath: url.path(percentEncoded: false))
             let modified = attributes?[.modificationDate] as? Date ?? .distantPast
             if let date = known[url], date == modified { continue }
-            guard let data = try? Data(contentsOf: url) else { continue }
-            fresh[url] = (modified, String(decoding: data, as: UTF8.self))
+            guard
+                let entry = try? await FileCoordination.coordinateRead(
+                    at: url,
+                    { actualURL -> (modified: Date, text: String) in
+                        let currentAttributes = try? FileManager.default.attributesOfItem(
+                            atPath: actualURL.path(percentEncoded: false))
+                        let currentModified = currentAttributes?[.modificationDate] as? Date ?? modified
+                        let data = try Data(contentsOf: actualURL)
+                        return (currentModified, String(decoding: data, as: UTF8.self))
+                    })
+            else { continue }
+            fresh[url] = entry
         }
-        return fresh
+        return (fresh, evicted)
     }
 
     /// Waits until every file has been read; for tests and for searching right after opening.

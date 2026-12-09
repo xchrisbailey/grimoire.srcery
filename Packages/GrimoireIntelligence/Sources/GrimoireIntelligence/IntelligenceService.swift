@@ -226,9 +226,18 @@ public enum IntelligenceStatus: Equatable, Sendable {
         case .ready: nil
         case .turnedOff: String(localized: "Intelligence is turned off in Settings.")
         case .turnedOffForProject: String(localized: "Intelligence is turned off for this project.")
-        case .deviceNotEligible: String(localized: "This Mac can't run Apple Intelligence.")
+        case .deviceNotEligible:
+            #if os(macOS)
+            String(localized: "This Mac can't run Apple Intelligence.")
+            #else
+            String(localized: "This iPhone can't run Apple Intelligence.")
+            #endif
         case .appleIntelligenceOff:
+            #if os(macOS)
             String(localized: "Turn on Apple Intelligence in System Settings to use these features.")
+            #else
+            String(localized: "Turn on Apple Intelligence in Settings to use these features.")
+            #endif
         case .downloading: String(localized: "Apple Intelligence is still downloading. Try again in a little while.")
         }
     }
