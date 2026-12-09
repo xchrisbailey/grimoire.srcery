@@ -267,7 +267,7 @@ import Testing
         let scratch = try Scratch()
         let file = try scratch.file("page.md", "saved")
         let versions = VersionStore(folder: scratch.url.appending(path: "Versions"))
-        let document = try await OpenDocument.open(url: file, autosaveDelay: .milliseconds(15))
+        let document = try await OpenDocument.open(url: file, autosaveDelay: .seconds(60))
         defer { document.discard() }
         document.versions = versions
         document.text = "edited locally"
@@ -275,7 +275,7 @@ import Testing
         let lock = NSLock()
         nonisolated(unsafe) var downloaded = true
         document.isURLDownloaded = { _ in lock.withLock { downloaded } }
-        document.evictionGracePeriod = .milliseconds(120)
+        document.evictionGracePeriod = .seconds(2)
 
         // Simulate Remove Download briefly dropping the file from disk before it reappears as undownloaded.
         try await Task.detached {
@@ -288,11 +288,13 @@ import Testing
             if let coordinationError { throw coordinationError }
         }.value
 
-        try await Task.sleep(for: .milliseconds(30))
+        try await until { document.isConfirmingDeletion }
+        #expect(!document.isDeletedElsewhere)
+
         lock.withLock { downloaded = false }
         try Data().write(to: file)
 
-        try await Task.sleep(for: .milliseconds(140))
+        try await until { !document.isConfirmingDeletion }
         #expect(!document.isDeletedElsewhere)
         #expect(document.text == "edited locally")
         #expect(versions.versions(of: file).isEmpty)
