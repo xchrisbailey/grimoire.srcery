@@ -54,6 +54,8 @@ private enum PendingSaveAttempt: CaseIterable, Sendable { case manual, autosave,
     {
         let fixture = try await PendingSaveFixture(rename: rename, separateProject: true)
         defer { fixture.cleanup() }
+        fixture.document.discard()
+        fixture.otherDocument.discard()
         let requester = try await OpenDocument.open(
             url: fixture.moved, autosaveDelay: .seconds(3600),
             authorizeWrite: { try fixture.otherWorkspace.authorizeDocumentSave(at: $0) })
