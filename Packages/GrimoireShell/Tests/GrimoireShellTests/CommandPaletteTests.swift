@@ -225,9 +225,10 @@ import Testing
         #expect(themeLibrary.appearance == .dark)
         #expect(appliedAppearance == [.dark])
 
-        let darkTheme = try #require(themeLibrary.themes.first { $0.isDark })
-        try #require(items.first { $0.id == "theme.\(darkTheme.id)" }).perform()
-        #expect(themeLibrary.darkThemeID == darkTheme.id)
+        let mocha = try #require(themeLibrary.families.first { $0.id == "catppuccin-mocha" })
+        try #require(items.first { $0.id == "theme.\(mocha.id)" }).perform()
+        #expect(themeLibrary.lightThemeID == Theme.latte.id)
+        #expect(themeLibrary.darkThemeID == Theme.mocha.id)
 
         try #require(items.first { $0.id == "app.settings" }).perform()
         #expect(openedSettings == 1)
@@ -239,5 +240,48 @@ import Testing
 
         try #require(items.first { $0.id == "edit.custom" }).perform()
         #expect(platformRan == 1)
+    }
+
+    @Test func themeCommandsOfferOneFamilyCommandAndSetBothSlots() async throws {
+        let scratch = try Scratch()
+        let fixture = try await scratch.makeWindow(files: ["note.md": "Body"])
+        let window = fixture.window
+        defer { window.cleanup() }
+
+        let themeLibrary = ThemeLibrary(
+            folder: scratch.url.appending(path: "themes", directoryHint: .isDirectory), defaults: TestDefaults())
+        let imported = try scratch.file(
+            "night-ink.json", ##"{ "name": "Night Ink", "type": "dark", "colors": {} }"##)
+        try themeLibrary.importThemes(from: imported)
+        themeLibrary.setAppearance(.light)
+
+        let items = CommandPalette.items(for: .incantations, in: window, themeLibrary: themeLibrary)
+        let themeItems = items.filter { $0.id.hasPrefix("theme.") }
+
+        #expect(themeItems.map(\.id) == themeLibrary.families.map { "theme." + $0.id })
+        #expect(
+            themeItems.map(\.title)
+                == themeLibrary.families.map { String(localized: "Theme: \($0.name)") })
+        #expect(themeLibrary.families.first?.name == "Bedrock")
+        #expect(themeItems.last?.title == "Theme: Night Ink")
+
+        let mocha = try #require(themeLibrary.families.first { $0.name == "Catppuccin Mocha" })
+        try #require(themeItems.first { $0.id == "theme." + mocha.id }).perform()
+        #expect(themeLibrary.lightThemeID == Theme.latte.id)
+        #expect(themeLibrary.darkThemeID == Theme.mocha.id)
+        #expect(themeLibrary.appearance == .light)
+
+        let dracula = try #require(themeLibrary.families.first { $0.name == "Dracula" })
+        try #require(themeItems.first { $0.id == "theme." + dracula.id }).perform()
+        #expect(themeLibrary.lightThemeID == Theme.dracula.id)
+        #expect(themeLibrary.darkThemeID == Theme.dracula.id)
+        #expect(themeLibrary.appearance == .light)
+
+        #expect(
+            Set(items.map(\.title)).isSuperset(of: [
+                String(localized: "Appearance: Match System"),
+                String(localized: "Appearance: Light"),
+                String(localized: "Appearance: Dark"),
+            ]))
     }
 }

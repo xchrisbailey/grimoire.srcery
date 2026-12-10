@@ -47,6 +47,10 @@ import Testing
             #expect(!plainIDs.contains(excludedID), "Unexpected Mac-only command \(excludedID)")
         }
 
+        for family in themeLibrary.families {
+            #expect(plainIDs.contains("theme." + family.id), "Missing iPhone theme command \(family.name)")
+        }
+
         #expect(try #require(plainItems.first { $0.id == "spell.h2" }).title == "Insert Heading 2")
         let wordingToggle = try #require(plainItems.first { $0.id == "app.wording" })
         #expect(wordingToggle.title == "Use Magic Wording")
@@ -95,6 +99,11 @@ import Testing
         #expect(window.search.isActive)
         #expect(window.search.scope == .contents)
         #expect(window.preferredCompactColumn == .sidebar)
+
+        let mocha = try #require(themeLibrary.families.first { $0.id == "catppuccin-mocha" })
+        try #require(items.first { $0.id == "theme." + mocha.id }).perform()
+        #expect(themeLibrary.lightThemeID == Theme.latte.id)
+        #expect(themeLibrary.darkThemeID == Theme.mocha.id)
     }
 
     @Test func phoneCommandsIncludeTextAIActionsWhenReadyAndExcludeImageAICommands() async throws {

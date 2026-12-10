@@ -1964,6 +1964,10 @@
     "The trash operation needs repair. Its configuration is unchanged." : {
       "extractionState" : "manual"
     },
+    "Theme: %@" : {
+      "comment" : "plain: incantation that picks a theme family; %@ is the family name",
+      "extractionState" : "manual"
+    },
     "Themes" : {
       "comment" : "plain: heading of the theme list in Settings"
     },
@@ -2131,14 +2135,6 @@
     },
     "Untitled" : {
       "comment" : "plain: name for an export with no file name",
-      "extractionState" : "manual"
-    },
-    "Use %@ in Dark Mode" : {
-      "comment" : "plain: incantation that picks a dark theme; %@ is the theme name",
-      "extractionState" : "manual"
-    },
-    "Use %@ in Light Mode" : {
-      "comment" : "plain: incantation that picks a light theme; %@ is the theme name",
       "extractionState" : "manual"
     },
     "Use a template" : {
