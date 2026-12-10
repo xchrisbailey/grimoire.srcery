@@ -55,3 +55,11 @@ _Avoid_: Magic mode, magic theme, spellbook mode
 **Unresolved folder template assignment**:
 A folder's inactive template choice or opt-out whose folder can no longer be located and which awaits explicit relinking or removal.
 _Avoid_: No template, missing assignment
+
+**Theme**:
+A single light or dark color palette and syntax-highlighting style for the editor and exports (for example, *Bedrock Dark*, *Solarized Light*, or *Dracula*).
+_Avoid_: Variant, swatch, sub-theme
+
+**Theme family**:
+A selectable entry in Appearance settings that holds either a paired light and dark **Theme** (for example, *Bedrock* or *Solarized*) or a single-appearance **Theme** (for example, *Dracula*).
+_Avoid_: Theme pair, theme pack, theme bundle
