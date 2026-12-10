@@ -1,4 +1,3 @@
-#if DEBUG
 import Foundation
 import GrimoireCore
 import GrimoireShell
@@ -28,4 +27,3 @@ final class PreviewAppIconApplier: AppIconApplying {
             applier: PreviewAppIconApplier(currentAlternateIconName: selectedIcon.alternateIconName))
     }
 }
-#endif
