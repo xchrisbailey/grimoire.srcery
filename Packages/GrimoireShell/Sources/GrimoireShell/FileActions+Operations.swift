@@ -99,10 +99,32 @@ public extension FileActions {
 
     func startRegrant(_ folderID: FolderRoot.ID) {
         regrantingFolder = folderID
+        isRegrantingFolder = true
+    }
+
+    func completeRegrantPick(_ result: Result<[URL], any Error>, workspace: Workspace) {
+        let folderID = regrantingFolder
+        regrantingFolder = nil
+        isRegrantingFolder = false
+        switch result {
+        case .success(let urls):
+            guard let folderID, let url = urls.first else { return }
+            finishRegrantPick(for: folderID, url: url, workspace: workspace)
+        case .failure(let error):
+            self.error = error
+        }
+    }
+
+    func cancelRegrant() {
+        regrantingFolder = nil
+        isRegrantingFolder = false
     }
 
     func finishRegrantPick(for folderID: FolderRoot.ID, url: URL, workspace: Workspace) {
         regrantingFolder = nil
+        isRegrantingFolder = false
+        let accessing = url.startAccessingSecurityScopedResource()
+        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
         do {
             let plan = try workspace.prepareRootAccess(to: folderID, with: url)
             if plan.requiresConfirmation {

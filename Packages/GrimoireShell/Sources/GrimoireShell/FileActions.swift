@@ -35,10 +35,7 @@ public final class FileActions {
     public var destructivePlan: DestructiveLifecyclePlan?
     public var destructiveNotice: String?
     public var regrantingFolder: FolderRoot.ID?
-    public var isRegrantingFolder: Bool {
-        get { regrantingFolder != nil }
-        set { if !newValue { regrantingFolder = nil } }
-    }
+    public var isRegrantingFolder = false
     public var pendingRootAccessPlan: RootAccessPlan?
     public var isConfirmingPendingRootAccess: Bool {
         get { pendingRootAccessPlan != nil }

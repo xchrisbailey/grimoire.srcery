@@ -4,7 +4,6 @@ import GrimoireEditor
 import GrimoireIntelligence
 import GrimoireShell
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// Projects and their files: the project switcher on top, one section per project folder,
 /// and "Add a folder" at the foot.
@@ -12,19 +11,9 @@ struct SidebarView: View {
     @Bindable var window: WindowState
 
     var body: some View {
-        let base =
-            sidebarBody
-            .fileImporter(
-                isPresented: $window.isImportingFolder,
-                allowedContentTypes: [.folder],
-                allowsMultipleSelection: window.isAddingFolders
-            ) { result in
-                handleFolderImport(result)
-            }
-
         #if os(iOS)
         @Bindable var search = window.search
-        base
+        sidebarBody
             .searchable(text: $search.query, isPresented: $search.isActive, prompt: Text("Search"))
             .searchScopes($search.scope, activation: .onSearchPresentation) {
                 ForEach(SidebarSearchScope.allCases) { scope in
@@ -45,7 +34,7 @@ struct SidebarView: View {
                 }
             }
         #else
-        base
+        sidebarBody
         #endif
     }
 
@@ -104,37 +93,6 @@ struct SidebarView: View {
             } else {
                 Spacer()
             }
-        }
-    }
-
-    private func handleFolderImport(_ result: Result<[URL], Error>) {
-        let adding = window.isAddingFolders
-        let connecting = window.connectingSyncedFolder
-        let grantingParent = window.isGrantingParentFolder
-        window.isAddingFolders = false
-        window.connectingSyncedFolder = nil
-        window.isGrantingParentFolder = false
-
-        switch result {
-        case .success(let urls):
-            guard !urls.isEmpty else { return }
-            if adding {
-                window.bindFolders(urls)
-            } else if let folder = connecting, let url = urls.first {
-                let accessing = url.startAccessingSecurityScopedResource()
-                Task {
-                    defer { if accessing { url.stopAccessingSecurityScopedResource() } }
-                    await window.connectSyncedFolder(folder.id, url: url)
-                }
-            } else if grantingParent, let url = urls.first {
-                let accessing = url.startAccessingSecurityScopedResource()
-                Task {
-                    defer { if accessing { url.stopAccessingSecurityScopedResource() } }
-                    await window.grantParentFolderAccess(url)
-                }
-            }
-        case .failure(let error):
-            window.actions.error = error
         }
     }
 

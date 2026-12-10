@@ -2,17 +2,108 @@ import Foundation
 import GrimoireCore
 
 public extension WindowState {
-    /// Whether any sidebar folder-picker prompt (`Add Folder`, `Connect…`, or `Parent Folder`)
-    /// is currently active.
-    var isImportingFolder: Bool {
-        get { isAddingFolders || isConnectingSyncedFolder || isGrantingParentFolder }
+    var allowsMultipleFolderImport: Bool { pendingFolderImport == .addFolders }
+
+    var isAddingFolders: Bool {
+        get { pendingFolderImport == .addFolders }
         set {
-            if !newValue {
-                isAddingFolders = false
-                connectingSyncedFolder = nil
-                isGrantingParentFolder = false
+            if newValue {
+                pendingFolderImport = .addFolders
+                isImportingFolder = true
+            } else if pendingFolderImport == .addFolders {
+                pendingFolderImport = nil
+                isImportingFolder = false
             }
         }
+    }
+
+    var isGrantingParentFolder: Bool {
+        get { pendingFolderImport == .grantParentFolder }
+        set {
+            if newValue {
+                pendingFolderImport = .grantParentFolder
+                isImportingFolder = true
+            } else if pendingFolderImport == .grantParentFolder {
+                pendingFolderImport = nil
+                isImportingFolder = false
+            }
+        }
+    }
+
+    var connectingSyncedFolder: SyncedFolder? {
+        get {
+            guard case .connectSyncedFolder(let folder) = pendingFolderImport else { return nil }
+            return folder
+        }
+        set {
+            if let folder = newValue {
+                pendingFolderImport = .connectSyncedFolder(folder)
+                isImportingFolder = true
+            } else if case .connectSyncedFolder = pendingFolderImport {
+                pendingFolderImport = nil
+                isImportingFolder = false
+            }
+        }
+    }
+
+    var isConnectingSyncedFolder: Bool {
+        get { connectingSyncedFolder != nil }
+        set { if !newValue { connectingSyncedFolder = nil } }
+    }
+
+    /// Binds folders picked by the platform file picker to this window's project, then
+    /// offers to alias each new one.
+    func bindFolders(_ urls: [URL]) {
+        guard let projectID else { return }
+        let existing = Set(project?.roots.map(\.id) ?? [])
+        var bound: [FolderRoot] = []
+        for url in urls {
+            let accessing = url.startAccessingSecurityScopedResource()
+            defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+            do {
+                let root = try library.bindFolder(url, to: projectID)
+                if !existing.contains(root.id) { bound.append(root) }
+            } catch {
+                actions.error = error
+            }
+        }
+        actions.offerAliases(for: bound)
+    }
+
+    /// Completes a SwiftUI `fileImporter` pick after SwiftUI dismisses `isImportingFolder`,
+    /// preserving `pendingFolderImport` across dismissal so the picked URLs reach the right flow.
+    func completeFolderImport(_ result: Result<[URL], any Error>) async {
+        let request = pendingFolderImport
+        pendingFolderImport = nil
+        isImportingFolder = false
+
+        switch result {
+        case .success(let urls):
+            guard !urls.isEmpty, let request else { return }
+            switch request {
+            case .addFolders:
+                bindFolders(urls)
+                await projectRootsChanged()
+            case .connectSyncedFolder(let folder):
+                guard let url = urls.first else { return }
+                let accessing = url.startAccessingSecurityScopedResource()
+                defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+                await connectSyncedFolder(folder.id, url: url)
+            case .grantParentFolder:
+                guard let url = urls.first else { return }
+                let accessing = url.startAccessingSecurityScopedResource()
+                defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+                await grantParentFolderAccess(url)
+            }
+        case .failure(let error):
+            actions.error = error
+        }
+    }
+
+    /// Clears a cancelled SwiftUI `fileImporter` folder request.
+    func cancelFolderImport() {
+        pendingFolderImport = nil
+        isImportingFolder = false
     }
 
     /// Asks the platform folder picker (or SwiftUI `fileImporter` via `isGrantingParentFolder`)

@@ -134,4 +134,32 @@ import Testing
         #expect(window.actions.pendingRootAccessPlan == nil)
         #expect(window.project?.root(rootFolder.id)?.name == "notes-second")
     }
+
+    @Test func regrantPickSurvivesSwiftUIDismissalBeforeCompletionAndClearsOnCancel() async throws {
+        let scratch = try Scratch()
+        let fixture = try await scratch.makeWindow()
+        let window = fixture.window
+        let workspace = try #require(window.workspace)
+        defer { window.cleanup() }
+
+        let rootFolder = try #require(workspace.folders.first)
+        let replacement = try scratch.folder("notes-regranted")
+
+        window.actions.startRegrant(rootFolder.id)
+        #expect(window.actions.isRegrantingFolder)
+        #expect(window.actions.regrantingFolder == rootFolder.id)
+
+        // SwiftUI fileImporter sets isPresented = false before calling onCompletion.
+        window.actions.isRegrantingFolder = false
+        window.actions.completeRegrantPick(.success([replacement]), workspace: workspace)
+
+        #expect(window.actions.regrantingFolder == nil)
+        #expect(window.project?.root(rootFolder.id)?.name == "notes-regranted")
+
+        window.actions.startRegrant(rootFolder.id)
+        window.actions.isRegrantingFolder = false
+        window.actions.cancelRegrant()
+        #expect(window.actions.regrantingFolder == nil)
+        #expect(window.project?.root(rootFolder.id)?.name == "notes-regranted")
+    }
 }

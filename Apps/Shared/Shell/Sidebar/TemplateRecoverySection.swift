@@ -13,6 +13,7 @@ struct TemplateRecoverySection: View {
     let actions: FileActions
 
     @State private var locatingAssignment: FolderTemplateAssignment?
+    @State private var isLocatingAssignment = false
     @State private var pendingRecoveryPlan: TemplateRecoveryPlan?
 
     var body: some View {
@@ -42,24 +43,28 @@ struct TemplateRecoverySection: View {
             .controlSize(.small)
         }
         .fileImporter(
-            isPresented: Binding(
-                get: { locatingAssignment != nil },
-                set: { if !$0 { locatingAssignment = nil } }),
+            isPresented: $isLocatingAssignment,
             allowedContentTypes: [.folder],
-            allowsMultipleSelection: false
-        ) { result in
-            guard let assignment = locatingAssignment else { return }
-            locatingAssignment = nil
-            switch result {
-            case .success(let urls):
-                guard let url = urls.first else { return }
-                let accessing = url.startAccessingSecurityScopedResource()
-                defer { if accessing { url.stopAccessingSecurityScopedResource() } }
-                recover(assignment, locating: url)
-            case .failure(let error):
-                actions.error = error
+            allowsMultipleSelection: false,
+            onCompletion: { result in
+                guard let assignment = locatingAssignment else { return }
+                locatingAssignment = nil
+                isLocatingAssignment = false
+                switch result {
+                case .success(let urls):
+                    guard let url = urls.first else { return }
+                    let accessing = url.startAccessingSecurityScopedResource()
+                    defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+                    recover(assignment, locating: url)
+                case .failure(let error):
+                    actions.error = error
+                }
+            },
+            onCancellation: {
+                locatingAssignment = nil
+                isLocatingAssignment = false
             }
-        }
+        )
         .alert(
             pendingRecoveryPlan?.destination == nil
                 ? String(localized: "Remove Assignment") : String(localized: "Locate Folder…"),
@@ -99,6 +104,7 @@ struct TemplateRecoverySection: View {
         recover(assignment, locating: url)
         #else
         locatingAssignment = assignment
+        isLocatingAssignment = true
         #endif
     }
 

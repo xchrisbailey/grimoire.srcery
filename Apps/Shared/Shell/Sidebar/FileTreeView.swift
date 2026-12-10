@@ -95,18 +95,14 @@ struct FileTreeView: View {
         .fileImporter(
             isPresented: $actions.isRegrantingFolder,
             allowedContentTypes: [.folder],
-            allowsMultipleSelection: false
-        ) { result in
-            guard let folderID = actions.regrantingFolder else { return }
-            actions.regrantingFolder = nil
-            switch result {
-            case .success(let urls):
-                guard let url = urls.first else { return }
-                actions.finishRegrantPick(for: folderID, url: url, workspace: workspace)
-            case .failure(let error):
-                actions.error = error
+            allowsMultipleSelection: false,
+            onCompletion: { result in
+                actions.completeRegrantPick(result, workspace: workspace)
+            },
+            onCancellation: {
+                actions.cancelRegrant()
             }
-        }
+        )
         .alert(
             "Carry Content Templates to a Different Folder?",
             isPresented: $actions.isConfirmingPendingRootAccess,

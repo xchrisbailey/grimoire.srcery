@@ -44,6 +44,12 @@ public struct VersionBrowserTarget: Identifiable {
 /// the document being edited. One project per window, one document per window.
 @MainActor @Observable
 public final class WindowState {
+    public enum FolderImportKind: Equatable, Sendable {
+        case addFolders
+        case connectSyncedFolder(SyncedFolder)
+        case grantParentFolder
+    }
+
     public enum ProjectPrompt: Equatable, Sendable {
         case new
         case rename(Project.ID)
@@ -90,13 +96,8 @@ public final class WindowState {
         get { projectPrompt != nil }
         set { if !newValue { projectPrompt = nil } }
     }
-    public var isAddingFolders = false
-    public var isGrantingParentFolder = false
-    public var connectingSyncedFolder: SyncedFolder?
-    public var isConnectingSyncedFolder: Bool {
-        get { connectingSyncedFolder != nil }
-        set { if !newValue { connectingSyncedFolder = nil } }
-    }
+    public var isImportingFolder = false
+    public var pendingFolderImport: FolderImportKind?
     public var showsSettings = false
     public var focusMode = false
     /// Preview or Raw for the open file. Each file remembers its own.
@@ -290,23 +291,6 @@ public final class WindowState {
             precondition(transitioned, "A prepared project deletion must retire its saved documents")
         }
         return true
-    }
-
-    /// Binds folders picked by the platform file picker to this window's project, then
-    /// offers to alias each new one.
-    public func bindFolders(_ urls: [URL]) {
-        guard let projectID else { return }
-        let existing = Set(project?.roots.map(\.id) ?? [])
-        var bound: [FolderRoot] = []
-        for url in urls {
-            do {
-                let root = try library.bindFolder(url, to: projectID)
-                if !existing.contains(root.id) { bound.append(root) }
-            } catch {
-                actions.error = error
-            }
-        }
-        actions.offerAliases(for: bound)
     }
 
     /// Focus mode shows only the editor: the sidebar and toolbar step away until esc.

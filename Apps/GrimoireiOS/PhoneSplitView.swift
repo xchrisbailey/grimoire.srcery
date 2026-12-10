@@ -2,6 +2,7 @@ import Bedrock
 import GrimoireCore
 import GrimoireShell
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The adaptive two-column iPhone shell: sidebar and page side by side when unfolded,
 /// collapsing to a stack when folded without branching on size class.
@@ -55,6 +56,17 @@ struct PhoneSplitView: View {
                 palette: palette,
                 onSelect: handlePaletteSelection)
         }
+        .fileImporter(
+            isPresented: $window.isImportingFolder,
+            allowedContentTypes: [.folder],
+            allowsMultipleSelection: window.allowsMultipleFolderImport,
+            onCompletion: { result in
+                Task { await window.completeFolderImport(result) }
+            },
+            onCancellation: {
+                window.cancelFolderImport()
+            }
+        )
     }
 
     private func handlePaletteSelection(_ item: PaletteItem) {
