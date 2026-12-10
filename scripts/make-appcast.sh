@@ -34,13 +34,23 @@ cp "$dmg" "$archives/"
 mkdir -p "$out"
 rm -f "$out/appcast.xml"
 
-if [ -n "${SPARKLE_PRIVATE_KEY:-}" ]; then
-  printf '%s' "$SPARKLE_PRIVATE_KEY" | "$bin/generate_appcast" --ed-key-file - \
-    --download-url-prefix "$download_prefix" -o "$out/appcast.xml" "$archives"
-else
-  "$bin/generate_appcast" --account "${SPARKLE_ACCOUNT:-ed25519}" \
-    --download-url-prefix "$download_prefix" -o "$out/appcast.xml" "$archives"
-fi
+run_generate_appcast() {
+  if [ -n "${SPARKLE_PRIVATE_KEY:-}" ]; then
+    printf '%s' "$SPARKLE_PRIVATE_KEY" | "$bin/generate_appcast" --ed-key-file - \
+      --download-url-prefix "$download_prefix" -o "$out/appcast.xml" "$archives"
+  else
+    "$bin/generate_appcast" --account "${SPARKLE_ACCOUNT:-ed25519}" \
+      --download-url-prefix "$download_prefix" -o "$out/appcast.xml" "$archives"
+  fi
+}
+
+attempt=0
+until run_generate_appcast; do
+  attempt=$((attempt + 1))
+  [ "$attempt" -lt 3 ] || exit 1
+  rm -rf "$HOME/Library/Caches/Sparkle_generate_appcast" "$out/appcast.xml"
+  sleep 2
+done
 
 # generate_appcast links release notes from files beside the archive; this feed
 # links the release's own page instead, so add that link to the item.
