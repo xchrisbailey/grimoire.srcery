@@ -252,16 +252,14 @@ extension CommandPalette {
         themeLibrary: ThemeLibrary = .shared,
         applyAppearance: ((AppearanceMode) -> Void)? = nil
     ) -> [PaletteItem] {
-        var items = themeLibrary.themes.map { theme in
+        var items = themeLibrary.families.map { family in
             PaletteItem(
-                id: "theme." + theme.id,
-                title: theme.isDark
-                    ? String(localized: "Use \(theme.name) in Dark Mode")
-                    : String(localized: "Use \(theme.name) in Light Mode"),
+                id: "theme." + family.id,
+                title: String(localized: "Theme: \(family.name)"),
                 icon: "paintpalette",
                 keywords: "theme"
             ) {
-                if theme.isDark { themeLibrary.setDarkTheme(theme.id) } else { themeLibrary.setLightTheme(theme.id) }
+                themeLibrary.selectFamily(family)
             }
         }
         let modes: [(AppearanceMode, String)] = [

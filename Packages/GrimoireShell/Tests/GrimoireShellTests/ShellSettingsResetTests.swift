@@ -86,6 +86,25 @@ import Testing
         #expect(macPrefs.appIcon == .inkTome)
     }
 
+    @Test func resetAppearanceRestoresBedrockFamilyAndKeepsAppearanceInSystemMode() throws {
+        let scratch = try Scratch()
+        let defaults = TestDefaults()
+        let preferences = Preferences(defaults: defaults)
+        let themes = ThemeLibrary(
+            folder: scratch.url.appending(path: "themes", directoryHint: .isDirectory),
+            defaults: defaults)
+        let mocha = try #require(themes.families.first { $0.id == "catppuccin-mocha" })
+        themes.selectFamily(mocha)
+        themes.setAppearance(.dark)
+
+        ShellSettings.resetAppearance(preferences, themes: themes, capabilities: .macOS)
+
+        #expect(themes.appearance == .system)
+        #expect(themes.lightThemeID == Theme.bedrockLight.id)
+        #expect(themes.darkThemeID == Theme.bedrockDark.id)
+        #expect(themes.activeFamily(isDark: true).id == "bedrock")
+    }
+
     @Test func resetAppearanceWithAppIconControllerTriggersApplierAndRestoresInkTome() async throws {
         let scratch = try Scratch()
         let defaults = TestDefaults()
