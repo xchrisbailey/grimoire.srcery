@@ -11,12 +11,7 @@ struct AppIconGrid: View {
     var body: some View {
         if columnCount == 4 {
             HStack(alignment: .top, spacing: Space.s2) {
-                ForEach(AppIcon.allCases) { icon in
-                    AppIconTile(icon: icon, isSelected: selectedIcon == icon) {
-                        onSelect(icon)
-                    }
-                    .frame(minWidth: 72, maxWidth: .infinity)
-                }
+                tiles(minWidth: 72)
             }
         } else {
             LazyVGrid(
@@ -26,12 +21,17 @@ struct AppIconGrid: View {
                 ),
                 spacing: Space.s3
             ) {
-                ForEach(AppIcon.allCases) { icon in
-                    AppIconTile(icon: icon, isSelected: selectedIcon == icon) {
-                        onSelect(icon)
-                    }
-                }
+                tiles(minWidth: nil)
             }
+        }
+    }
+
+    private func tiles(minWidth: CGFloat?) -> some View {
+        ForEach(AppIcon.allCases) { icon in
+            AppIconTile(icon: icon, isSelected: selectedIcon == icon) {
+                onSelect(icon)
+            }
+            .frame(minWidth: minWidth, maxWidth: .infinity)
         }
     }
 }

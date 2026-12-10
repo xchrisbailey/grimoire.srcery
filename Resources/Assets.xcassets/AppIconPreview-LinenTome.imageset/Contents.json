@@ -3,6 +3,16 @@
     {
       "filename": "AppIconPreview-LinenTome.png",
       "idiom": "universal"
+    },
+    {
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ],
+      "filename": "AppIconPreview-LinenTome-Dark.png",
+      "idiom": "universal"
     }
   ],
   "info": {

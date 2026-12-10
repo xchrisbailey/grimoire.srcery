@@ -3,6 +3,16 @@
     {
       "filename": "AppIconPreview-OpenFolio.png",
       "idiom": "universal"
+    },
+    {
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ],
+      "filename": "AppIconPreview-OpenFolio-Dark.png",
+      "idiom": "universal"
     }
   ],
   "info": {

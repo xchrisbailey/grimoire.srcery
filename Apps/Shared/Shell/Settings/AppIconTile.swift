@@ -17,15 +17,15 @@ struct AppIconTile: View {
                     .resizable()
                     .scaledToFit()
                     .frame(width: 56, height: 56)
-                    .clipShape(.rect(cornerRadius: Radius.lg))
+                    .clipShape(.rect(cornerRadius: Radius.md))
                     .overlay {
-                        RoundedRectangle(cornerRadius: Radius.lg)
+                        RoundedRectangle(cornerRadius: Radius.md)
                             .strokeBorder(Colors.border, lineWidth: 1)
                     }
                     .padding(Space.s1)
                     .overlay {
                         if isSelected {
-                            RoundedRectangle(cornerRadius: Radius.xl)
+                            RoundedRectangle(cornerRadius: Radius.lg)
                                 .strokeBorder(Colors.primary, lineWidth: 2)
                         }
                     }
@@ -33,13 +33,12 @@ struct AppIconTile: View {
 
                 Text(icon.displayName)
                     .bedrockType(.caption)
-                    .bold(isSelected)
                     .foregroundStyle(isSelected ? Colors.text : Colors.textMuted)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .top)
-            .contentShape(.rect)
+            .contentShape(.rect(cornerRadius: Radius.md))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(icon.displayName)

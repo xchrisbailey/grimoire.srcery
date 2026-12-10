@@ -202,13 +202,20 @@ public enum ShellSettings {
     public static func resetAppearance(
         _ preferences: Preferences,
         themes: ThemeLibrary,
-        capabilities: PlatformSettingsCapabilities = .current
+        capabilities: PlatformSettingsCapabilities = .current,
+        appIconController: AppIconController? = nil
     ) {
         themes.setAppearance(.system)
         themes.setLightTheme(Theme.bedrockLight.id)
         themes.setDarkTheme(Theme.bedrockDark.id)
         preferences.usesMagicWording = false
-        preferences.appIcon = .inkTome
+        if let appIconController {
+            Task { @MainActor in
+                await appIconController.resetToDefault()
+            }
+        } else {
+            preferences.appIcon = .inkTome
+        }
         if capabilities.showsFontAndTextSize {
             preferences.resetFonts()
         }
@@ -254,7 +261,8 @@ public enum ShellSettings {
         _ section: SettingsSection,
         preferences: Preferences,
         themes: ThemeLibrary,
-        capabilities: PlatformSettingsCapabilities = .current
+        capabilities: PlatformSettingsCapabilities = .current,
+        appIconController: AppIconController? = nil
     ) {
         switch section {
         case .general:
@@ -262,7 +270,11 @@ public enum ShellSettings {
         case .editor:
             resetEditor(preferences, capabilities: capabilities)
         case .appearance:
-            resetAppearance(preferences, themes: themes, capabilities: capabilities)
+            resetAppearance(
+                preferences,
+                themes: themes,
+                capabilities: capabilities,
+                appIconController: appIconController)
         case .spelling:
             resetSpelling(preferences, capabilities: capabilities)
         case .intelligence:
@@ -281,10 +293,16 @@ public enum ShellSettings {
     public static func resetAll(
         _ preferences: Preferences,
         themes: ThemeLibrary,
-        capabilities: PlatformSettingsCapabilities = .current
+        capabilities: PlatformSettingsCapabilities = .current,
+        appIconController: AppIconController? = nil
     ) {
         for section in SettingsSection.visibleSections(for: capabilities) {
-            reset(section, preferences: preferences, themes: themes, capabilities: capabilities)
+            reset(
+                section,
+                preferences: preferences,
+                themes: themes,
+                capabilities: capabilities,
+                appIconController: appIconController)
         }
     }
 

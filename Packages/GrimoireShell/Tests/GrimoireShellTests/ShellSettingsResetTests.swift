@@ -86,6 +86,31 @@ import Testing
         #expect(macPrefs.appIcon == .inkTome)
     }
 
+    @Test func resetAppearanceWithAppIconControllerTriggersApplierAndRestoresInkTome() async throws {
+        let scratch = try Scratch()
+        let defaults = TestDefaults()
+        let preferences = Preferences(defaults: defaults)
+        preferences.appIcon = .obsidianSpine
+        let themes = ThemeLibrary(
+            folder: scratch.url.appending(path: "themes", directoryHint: .isDirectory),
+            defaults: defaults)
+        let applier = SpyAppIconApplier(currentAlternateIconName: AppIcon.obsidianSpine.alternateIconName)
+        let controller = AppIconController(preferences: preferences, applier: applier)
+
+        ShellSettings.resetAppearance(
+            preferences,
+            themes: themes,
+            capabilities: .macOS,
+            appIconController: controller)
+
+        try await until {
+            applier.appliedIcons == [.inkTome]
+                && controller.selectedIcon == .inkTome
+                && preferences.appIcon == .inkTome
+        }
+        #expect(applier.currentAlternateIconName == nil)
+    }
+
     private func customizeAllSettings(_ prefs: Preferences, _ themes: ThemeLibrary) {
         prefs.opensInRaw = true
         prefs.restoresLastSession = false
@@ -188,5 +213,20 @@ import Testing
         #expect(!prefs.textReplacement)
         #expect(prefs.altText == .always)
         #expect(prefs.shortcut(for: .save) == KeyCombo("y", [.control, .command]))
+    }
+}
+
+@MainActor
+private final class SpyAppIconApplier: AppIconApplying {
+    var currentAlternateIconName: String?
+    var appliedIcons: [AppIcon] = []
+
+    init(currentAlternateIconName: String? = nil) {
+        self.currentAlternateIconName = currentAlternateIconName
+    }
+
+    func apply(_ icon: AppIcon) async throws {
+        appliedIcons.append(icon)
+        currentAlternateIconName = icon.alternateIconName
     }
 }

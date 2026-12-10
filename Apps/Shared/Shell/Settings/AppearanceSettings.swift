@@ -229,13 +229,14 @@ struct AppearanceSettings: View {
     }
 
     private func restoreDefaults() {
-        ShellSettings.resetAppearance(preferences, themes: themes, capabilities: capabilities)
+        ShellSettings.resetAppearance(
+            preferences,
+            themes: themes,
+            capabilities: capabilities,
+            appIconController: appIconController)
         #if os(macOS)
         themes.applyAppearance()
         #endif
-        Task {
-            await appIconController.resetToDefault()
-        }
     }
 
     #if os(macOS)

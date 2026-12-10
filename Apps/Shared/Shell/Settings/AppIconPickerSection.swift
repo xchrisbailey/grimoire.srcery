@@ -22,20 +22,11 @@ struct AppIconPickerSection: View {
                 .foregroundStyle(Colors.text)
 
             if prefersTwoColumnGrid {
-                AppIconGrid(
-                    columnCount: 2,
-                    selectedIcon: controller.selectedIcon,
-                    onSelect: select)
+                grid(columns: 2)
             } else {
                 ViewThatFits(in: .horizontal) {
-                    AppIconGrid(
-                        columnCount: 4,
-                        selectedIcon: controller.selectedIcon,
-                        onSelect: select)
-                    AppIconGrid(
-                        columnCount: 2,
-                        selectedIcon: controller.selectedIcon,
-                        onSelect: select)
+                    grid(columns: 4)
+                    grid(columns: 2)
                 }
             }
 
@@ -50,6 +41,13 @@ struct AppIconPickerSection: View {
         } message: { message in
             Text(message)
         }
+    }
+
+    private func grid(columns: Int) -> some View {
+        AppIconGrid(
+            columnCount: columns,
+            selectedIcon: controller.selectedIcon,
+            onSelect: select)
     }
 
     private func select(_ icon: AppIcon) {

@@ -3,6 +3,16 @@
     {
       "filename": "AppIconPreview-ObsidianSpine.png",
       "idiom": "universal"
+    },
+    {
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ],
+      "filename": "AppIconPreview-ObsidianSpine-Dark.png",
+      "idiom": "universal"
     }
   ],
   "info": {
