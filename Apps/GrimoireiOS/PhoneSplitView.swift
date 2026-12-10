@@ -117,6 +117,7 @@ struct PhoneSplitView: View {
 #Preview("Split View (Light)") {
     let controller = PhoneLibraryController()
     PhoneSplitView(controller: controller, window: controller.makeWindow())
+        .environment(PreviewAppIconApplier.makeController())
         .tint(Colors.primary)
         .bedrockFontSet(.geist)
         .environment(\.colorScheme, .light)
@@ -125,6 +126,7 @@ struct PhoneSplitView: View {
 #Preview("Split View (Dark)") {
     let controller = PhoneLibraryController()
     PhoneSplitView(controller: controller, window: controller.makeWindow())
+        .environment(PreviewAppIconApplier.makeController())
         .tint(Colors.primary)
         .bedrockFontSet(.geist)
         .environment(\.colorScheme, .dark)

@@ -12,6 +12,7 @@ import AppKit
 /// Settings › Appearance: light or dark, the fonts, the theme for each appearance, and
 /// themes borrowed from VS Code.
 struct AppearanceSettings: View {
+    @Environment(AppIconController.self) private var appIconController
     @State private var themes = ThemeLibrary.shared
     @State private var preferences = Preferences.shared
     @State private var isDropTargeted = false
@@ -60,6 +61,8 @@ struct AppearanceSettings: View {
             #if os(macOS)
             .fixedSize()
             #endif
+
+            AppIconPickerSection()
 
             #if os(macOS)
             if capabilities.showsFontAndTextSize {
@@ -230,6 +233,9 @@ struct AppearanceSettings: View {
         #if os(macOS)
         themes.applyAppearance()
         #endif
+        Task {
+            await appIconController.resetToDefault()
+        }
     }
 
     #if os(macOS)
@@ -257,4 +263,22 @@ struct AppearanceSettings: View {
         var title: String
         var message: String
     }
+}
+
+#Preview("Appearance Settings (Light)") {
+    AppearanceSettings()
+        .background(Colors.bg)
+        .tint(Colors.primary)
+        .bedrockFontSet(.geist)
+        .environment(PreviewAppIconApplier.makeController())
+        .environment(\.colorScheme, .light)
+}
+
+#Preview("Appearance Settings (Dark)") {
+    AppearanceSettings()
+        .background(Colors.bg)
+        .tint(Colors.primary)
+        .bedrockFontSet(.geist)
+        .environment(PreviewAppIconApplier.makeController(selectedIcon: .linenTome))
+        .environment(\.colorScheme, .dark)
 }

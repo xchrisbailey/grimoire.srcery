@@ -40,11 +40,13 @@ struct PhoneSettingsSheet: View {
 #Preview("Settings Sheet (Light)") {
     PhoneSettingsSheet()
         .environment(ProjectLibrary())
+        .environment(PreviewAppIconApplier.makeController())
         .environment(\.colorScheme, .light)
 }
 
 #Preview("Settings Sheet (Dark)") {
     PhoneSettingsSheet()
         .environment(ProjectLibrary())
+        .environment(PreviewAppIconApplier.makeController())
         .environment(\.colorScheme, .dark)
 }
