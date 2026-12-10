@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the SVG masters of the ink tome mark and the Icon Composer layer.
+"""Writes the SVG masters of the ink tome mark.
 
 The drawing is the brand book's `m-tome` symbol (64x64), with its CSS classes
 resolved to Catppuccin Mocha (dark) or Latte (light).
@@ -41,12 +41,3 @@ def svg(body, view_box, size):
 
 for name, colors in PALETTES.items():
     (BRAND / f"mark-{name}.svg").write_text(svg(tome(colors), "0 0 64 64", 64))
-
-# Icon Composer layers: the mark fills 68% of the 1024pt canvas, as in the brand book.
-side = 64 / 0.68
-inset = (side - 64) / 2
-icon_assets = BRAND / "Grimoire.icon" / "Assets"
-icon_assets.mkdir(parents=True, exist_ok=True)
-for name, colors in PALETTES.items():
-    (icon_assets / f"tome-{name}.svg").write_text(
-        svg(tome(colors), f"{-inset:.3f} {-inset:.3f} {side:.3f} {side:.3f}", 1024))

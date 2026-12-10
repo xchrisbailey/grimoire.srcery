@@ -79,6 +79,11 @@ public final class Preferences {
     /// The user's chosen vocabulary, derived from `usesMagicWording`.
     public var wording: Wording { usesMagicWording ? .magic : .plain }
 
+    // MARK: Appearance
+
+    /// Per-device app icon selection; intentionally excluded from project sync.
+    public var appIcon: AppIcon { didSet { save(appIcon.rawValue, Key.appIcon) } }
+
     // MARK: Fonts
 
     /// The prose font's family, "Geist" by default.
@@ -209,6 +214,7 @@ public final class Preferences {
         static let allowsPrivateCloud = "settings.allowsPrivateCloud"
         static let altText = "settings.altText"
         static let usesMagicWording = "settings.usesMagicWording"
+        static let appIcon = "settings.appIcon"
     }
 
     /// The system's own Keyboard settings, which the substitutions start from.
@@ -255,10 +261,7 @@ public final class Preferences {
         showsLineNumbers = defaults.object(forKey: Key.showsLineNumbers) as? Bool ?? false
         tabWidth = defaults.object(forKey: Key.tabWidth) as? Int ?? 4
         indentsWithTabs = defaults.object(forKey: Key.indentsWithTabs) as? Bool ?? false
-        shortcutOverrides =
-            defaults.data(forKey: Key.shortcuts).flatMap {
-                try? JSONDecoder().decode([ShortcutAction: KeyCombo].self, from: $0)
-            } ?? [:]
+        shortcutOverrides = Self.decodeShortcuts(from: defaults)
         checksSpelling = defaults.object(forKey: Key.checksSpelling) as? Bool ?? true
         checksGrammar = defaults.object(forKey: Key.checksGrammar) as? Bool ?? true
         func system(_ key: String) -> Bool { defaults.object(forKey: key) as? Bool ?? true }
@@ -270,6 +273,7 @@ public final class Preferences {
         allowsPrivateCloud = defaults.object(forKey: Key.allowsPrivateCloud) as? Bool ?? false
         altText = defaults.string(forKey: Key.altText).flatMap(AltTextMode.init) ?? .ask
         usesMagicWording = defaults.object(forKey: Key.usesMagicWording) as? Bool ?? false
+        appIcon = defaults.string(forKey: Key.appIcon).flatMap(AppIcon.init(rawValue:)) ?? .defaultIcon
     }
 
     /// Puts the fonts and sizes back to Geist and Geist Mono at the brand sizes.
@@ -328,6 +332,12 @@ public final class Preferences {
         if !syncObservers.contains(where: { $0.observer === observer }) {
             syncObservers.append(WeakSettingsObserver(observer: observer))
         }
+    }
+
+    private static func decodeShortcuts(from defaults: UserDefaults) -> [ShortcutAction: KeyCombo] {
+        defaults.data(forKey: Key.shortcuts).flatMap {
+            try? JSONDecoder().decode([ShortcutAction: KeyCombo].self, from: $0)
+        } ?? [:]
     }
 
     private func save(_ value: Any, _ key: String) {

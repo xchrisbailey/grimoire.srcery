@@ -2,12 +2,16 @@ import AppKit
 import Bedrock
 import GrimoireCore
 import GrimoireEditor
+import GrimoireShell
 import SwiftUI
 
 @main
 struct GrimoireMacApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var library = ExternalOpens.shared.library
+    @State private var appIconController = AppIconController(
+        preferences: .shared,
+        applier: MacAppIconApplier())
     @Environment(\.openWindow) private var openWindow
     @State private var updater = AppUpdater()
 
@@ -24,8 +28,10 @@ struct GrimoireMacApp: App {
         WindowGroup(id: "project") {
             ContentView()
                 .environment(library)
+                .environment(appIconController)
                 .tint(Colors.primary)
                 .bedrockFontSet(.geist)
+                .task(restoreAppIcon)
         }
         // Files from Finder are routed by `ExternalOpens`; SwiftUI would open a window for each.
         .handlesExternalEvents(matching: [])
@@ -41,9 +47,16 @@ struct GrimoireMacApp: App {
         Settings {
             SettingsView()
                 .environment(library)
+                .environment(appIconController)
                 .tint(Colors.primary)
                 .bedrockFontSet(.geist)
+                .task(restoreAppIcon)
         }
+    }
+
+    @Sendable
+    private func restoreAppIcon() async {
+        await appIconController.restoreOnLaunch()
     }
 }
 

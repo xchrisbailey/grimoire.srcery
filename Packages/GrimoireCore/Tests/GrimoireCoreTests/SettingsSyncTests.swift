@@ -174,6 +174,7 @@ private func expectConfiguredSharedSettings(_ prefs: Preferences, _ themes: Them
         env.macPrefs.focusDimming = false
         env.macPrefs.focusUnit = .sentence
         env.macPrefs.altText = .always
+        env.macPrefs.appIcon = .openFolio
         env.macPrefs.setShortcut(KeyCombo("y", [.control, .command]), for: .save)
 
         #expect(env.phonePrefs.proseSize == 15.5)
@@ -183,6 +184,7 @@ private func expectConfiguredSharedSettings(_ prefs: Preferences, _ themes: Them
         #expect(env.phonePrefs.focusDimming)
         #expect(env.phonePrefs.focusUnit == .paragraph)
         #expect(env.phonePrefs.altText == .ask)
+        #expect(env.phonePrefs.appIcon == .inkTome)
         #expect(env.phonePrefs.shortcutOverrides.isEmpty)
 
         let keys = Set(env.macKVS.dictionaryRepresentation().keys)
@@ -193,6 +195,7 @@ private func expectConfiguredSharedSettings(_ prefs: Preferences, _ themes: Them
         #expect(!keys.contains("settings.focusDimming"))
         #expect(!keys.contains("settings.focusUnit"))
         #expect(!keys.contains("settings.altText"))
+        #expect(!keys.contains("settings.appIcon"))
         #expect(!keys.contains("settings.shortcuts"))
     }
 
@@ -322,5 +325,35 @@ private func expectConfiguredSharedSettings(_ prefs: Preferences, _ themes: Them
         // Now simulate external change via explicit key update:
         standaloneKVS.applyExternalChanges(["settings.typewriterScrolling": Data(#"{"value":true}"#.utf8)])
         #expect(prefs.typewriterScrolling)
+    }
+
+    @Test func appIconStaysPerDeviceAndIgnoresExternalSyncUpdates() throws {
+        let scratch = try Scratch()
+        let cloud = InMemoryKeyValueCloud()
+        let remoteIconPayload = Data(#"{"value":"openFolio"}"#.utf8)
+
+        let seedKVS = InMemoryKeyValueStore(cloud: cloud)
+        seedKVS.set(remoteIconPayload, forKey: "settings.appIcon")
+        seedKVS.synchronize()
+
+        let env = makeSyncedSettings(
+            scratch: scratch,
+            cloud: cloud,
+            configureMac: { prefs, _ in prefs.appIcon = .obsidianSpine },
+            configurePhone: { prefs, _ in prefs.appIcon = .linenTome })
+
+        // Initial sync never overwrites either device's local appIcon.
+        #expect(env.macPrefs.appIcon == .obsidianSpine)
+        #expect(env.phonePrefs.appIcon == .linenTome)
+
+        // Changing appIcon on Mac does not write to KVS or affect iPhone.
+        env.macPrefs.appIcon = .inkTome
+        #expect(env.phonePrefs.appIcon == .linenTome)
+        #expect(env.macKVS.data(forKey: "settings.appIcon") == remoteIconPayload)
+
+        // External KVS change for settings.appIcon never overwrites local choices.
+        env.phoneKVS.applyExternalChanges(["settings.appIcon": remoteIconPayload])
+        #expect(env.macPrefs.appIcon == .inkTome)
+        #expect(env.phonePrefs.appIcon == .linenTome)
     }
 }

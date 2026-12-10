@@ -143,6 +143,19 @@ struct PhoneSettingsTests {
             _ = PhoneSettingsSectionView(section: section)
         }
     }
+
+    @Test func appIconControllerReconcilesWithSystemApplierOnIOS() {
+        let defaults = TestUserDefaults()
+        let prefs = Preferences(defaults: defaults)
+        prefs.appIcon = .linenTome
+        let applier = IOSAppIconApplier()
+        let controller = AppIconController(preferences: prefs, applier: applier)
+
+        controller.reconcileWithSystem()
+        let expected = AppIcon(alternateIconName: applier.currentAlternateIconName)
+        #expect(controller.selectedIcon == expected)
+        #expect(prefs.appIcon == expected)
+    }
 }
 
 private final class TestScratch {

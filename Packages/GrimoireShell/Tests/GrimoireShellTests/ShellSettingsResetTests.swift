@@ -25,6 +25,7 @@ import Testing
         _ = (macSync, phoneSync)
 
         customizeAllSettings(macPrefs, macThemes)
+        phonePrefs.appIcon = .openFolio
 
         // Resetting only General on iOS leaves New Pages untouched since New Pages is separate on iOS.
         ShellSettings.resetGeneral(phonePrefs, capabilities: .iOS)
@@ -37,6 +38,8 @@ import Testing
         ShellSettings.resetAll(phonePrefs, themes: phoneThemes, capabilities: .iOS)
         expectVisibleIOSDefaults(macPrefs, macThemes)
         expectMacOnlySettingsPreserved(macPrefs)
+        #expect(phonePrefs.appIcon == .inkTome)
+        #expect(macPrefs.appIcon == .obsidianSpine)
     }
 
     @Test func choosingBuiltInThemeOnIOSSyncsWhileKeepingOtherMissingImportedThemeIntact() throws {
@@ -72,6 +75,7 @@ import Testing
             ShellSettings.effectiveThemeIDs(in: phoneThemes)
                 == (light: Theme.latte.id, dark: Theme.bedrockDark.id))
 
+        macPrefs.appIcon = .linenTome
         ShellSettings.resetAll(macPrefs, themes: macThemes, capabilities: .macOS)
         #expect(macThemes.lightThemeID == Theme.bedrockLight.id)
         #expect(macThemes.darkThemeID == Theme.bedrockDark.id)
@@ -79,6 +83,32 @@ import Testing
         #expect(macPrefs.proseFont == Preferences.defaultProseFont)
         #expect(macPrefs.textReplacement)
         #expect(macPrefs.altText == .ask)
+        #expect(macPrefs.appIcon == .inkTome)
+    }
+
+    @Test func resetAppearanceWithAppIconControllerTriggersApplierAndRestoresInkTome() async throws {
+        let scratch = try Scratch()
+        let defaults = TestDefaults()
+        let preferences = Preferences(defaults: defaults)
+        preferences.appIcon = .obsidianSpine
+        let themes = ThemeLibrary(
+            folder: scratch.url.appending(path: "themes", directoryHint: .isDirectory),
+            defaults: defaults)
+        let applier = SpyAppIconApplier(currentAlternateIconName: AppIcon.obsidianSpine.alternateIconName)
+        let controller = AppIconController(preferences: preferences, applier: applier)
+
+        ShellSettings.resetAppearance(
+            preferences,
+            themes: themes,
+            capabilities: .macOS,
+            appIconController: controller)
+
+        try await until {
+            applier.appliedIcons == [.inkTome]
+                && controller.selectedIcon == .inkTome
+                && preferences.appIcon == .inkTome
+        }
+        #expect(applier.currentAlternateIconName == nil)
     }
 
     private func customizeAllSettings(_ prefs: Preferences, _ themes: ThemeLibrary) {
@@ -91,6 +121,7 @@ import Testing
         prefs.showsHiddenFiles = true
         prefs.strictLineBreaks = false
         prefs.usesMagicWording = true
+        prefs.appIcon = .obsidianSpine
         themes.setAppearance(.dark)
         themes.setLightTheme(Theme.latte.id)
         themes.setDarkTheme(Theme.mocha.id)
@@ -182,5 +213,20 @@ import Testing
         #expect(!prefs.textReplacement)
         #expect(prefs.altText == .always)
         #expect(prefs.shortcut(for: .save) == KeyCombo("y", [.control, .command]))
+    }
+}
+
+@MainActor
+private final class SpyAppIconApplier: AppIconApplying {
+    var currentAlternateIconName: String?
+    var appliedIcons: [AppIcon] = []
+
+    init(currentAlternateIconName: String? = nil) {
+        self.currentAlternateIconName = currentAlternateIconName
+    }
+
+    func apply(_ icon: AppIcon) async throws {
+        appliedIcons.append(icon)
+        currentAlternateIconName = icon.alternateIconName
     }
 }

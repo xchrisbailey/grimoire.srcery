@@ -33,6 +33,7 @@ struct PhoneSettingsSectionView: View {
             .navigationBarTitleDisplayMode(.inline)
     }
     .environment(ProjectLibrary())
+    .environment(PreviewAppIconApplier.makeController())
     .environment(\.colorScheme, .light)
 }
 
@@ -43,5 +44,28 @@ struct PhoneSettingsSectionView: View {
             .navigationBarTitleDisplayMode(.inline)
     }
     .environment(ProjectLibrary())
+    .environment(PreviewAppIconApplier.makeController())
+    .environment(\.colorScheme, .dark)
+}
+
+#Preview("Appearance Section (Light)") {
+    NavigationStack {
+        PhoneSettingsSectionView(section: .appearance)
+            .navigationTitle("Appearance")
+            .navigationBarTitleDisplayMode(.inline)
+    }
+    .environment(ProjectLibrary())
+    .environment(PreviewAppIconApplier.makeController())
+    .environment(\.colorScheme, .light)
+}
+
+#Preview("Appearance Section (Dark)") {
+    NavigationStack {
+        PhoneSettingsSectionView(section: .appearance)
+            .navigationTitle("Appearance")
+            .navigationBarTitleDisplayMode(.inline)
+    }
+    .environment(ProjectLibrary())
+    .environment(PreviewAppIconApplier.makeController(selectedIcon: .openFolio))
     .environment(\.colorScheme, .dark)
 }
