@@ -48,11 +48,72 @@ extension ThemeFamily {
         ThemeFamily(id: "tokyo-night", name: "Tokyo Night", dark: .tokyoNight, origin: .builtIn),
     ]
 
-    /// A theme on its own until an importer pairs it with another (see the grouped theme
-    /// picker's import work).
+    /// A theme on its own.
     static func standalone(_ theme: Theme) -> ThemeFamily {
         ThemeFamily(
             id: theme.id, name: theme.name, light: theme.isDark ? nil : theme, dark: theme.isDark ? theme : nil,
             origin: theme.origin)
+    }
+
+    /// Imported themes as families, sorted by localized standard name. A `.vsix` origin
+    /// contributing exactly one light and one dark theme pairs them; every other imported
+    /// theme stays standalone.
+    static func imported(_ themes: [Theme]) -> [ThemeFamily] {
+        var families: [ThemeFamily] = []
+        var pairedIDs: Set<String> = []
+        for group in Dictionary(grouping: themes, by: \.origin).values {
+            guard let first = group.first, case .imported(let fileName) = first.origin,
+                (fileName as NSString).pathExtension.lowercased() == "vsix"
+            else { continue }
+            let lights = group.filter { !$0.isDark }
+            let darks = group.filter(\.isDark)
+            guard lights.count == 1, darks.count == 1 else { continue }
+            let (light, dark) = (lights[0], darks[0])
+            pairedIDs.formUnion([light.id, dark.id])
+            families.append(
+                ThemeFamily(
+                    id: "imported-pair-\(light.id)-\(dark.id)",
+                    name: pairedName(light: light, dark: dark, fileName: fileName), light: light, dark: dark,
+                    origin: first.origin))
+        }
+        families += themes.filter { !pairedIDs.contains($0.id) }.map(ThemeFamily.standalone)
+        return families.sorted {
+            switch $0.name.localizedStandardCompare($1.name) {
+            case .orderedAscending: return true
+            case .orderedDescending: return false
+            case .orderedSame: return $0.id < $1.id
+            }
+        }
+    }
+
+    /// A paired import's name: the two display names with their light or dark marker removed
+    /// when what remains agrees, else the `.vsix` file's base name.
+    private static func pairedName(light: Theme, dark: Theme, fileName: String) -> String {
+        if let lightName = appearanceMarkerRemoved(from: light.name),
+            let darkName = appearanceMarkerRemoved(from: dark.name),
+            lightName.compare(darkName, options: .caseInsensitive) == .orderedSame
+        {
+            return lightName
+        }
+        return (fileName as NSString).deletingPathExtension
+    }
+
+    /// `name` without its leading or trailing light/dark marker, or nil when it has none.
+    private static func appearanceMarkerRemoved(from name: String) -> String? {
+        let words = name.split { $0.isWhitespace || "-–—()[]+_".contains($0) }
+        guard words.count > 1 else { return nil }
+        func isMarker(_ word: Substring) -> Bool {
+            let marker = word.lowercased()
+            return marker == "light" || marker == "dark"
+        }
+        let remainder: ArraySlice<Substring>
+        if isMarker(words[words.count - 1]) {
+            remainder = words.dropLast()
+        } else if isMarker(words[0]) {
+            remainder = words.dropFirst()
+        } else {
+            return nil
+        }
+        return remainder.isEmpty ? nil : remainder.joined(separator: " ")
     }
 }

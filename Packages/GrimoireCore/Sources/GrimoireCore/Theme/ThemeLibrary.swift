@@ -54,9 +54,8 @@ public final class ThemeLibrary {
     /// Built-in themes first, then imported ones by name.
     public var themes: [Theme] { Theme.builtIn + imported }
 
-    /// Built-in families in display order, then imported themes as single-appearance families
-    /// by name.
-    public var families: [ThemeFamily] { ThemeFamily.builtIn + imported.map(ThemeFamily.standalone) }
+    /// Built-in families in display order, then imported families by localized standard name.
+    public var families: [ThemeFamily] { ThemeFamily.builtIn + ThemeFamily.imported(imported) }
 
     public func theme(_ id: String) -> Theme? {
         themes.first { $0.id == id }
@@ -126,8 +125,8 @@ public final class ThemeLibrary {
     }
 
     /// Imports the themes in a VS Code `.json` or `.vsix` file and saves them. A theme
-    /// imported again from the same file replaces the earlier copy. The first theme goes
-    /// into the slot matching its appearance, so the import shows at once.
+    /// imported again from the same file replaces the earlier copy. The first imported family
+    /// is selected, both slots at once, so the import shows at once.
     @discardableResult
     public func importThemes(from url: URL) throws -> [Theme] {
         let accessing = url.startAccessingSecurityScopedResource()
@@ -145,10 +144,20 @@ public final class ThemeLibrary {
             added.append(theme)
         }
         imported.sort { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
-        if let first = added.first {
-            if first.isDark { setDarkTheme(first.id) } else { setLightTheme(first.id) }
+        if let first = added.first,
+            let family = families.first(where: { $0.light?.id == first.id || $0.dark?.id == first.id })
+        {
+            selectFamily(family)
         }
         return added
+    }
+
+    /// Removes an imported family and every theme in it. Built-in families can't be removed.
+    /// A slot using one of its themes falls back to Bedrock.
+    public func removeFamily(_ family: ThemeFamily) {
+        guard case .imported = family.origin else { return }
+        let ids = Set([family.light?.id, family.dark?.id].compactMap { $0 })
+        for id in ids { remove(id) }
     }
 
     /// Removes an imported theme. Built-in themes can't be removed.
