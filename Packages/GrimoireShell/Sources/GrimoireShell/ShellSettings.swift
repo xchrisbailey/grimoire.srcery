@@ -208,6 +208,7 @@ public enum ShellSettings {
         themes.setLightTheme(Theme.bedrockLight.id)
         themes.setDarkTheme(Theme.bedrockDark.id)
         preferences.usesMagicWording = false
+        preferences.appIcon = .inkTome
         if capabilities.showsFontAndTextSize {
             preferences.resetFonts()
         }

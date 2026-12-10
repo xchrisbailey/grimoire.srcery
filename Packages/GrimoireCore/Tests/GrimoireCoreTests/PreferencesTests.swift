@@ -29,6 +29,7 @@ import Testing
         #expect(preferences.focusDimming)
         #expect(!preferences.usesMagicWording)
         #expect(preferences.wording == .plain)
+        #expect(preferences.appIcon == .inkTome)
     }
 
     @Test func magicWordingDefaultsOffAndSaves() {
@@ -140,5 +141,20 @@ import Testing
         #expect(preferences.checksSpelling)
         preferences.smartQuotes = true
         #expect(Preferences(defaults: defaults).smartQuotes)
+    }
+
+    @Test func appIconPersistsAcrossAllCasesAndFallsBackOnUnknown() {
+        defer { fixture.cleanUp() }
+        let defaults = makeDefaults()
+        let preferences = Preferences(defaults: defaults)
+        #expect(preferences.appIcon == .inkTome)
+
+        for icon in AppIcon.allCases {
+            preferences.appIcon = icon
+            #expect(Preferences(defaults: defaults).appIcon == icon)
+        }
+
+        defaults.set("classicSvg", forKey: "settings.appIcon")
+        #expect(Preferences(defaults: defaults).appIcon == .inkTome)
     }
 }

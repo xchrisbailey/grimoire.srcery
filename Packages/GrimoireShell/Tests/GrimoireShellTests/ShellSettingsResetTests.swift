@@ -25,6 +25,7 @@ import Testing
         _ = (macSync, phoneSync)
 
         customizeAllSettings(macPrefs, macThemes)
+        phonePrefs.appIcon = .openFolio
 
         // Resetting only General on iOS leaves New Pages untouched since New Pages is separate on iOS.
         ShellSettings.resetGeneral(phonePrefs, capabilities: .iOS)
@@ -37,6 +38,8 @@ import Testing
         ShellSettings.resetAll(phonePrefs, themes: phoneThemes, capabilities: .iOS)
         expectVisibleIOSDefaults(macPrefs, macThemes)
         expectMacOnlySettingsPreserved(macPrefs)
+        #expect(phonePrefs.appIcon == .inkTome)
+        #expect(macPrefs.appIcon == .obsidianSpine)
     }
 
     @Test func choosingBuiltInThemeOnIOSSyncsWhileKeepingOtherMissingImportedThemeIntact() throws {
@@ -72,6 +75,7 @@ import Testing
             ShellSettings.effectiveThemeIDs(in: phoneThemes)
                 == (light: Theme.latte.id, dark: Theme.bedrockDark.id))
 
+        macPrefs.appIcon = .linenTome
         ShellSettings.resetAll(macPrefs, themes: macThemes, capabilities: .macOS)
         #expect(macThemes.lightThemeID == Theme.bedrockLight.id)
         #expect(macThemes.darkThemeID == Theme.bedrockDark.id)
@@ -79,6 +83,7 @@ import Testing
         #expect(macPrefs.proseFont == Preferences.defaultProseFont)
         #expect(macPrefs.textReplacement)
         #expect(macPrefs.altText == .ask)
+        #expect(macPrefs.appIcon == .inkTome)
     }
 
     private func customizeAllSettings(_ prefs: Preferences, _ themes: ThemeLibrary) {
@@ -91,6 +96,7 @@ import Testing
         prefs.showsHiddenFiles = true
         prefs.strictLineBreaks = false
         prefs.usesMagicWording = true
+        prefs.appIcon = .obsidianSpine
         themes.setAppearance(.dark)
         themes.setLightTheme(Theme.latte.id)
         themes.setDarkTheme(Theme.mocha.id)

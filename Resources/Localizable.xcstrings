@@ -2264,6 +2264,10 @@
       "comment" : "plain: project colour name",
       "extractionState" : "manual"
     },
+    "Ink Tome" : {
+      "comment" : "plain: default app icon name",
+      "extractionState" : "manual"
+    },
     "Journal" : {
       "comment" : "plain: project icon name",
       "extractionState" : "manual"
@@ -2276,12 +2280,24 @@
       "comment" : "plain: project icon name",
       "extractionState" : "manual"
     },
+    "Linen Tome" : {
+      "comment" : "plain: alternate app icon name",
+      "extractionState" : "manual"
+    },
     "Notes" : {
       "comment" : "plain: project icon name",
       "extractionState" : "manual"
     },
+    "Obsidian Spine" : {
+      "comment" : "plain: alternate app icon name",
+      "extractionState" : "manual"
+    },
     "Open Book" : {
       "comment" : "plain: project icon name",
+      "extractionState" : "manual"
+    },
+    "Open Folio" : {
+      "comment" : "plain: alternate app icon name",
       "extractionState" : "manual"
     },
     "Pencil" : {
