@@ -23,12 +23,12 @@ struct ThemeFamilySwatch: View {
                         ThemeFamilyAccents(theme: dark).padding(Space.s2)
                     }
                     .clipShape(DiagonalDarkHalf())
-            } else if let theme = family.lightTheme {
+            } else if let theme = family.light ?? family.dark {
                 Color(theme.palette.page)
                     .overlay(alignment: .topLeading) {
                         ThemeFamilyAccents(theme: theme).padding(Space.s2)
                     }
-                    .overlay(alignment: .topTrailing) {
+                    .overlay(alignment: .bottomTrailing) {
                         Image(systemName: theme.isDark ? "moon.fill" : "sun.max.fill")
                             .bedrockType(.caption)
                             .foregroundStyle(Color(theme.palette.ink).opacity(0.55))

@@ -81,20 +81,14 @@ struct AppearanceSettings: View {
                 #endif
             }
 
-            VStack(alignment: .leading, spacing: Space.s3) {
-                Text("Choosing a family sets the theme for Light and Dark together.")
-                    .bedrockType(.caption)
-                    .foregroundStyle(Colors.textMuted)
-                    .fixedSize(horizontal: false, vertical: true)
-                #if os(macOS)
-                ScrollView {
-                    themeGrid
-                }
-                .frame(minHeight: 220, maxHeight: 320)
-                #else
+            #if os(macOS)
+            ScrollView {
                 themeGrid
-                #endif
             }
+            .frame(minHeight: 220, maxHeight: 320)
+            #else
+            themeGrid
+            #endif
 
             #if os(macOS)
             if capabilities.showsThemeImport {
