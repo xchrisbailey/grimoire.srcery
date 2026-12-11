@@ -118,7 +118,7 @@ private struct ShortcutRecorder: View {
         .buttonStyle(.plain)
         .help(Text("Click, then press the new shortcut"))
         .accessibilityLabel(Text(LocalizedStringResource("\(title) shortcut")))
-        .accessibilityValue(Text(combo?.display ?? String(localized: "None")))
+        .accessibilityValue(Text(isRecording ? label : combo?.display ?? String(localized: "None")))
         .onChange(of: isRecording, initial: true) { _, isOn in isOn ? startMonitoring() : stopMonitoring() }
         .onDisappear(perform: stopMonitoring)
         .contextMenu {

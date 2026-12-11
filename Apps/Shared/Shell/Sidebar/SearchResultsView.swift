@@ -34,12 +34,10 @@ struct SearchResultsView: View {
                             search.end()
                             return .handled
                         }
-                    Button {
+                    Button("Close search", systemImage: "xmark.circle.fill") {
                         search.end()
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .accessibilityLabel(Text("Close search"))
                     }
+                    .labelStyle(.iconOnly)
                     .buttonStyle(.plain)
                     .foregroundStyle(Colors.textMuted)
                     .help(Text("Back to files (esc)"))

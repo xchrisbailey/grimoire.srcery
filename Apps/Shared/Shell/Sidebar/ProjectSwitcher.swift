@@ -47,6 +47,7 @@ struct ProjectSwitcher: View {
             HStack(spacing: Space.s2) {
                 Image(systemName: current?.icon ?? "book.closed")
                     .foregroundStyle(current.map { Color.brand($0.color.brandRole) } ?? Colors.primary)
+                    .accessibilityHidden(true)
                 Text(current?.name ?? String(localized: "No Project"))
                     .bedrockType(.callout)
                     .bold()
@@ -63,6 +64,7 @@ struct ProjectSwitcher: View {
                 Image(systemName: "chevron.up.chevron.down")
                     .bedrockType(.caption)
                     .foregroundStyle(Colors.textMuted)
+                    .accessibilityHidden(true)
             }
             .padding(.horizontal, Space.s3)
             .padding(.vertical, Space.s2)

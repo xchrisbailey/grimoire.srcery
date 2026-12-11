@@ -19,6 +19,7 @@ struct PhoneHeadingsMenu: View {
                         Text(heading.title.isEmpty ? String(localized: "Untitled Heading") : heading.title)
                         Text(String(repeating: "#", count: heading.level))
                     }
+                    .accessibilityLabel(Text(heading.spokenTitle))
                 }
             }
         }

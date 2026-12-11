@@ -24,6 +24,22 @@ private final class FakeAppIconApplier: AppIconApplying {
     }
 }
 
+/// Records how changes overlap: the first icon takes a while, the second is immediate.
+@MainActor
+private final class PausingAppIconApplier: AppIconApplying {
+    var currentAlternateIconName: String?
+    var appliedIcons: [AppIcon] = []
+    var delays: [AppIcon: Duration] = [:]
+    private(set) var applyCount = 0
+
+    func apply(_ icon: AppIcon) async throws {
+        applyCount += 1
+        if let delay = delays[icon] { try? await Task.sleep(for: delay) }
+        appliedIcons.append(icon)
+        currentAlternateIconName = icon.alternateIconName
+    }
+}
+
 private enum FakeIconError: LocalizedError {
     case rejected
 
@@ -66,6 +82,24 @@ private enum FakeIconError: LocalizedError {
 
         #expect(applier.appliedIcons == [.linenTome, .obsidianSpine, .openFolio, .inkTome])
         #expect(applier.appliedAlternateNames == ["LinenTome", "ObsidianSpine", "OpenFolio", nil])
+    }
+
+    @Test func overlappingSelectionsRunInOrderSoTheLastTapWins() async throws {
+        let preferences = Preferences(defaults: TestDefaults())
+        let applier = PausingAppIconApplier()
+        applier.delays = [.linenTome: .milliseconds(40)]
+        let controller = AppIconController(preferences: preferences, applier: applier)
+
+        let first = Task { await controller.select(.linenTome) }
+        try await until { applier.applyCount == 1 }
+        let second = Task { await controller.select(.obsidianSpine) }
+        await first.value
+        await second.value
+
+        #expect(applier.appliedIcons == [.linenTome, .obsidianSpine])
+        #expect(controller.selectedIcon == .obsidianSpine)
+        #expect(preferences.appIcon == .obsidianSpine)
+        #expect(controller.lastError == nil)
     }
 
     @Test func reselectingActiveIconIsIdempotentNoOp() async {

@@ -41,6 +41,10 @@
     "%@, Dark only" : {
       "comment" : "voice: a theme family with only a dark theme; %@ is the family name"
     },
+    "%@, Heading %lld" : {
+      "comment" : "voice: an iPhone heading menu row; %@ is the heading title, %lld its level",
+      "extractionState" : "manual"
+    },
     "%@, Light and Dark" : {
       "comment" : "voice: a theme family with a light and a dark theme; %@ is the family name"
     },
@@ -859,6 +863,10 @@
     },
     "Heading" : {
       "comment" : "plain: format bar button for heading",
+      "extractionState" : "manual"
+    },
+    "Heading %lld" : {
+      "comment" : "voice: an iPhone heading menu row with no title; %lld is the level",
       "extractionState" : "manual"
     },
     "Heading 1" : {

@@ -150,7 +150,9 @@ final class CodeBlockChrome: NSObject {
         pasteboard.clearContents()
         pasteboard.setString(text.substring(with: body), forType: .string)
         copyButton.image = NSImage(systemSymbolName: "checkmark", accessibilityDescription: String(localized: "Copied"))
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1.2))
+            guard !Task.isCancelled else { return }
             self?.copyButton.image = NSImage(
                 systemSymbolName: "doc.on.doc", accessibilityDescription: String(localized: "Copy"))
         }

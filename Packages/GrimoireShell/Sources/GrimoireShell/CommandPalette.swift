@@ -17,6 +17,14 @@ public struct DocumentHeading: Identifiable, Hashable, Sendable {
         self.offset = offset
     }
 
+    /// What VoiceOver reads in the heading menu: the title and the level in words, so it
+    /// doesn't announce the `#` markers as repeated "number sign".
+    public var spokenTitle: String {
+        title.isEmpty
+            ? String(localized: "Heading \(level)")
+            : String(localized: "\(title), Heading \(level)")
+    }
+
     public static func extract(from text: String, flavor: DocumentFlavor = .markdown) -> [DocumentHeading] {
         let index = BlockIndex(text: text, flavor: flavor)
         return index.blocks.indices.compactMap { position in

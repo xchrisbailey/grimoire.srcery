@@ -8,24 +8,28 @@ struct PhonePaletteRow: View {
     let isSelected: Bool
     let action: () -> Void
 
+    @ScaledMetric private var iconSize: CGFloat = 24
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         Button(action: action) {
             HStack(spacing: Space.s2) {
                 if let icon = item.icon {
                     Image(systemName: icon)
                         .foregroundStyle(isSelected ? Colors.primaryText : Colors.textMuted)
-                        .frame(width: 24, height: 24)
+                        .frame(width: iconSize, height: iconSize)
+                        .accessibilityHidden(true)
                 }
                 VStack(alignment: .leading, spacing: Space.s0) {
                     Text(item.title)
                         .bedrockType(.body)
                         .foregroundStyle(isSelected ? Colors.primaryText : Colors.text)
-                        .lineLimit(1)
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                     if !item.subtitle.isEmpty {
                         Text(item.subtitle)
                             .bedrockType(.caption)
                             .foregroundStyle(Colors.textMuted)
-                            .lineLimit(1)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                             .truncationMode(.head)
                     }
                 }

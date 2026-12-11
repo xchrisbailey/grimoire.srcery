@@ -137,6 +137,9 @@ struct ProjectAppearanceSheet: View {
             ) {
                 ForEach(ProjectColor.allCases, id: \.self) { color in
                     let isSelected = selectedColor == color
+                    // The ring sits outside the swatch, so it grows with the swatch instead
+                    // of closing in on it at large text sizes.
+                    let ringSize = swatchSize + Space.s2
                     Button {
                         selectColor(color)
                     } label: {
@@ -152,12 +155,12 @@ struct ProjectAppearanceSheet: View {
                                         .foregroundStyle(Colors.onPrimary)
                                 }
                             }
-                            .frame(minWidth: 44, minHeight: 44)
+                            .frame(width: max(44, ringSize), height: max(44, ringSize))
                             .overlay {
                                 if isSelected {
                                     Circle()
                                         .strokeBorder(Colors.primary, lineWidth: 2)
-                                        .padding(Space.s1)
+                                        .frame(width: ringSize, height: ringSize)
                                 }
                             }
                             if differentiateWithoutColor {
