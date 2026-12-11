@@ -8,15 +8,19 @@ struct InkDot: View {
 
     var body: some View {
         Circle()
-            .fill(isWet ? Colors.accent : Colors.borderStrong)
-            .overlay { Circle().strokeBorder(outline, lineWidth: 1.5) }
+            .fill(fillColor)
+            .strokeBorder(outline, lineWidth: 1.5)
             .frame(width: 7, height: 7)
             .help(isWet ? Text("Ink still wet") : Text("Ink dry"))
             .accessibilityLabel(isWet ? Text("Ink still wet") : Text("Ink dry"))
             .padding(.horizontal, Space.s1)
     }
 
-    /// Dry ink gets an outline when colour alone can't tell the two states apart.
+    private var fillColor: Color {
+        isWet ? Colors.accent : (differentiateWithoutColor ? .clear : Colors.borderStrong)
+    }
+
+    /// Dry ink gets an outline, and no fill, when colour alone can't tell the two states apart.
     private var outline: Color {
         differentiateWithoutColor && !isWet ? Colors.textMuted : .clear
     }

@@ -90,9 +90,15 @@ struct LooseFileRow: View {
     var onBrowseVersions: ((URL) -> Void)?
 
     var body: some View {
-        row(file.url)
-            .tag(file.url)
-            .selectionDisabled(file.url == nil)
+        let url = file.url
+        row(url)
+            .tag(url ?? Self.unavailableTag(for: file))
+            .selectionDisabled(url == nil)
+    }
+
+    /// A non-nil tag for an unavailable file, so an empty selection can't match it.
+    private static func unavailableTag(for file: BoundFile) -> URL {
+        URL(filePath: "/.grimoire-unavailable/\(file.id.uuidString)")
     }
 
     private func row(_ url: URL?) -> some View {
