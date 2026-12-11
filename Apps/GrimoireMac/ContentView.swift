@@ -91,6 +91,7 @@ private struct WindowContent: View {
                 return
             }
             await ExternalOpens.shared.waitForLaunch()
+            guard !Task.isCancelled else { return }
             if library.projects.isEmpty {
                 do {
                     try library.createProject(named: String(localized: "Grimoire"))

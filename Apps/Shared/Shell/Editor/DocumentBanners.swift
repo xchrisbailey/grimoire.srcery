@@ -49,6 +49,7 @@ struct DocumentBanners: View {
             }
         }
         .task(id: pendingAction) { await runPendingAction() }
+        .onChange(of: document.url) { _, _ in pendingAction = nil }
     }
 
     private func restore() {
