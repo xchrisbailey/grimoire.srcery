@@ -193,7 +193,7 @@ public struct MarkdownEditor: NSViewRepresentable {
         controller.styler.mode = mode
         controller.load(text, flavor: flavor)
         wire(controller)
-        DispatchQueue.main.async { proxy?.applyPendingReveal() }
+        applyPendingReveal(proxy)
         return controller.scrollView
     }
 
@@ -217,7 +217,13 @@ public struct MarkdownEditor: NSViewRepresentable {
         controller.mode = mode
         controller.theme = theme
         controller.dimsAroundCaret = dimsAroundCaret
-        DispatchQueue.main.async { proxy?.applyPendingReveal() }
+        applyPendingReveal(proxy)
+    }
+
+    /// Reveals once the editor is in a window, and only while a reveal is still waiting.
+    private func applyPendingReveal(_ proxy: EditorProxy?) {
+        guard proxy?.hasPendingReveal == true else { return }
+        Task { @MainActor in proxy?.applyPendingReveal() }
     }
 
     private func wire(_ controller: EditorController) {

@@ -93,6 +93,14 @@ public extension WindowState {
         await prepareForRelease(offeringDiscard: true)
     }
 
+    /// Stops alt text and image-to-markdown work when the window lets go of its document.
+    func cancelImageWork() {
+        altTextTask?.cancel()
+        altTextTask = nil
+        imageMarkdownTask?.cancel()
+        imageMarkdownTask = nil
+    }
+
     /// Synchronous coordinated release check, kept for Mac app termination (#161).
     func prepareTermination() -> Bool {
         if document?.isDeletedElsewhere == true { return true }

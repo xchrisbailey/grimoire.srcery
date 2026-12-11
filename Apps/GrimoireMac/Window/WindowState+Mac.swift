@@ -82,7 +82,7 @@ extension WindowState {
 
     /// Sends an action to the editor, as a menu item would.
     func sendToEditor(_ action: Selector) {
-        DispatchQueue.main.async { [editor] in
+        Task { @MainActor [editor] in
             editor.focusEditor()
             NSApp.sendAction(action, to: nil, from: nil)
         }
@@ -92,7 +92,7 @@ extension WindowState {
     func sendFindAction(_ action: NSTextFinder.Action) {
         let item = NSMenuItem()
         item.tag = action.rawValue
-        DispatchQueue.main.async { [editor] in
+        Task { @MainActor [editor] in
             editor.focusEditor()
             NSApp.sendAction(#selector(NSTextView.performFindPanelAction(_:)), to: nil, from: item)
         }

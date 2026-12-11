@@ -29,6 +29,38 @@ import Testing
         }
     }
 
+    private static var repoFontURLs: [URL] {
+        let fonts = URL(filePath: #filePath).deletingLastPathComponent()
+            .appending(path: "../../../../Resources/Fonts").standardized
+        return
+            ((try? FileManager.default.contentsOfDirectory(at: fonts, includingPropertiesForKeys: nil)) ?? [])
+            .filter { $0.pathExtension == "ttf" && $0.lastPathComponent.hasPrefix("Geist") }
+    }
+
+    @Test func registeredFontURLsReportTheFilesExportsEmbed() {
+        let urls = Self.repoFontURLs
+        #expect(!urls.isEmpty)
+        #expect(BrandFont.register(fontURLs: urls))
+        #expect(
+            Set(BrandFont.registeredFontURLs.map(\.lastPathComponent))
+                == Set(urls.map(\.lastPathComponent)))
+    }
+
+    @Test func registeredFontURLsCanBeReadWhileRegistering() async {
+        let urls = Self.repoFontURLs
+        #expect(!urls.isEmpty)
+        await withTaskGroup(of: Int.self) { group in
+            for _ in 0..<20 {
+                group.addTask { BrandFont.registeredFontURLs.count }
+                group.addTask { BrandFont.register(fontURLs: urls) ? urls.count : 0 }
+            }
+            for await count in group {
+                #expect(count == 0 || count == urls.count)
+            }
+        }
+        #expect(BrandFont.registeredFontURLs.count == urls.count)
+    }
+
     @Test func typeScaleMatchesTheBrandBook() {
         #expect(BrandFont.Style.title.size == 34)
         #expect(BrandFont.Style.title.weight == 700)
