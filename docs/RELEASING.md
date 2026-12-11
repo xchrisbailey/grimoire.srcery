@@ -46,10 +46,10 @@ To try an update without a release, build an older build number and a newer one 
 
 ## Before tagging
 
-Nothing runs in CI, so these steps are the gate. Do them in order:
+`.github/workflows/ci.yml` gates PRs and `main` on Xcode 27.1 (package tests, Mac/iOS builds, and lint). Before tagging, complete these steps in order:
 
-1. Raise `CURRENT_PROJECT_VERSION` in `project.yml` (see Build numbers) and commit it. That commit is the one you tag, so the check runs on it. A check that passed on the commit before it doesn't cover it: the bump touches `project.yml`, which counts as code.
-2. Run `scripts/check.sh --core-runs 10` at a clean head of the commit, and read `build/check-logs/<sha>/summary.txt`. A pass records the SHA in `grimoire-check-passed` in the git common directory (the stamp), shared by every worktree. The `pre-push` hook (`scripts/install-hooks.sh`) refuses `main` or a `v*` tag for a commit that isn't in the stamp, or doesn't differ from a stamped one only in `*.md` or `docs/**`.
+1. Raise `CURRENT_PROJECT_VERSION` in `project.yml` (see Build numbers) in a PR and wait for CI to pass on it before merging to `main`.
+2. Run the local checks CI doesn't cover when iOS or Intelligence changed (`scripts/check.sh --only test-ios,test-intelligence`), or run a full `scripts/check.sh --core-runs 10` at a clean head if the optional `pre-push` hook (`scripts/install-hooks.sh`) is enabled (the hook checks `grimoire-check-passed` in the git common directory).
 3. Run the filesystem matrix below with a `scripts/package-qa.sh` build of the same commit.
 4. If this release changes anything an installed build stores (`projects.json`, the version index, a preference key), say in the release notes what rolling back to the previous release loses. `StoredShapeTests` fails when a stored value or key changes, and says which; a deliberate change updates its snapshot. Once the release ships, repoint the snapshot and fixtures in `Packages/GrimoireCore/Tests/GrimoireCoreTests/Fixtures/StoredShape` at the new tag.
 5. Test a Sparkle update (below) when the release changes the updater, the feed, or the app's signing.
@@ -86,7 +86,7 @@ Set `SKIP_UPLOAD=1` to archive, export and verify `dist/ios/Grimoire.ipa` locall
 
 ## Releasing from CI
 
-Pushing a `v*` tag runs `.github/workflows/release.yml`, which packages the Mac DMG, attaches it to that tag's GitHub release (a prerelease if it's new), and publishes the update feed (see Updates). When the repository variable `SHIP_IOS` is `true`, it also runs the `ios` job alongside `mac` to archive `GrimoireiOS` and upload it to TestFlight for internal testers; when `SHIP_IOS` is unset, the `ios` job is skipped. That workflow builds and signs but runs no tests, so the stamp from Before tagging is the only gate: the `pre-push` hook refuses the tag, and `main`, for a commit without it. Tag the commit that passed:
+Pushing a `v*` tag runs `.github/workflows/release.yml`, which packages the Mac DMG, attaches it to that tag's GitHub release (a prerelease if it's new), and publishes the update feed (see Updates). When the repository variable `SHIP_IOS` is `true`, it also runs the `ios` job alongside `mac` to archive `GrimoireiOS` and upload it to TestFlight for internal testers; when `SHIP_IOS` is unset, the `ios` job is skipped. That workflow builds and signs without re-running tests, so make sure CI passed on the bump PR (and run local `test-ios`/`test-intelligence` as needed) before tagging the merge commit:
 
 ```sh
 git push origin main

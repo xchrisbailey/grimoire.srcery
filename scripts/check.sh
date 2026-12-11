@@ -1,6 +1,7 @@
 #!/bin/bash
-# The one local check. Nothing runs in CI, so a green summary from this script at a clean head
-# is what lets main or a release tag be pushed (see .githooks/pre-push).
+# The local check, complementing .github/workflows/ci.yml with iOS simulator tests (`test-ios`)
+# and on-device Apple Intelligence evaluations. A green summary at a clean head also writes the
+# pass stamp checked by the optional .githooks/pre-push hook.
 #
 # Usage, from any worktree:  scripts/check.sh [--core-runs N] [--only step[,step]]
 #

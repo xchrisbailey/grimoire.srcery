@@ -94,3 +94,33 @@ custom_rules:
     excluded_match_kinds: [comment, doccomment, string]
     message: "Wrap a timing budget in budget(...) from the test target's TimingBudget.swift so GRIMOIRE_PERF_BUDGET_SCALE stretches it."
     severity: error
+
+  no_state_singleton:
+    name: "Inject shared singletons via Environment"
+    included:
+      - "/Apps/"
+      - "/Packages/GrimoireEditor/Sources/"
+    regex: '@State\b[^\n]*=\s*(?:[A-Za-z_]\w*\.)?shared\b'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Inject shared @Observable singletons via @Environment instead of storing them in view-owned @State."
+    severity: error
+
+  empty_os_conditional:
+    name: "No empty platform conditionals"
+    included:
+      - "/Apps/"
+      - "/Packages/"
+    regex: '(?m)^[ \t]*#if\s+os\([^)]+\)[ \t]*\n[ \t]*#endif\b'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Remove empty #if os(...) blocks."
+    severity: error
+
+  no_deprecated_url_path:
+    name: "Use URL.path(percentEncoded: false)"
+    included:
+      - "/Apps/"
+      - "/Packages/GrimoireShell/Sources/"
+    regex: '(?:\burl|URL)\??\.path\b(?!\s*\()'
+    excluded_match_kinds: [comment, doccomment, string]
+    message: "Use .path(percentEncoded: false) instead of deprecated URL.path (and guard trailing slashes on directory URLs)."
+    severity: error

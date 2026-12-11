@@ -81,10 +81,10 @@ Any feature or non-trivial change follows Matt Pocock's skills (https://github.c
 
 ## Project
 
-- **Stack & layout:** Native macOS 27 / iOS 27 SwiftUI + Core Text app (`Apps/GrimoireMac`, `Apps/GrimoireiOS`, `Packages/GrimoireCore`, `Packages/GrimoireEditor`, `Packages/GrimoireIntelligence`, XcodeGen `project.yml`) plus a dependency-free static product page (`site/`).
+- **Stack & layout:** Native macOS 27 / iOS 27 SwiftUI + Core Text app (`Apps/GrimoireMac`, `Apps/GrimoireiOS`, `Packages/GrimoireCore`, `Packages/GrimoireEditor`, `Packages/GrimoireIntelligence`, `Packages/GrimoireShell`, XcodeGen `project.yml`) plus a dependency-free static product page (`site/`). CI and release runners build on **Xcode 27.1**, so avoid Xcode 27.2-only SDK APIs until the runner upgrades.
 - **App chrome vs. editor canvas:** SwiftUI app chrome uses Bedrock tokens and Liquid Glass. The markdown document editor canvas, syntax highlighting, and HTML/PDF export use `Theme`, `ThemeLibrary`, `BrandPalette`, and `BrandFont.ctFont(...)` so user-selectable and imported VS Code themes keep working.
 - **Product site (`site/`):** Dependency-free HTML, CSS, and JS aligned to Bedrock tokens.
-- **Checks:** `scripts/check.sh` from the repository root at a clean head; see `docs/development.md`.
+- **Checks:** `.github/workflows/ci.yml` gates PRs and `main` (package tests, Mac/iOS builds, lint); run `scripts/check.sh` (or `--only test-ios,test-intelligence`) locally for iOS simulator tests and on-device Apple Intelligence evaluations. See `docs/development.md`.
 
 ### Issue tracker
 

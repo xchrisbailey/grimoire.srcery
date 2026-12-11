@@ -26,6 +26,10 @@ Names, comments, test names, and on-screen text use the terms in `GLOSSARY.md` o
 
 - On-screen text goes through the String Catalog in `Resources/Localizable.xcstrings`. The `package-strings` check enforces it for package code.
 
+## SwiftUI previews
+
+- When adding `@Environment(T.self)` to a view, check every `#Preview` that renders that view or any ancestor of it so previews inject `T` and don't crash the canvas.
+
 ## Timing budgets
 
 - SwiftLint (`timing_budget_scaled`) catches a bare budget in a one-line `#expect`. It can't see a budget kept in a constant or an assertion split over lines; those still go through `budget(...)`.
