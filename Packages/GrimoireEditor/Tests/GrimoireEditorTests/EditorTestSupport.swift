@@ -76,12 +76,23 @@ import GrimoireCore
 /// The windows the editors live in, kept for the whole run so hosting never changes mid-test.
 @MainActor private var windows: [NSWindow] = []
 
+/// A SwiftUI hosting view asks AppKit for the preferred content size category when it enters a
+/// window. With no `NSApplication`, a test host answers that from libAccessibility's fallback
+/// path, which threw on a headless CI runner (`dlsym(…, ): symbol not found`) and aborted the
+/// whole test process. Creating the application keeps the lookup on AppKit's registered
+/// defaults, and `prohibited` keeps the host out of the Dock and the menu bar.
+@MainActor private func ensureApplication() {
+    guard NSApp == nil else { return }
+    NSApplication.shared.setActivationPolicy(.prohibited)
+}
+
 /// An editor hosted in a window, as in the app, with the repo's fonts registered.
 @MainActor func makeEditor(
     _ text: String = "", height: CGFloat = 700, width: CGFloat = 900, dark: Bool = false,
     mode: EditorMode = .preview, caret: Int? = nil, synchronousHighlighting: Bool = true,
     freshDefaults: Bool = false
 ) -> EditorController {
+    ensureApplication()
     BrandFontTests.registerRepoFonts()
     let controller = EditorController()
     if freshDefaults {
