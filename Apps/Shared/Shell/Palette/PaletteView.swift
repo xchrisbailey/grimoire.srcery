@@ -11,7 +11,7 @@ struct PaletteView: View {
 
     @State private var query = ""
     @State private var selected = 0
-    @State private var preferences = Preferences.shared
+    @Environment(Preferences.self) private var preferences
     @FocusState private var focused: Bool
 
     private var filtered: [PaletteItem] {
@@ -175,6 +175,7 @@ struct PaletteView: View {
     .background(Colors.bg)
     .tint(Colors.primary)
     .bedrockFontSet(.geist)
+    .environment(Preferences.shared)
     .environment(\.colorScheme, .light)
 }
 
@@ -202,5 +203,6 @@ struct PaletteView: View {
     .background(Colors.bg)
     .tint(Colors.primary)
     .bedrockFontSet(.geist)
+    .environment(Preferences.shared)
     .environment(\.colorScheme, .dark)
 }

@@ -13,7 +13,7 @@ struct AppIconTile: View {
     var body: some View {
         Button(action: action) {
             VStack(spacing: Space.s2) {
-                Image(icon.previewAssetName)
+                Image(previewImage)
                     .resizable()
                     .scaledToFit()
                     .frame(width: 56, height: 56)
@@ -24,10 +24,9 @@ struct AppIconTile: View {
                     }
                     .padding(Space.s1)
                     .overlay {
-                        if isSelected {
-                            RoundedRectangle(cornerRadius: Radius.lg)
-                                .strokeBorder(Colors.primary, lineWidth: 2)
-                        }
+                        RoundedRectangle(cornerRadius: Radius.lg)
+                            .strokeBorder(Colors.primary, lineWidth: 2)
+                            .opacity(isSelected ? 1 : 0)
                     }
                     .accessibilityHidden(true)
 
@@ -44,6 +43,16 @@ struct AppIconTile: View {
         .accessibilityLabel(icon.displayName)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: isSelected)
+    }
+
+    /// The asset catalog's generated symbol for the icon's squircle preview.
+    private var previewImage: ImageResource {
+        switch icon {
+        case .inkTome: .appIconPreviewInkTome
+        case .linenTome: .appIconPreviewLinenTome
+        case .obsidianSpine: .appIconPreviewObsidianSpine
+        case .openFolio: .appIconPreviewOpenFolio
+        }
     }
 }
 

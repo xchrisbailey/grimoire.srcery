@@ -31,7 +31,7 @@ struct FileTreeView: View {
                         Text(workspace.lifecycleRepairExplanation)
                             .fixedSize(horizontal: false, vertical: true)
                         ForEach(workspace.lifecycleRepairURLs, id: \.self) { url in
-                            Text(url.path).textSelection(.enabled)
+                            Text(url.path(percentEncoded: false)).textSelection(.enabled)
                         }
                         Button("Retry Reconciliation") {
                             Task { await actions.retryReconciliation?() }

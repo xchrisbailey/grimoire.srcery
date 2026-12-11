@@ -1,4 +1,5 @@
 import GrimoireCore
+import GrimoireIntelligence
 import GrimoireShell
 import SwiftUI
 
@@ -34,6 +35,9 @@ struct PhoneSettingsSectionView: View {
     }
     .environment(ProjectLibrary())
     .environment(PreviewAppIconApplier.makeController())
+    .environment(Preferences.shared)
+    .environment(ThemeLibrary.shared)
+    .environment(IntelligenceService.shared)
     .environment(\.colorScheme, .light)
 }
 
@@ -45,6 +49,9 @@ struct PhoneSettingsSectionView: View {
     }
     .environment(ProjectLibrary())
     .environment(PreviewAppIconApplier.makeController())
+    .environment(Preferences.shared)
+    .environment(ThemeLibrary.shared)
+    .environment(IntelligenceService.shared)
     .environment(\.colorScheme, .dark)
 }
 
@@ -56,6 +63,9 @@ struct PhoneSettingsSectionView: View {
     }
     .environment(ProjectLibrary())
     .environment(PreviewAppIconApplier.makeController())
+    .environment(Preferences.shared)
+    .environment(ThemeLibrary.shared)
+    .environment(IntelligenceService.shared)
     .environment(\.colorScheme, .light)
 }
 
@@ -67,5 +77,8 @@ struct PhoneSettingsSectionView: View {
     }
     .environment(ProjectLibrary())
     .environment(PreviewAppIconApplier.makeController(selectedIcon: .openFolio))
+    .environment(Preferences.shared)
+    .environment(ThemeLibrary.shared)
+    .environment(IntelligenceService.shared)
     .environment(\.colorScheme, .dark)
 }

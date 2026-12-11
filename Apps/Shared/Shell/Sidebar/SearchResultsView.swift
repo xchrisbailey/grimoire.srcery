@@ -136,7 +136,7 @@ struct SearchResultsView: View {
             #endif
             ForEach(search.results) { file in
                 Section {
-                    ForEach(file.matches, id: \.range) { match in
+                    ForEach(file.matches) { match in
                         Button {
                             openMatch(file.document.url, range: match.range)
                         } label: {

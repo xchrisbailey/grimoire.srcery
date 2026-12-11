@@ -1,5 +1,6 @@
 import Bedrock
 import GrimoireCore
+import GrimoireIntelligence
 import GrimoireShell
 import SwiftUI
 
@@ -41,6 +42,9 @@ struct PhoneSettingsSheet: View {
     PhoneSettingsSheet()
         .environment(ProjectLibrary())
         .environment(PreviewAppIconApplier.makeController())
+        .environment(Preferences.shared)
+        .environment(ThemeLibrary.shared)
+        .environment(IntelligenceService.shared)
         .environment(\.colorScheme, .light)
 }
 
@@ -48,5 +52,8 @@ struct PhoneSettingsSheet: View {
     PhoneSettingsSheet()
         .environment(ProjectLibrary())
         .environment(PreviewAppIconApplier.makeController())
+        .environment(Preferences.shared)
+        .environment(ThemeLibrary.shared)
+        .environment(IntelligenceService.shared)
         .environment(\.colorScheme, .dark)
 }

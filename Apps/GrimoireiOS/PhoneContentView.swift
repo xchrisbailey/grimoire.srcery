@@ -8,6 +8,8 @@ struct PhoneContentView: View {
     let controller: PhoneLibraryController
     @Environment(ProjectLibrary.self) private var library
     @State private var window: WindowState?
+    /// The scene's own unsaved-changes alert, shared with its window state and nothing else.
+    @State private var discardPrompt = PhoneDiscardPrompt()
 
     var body: some View {
         Group {
@@ -22,7 +24,7 @@ struct PhoneContentView: View {
                         .buttonStyle(.borderedProminent)
                 }
             } else if let window {
-                PhoneSplitView(controller: controller, window: window)
+                PhoneSplitView(controller: controller, discardPrompt: discardPrompt, window: window)
             } else {
                 Colors.bg
             }
@@ -34,7 +36,7 @@ struct PhoneContentView: View {
 
     private func createWindowIfReady() {
         if window == nil, library.loadError == nil {
-            window = controller.makeWindow()
+            window = controller.makeWindow(discardPrompt: discardPrompt)
         }
     }
 }

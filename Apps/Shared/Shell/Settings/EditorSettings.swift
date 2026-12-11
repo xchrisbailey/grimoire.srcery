@@ -7,10 +7,11 @@ import SwiftUI
 /// Settings › Editor: line height and width, how the page behaves, Raw mode and the word
 /// count. Fonts are in Settings › Appearance.
 struct EditorSettings: View {
-    @State private var preferences = Preferences.shared
+    @Environment(Preferences.self) private var preferences
     private let capabilities = PlatformSettingsCapabilities.current
 
     var body: some View {
+        @Bindable var preferences = preferences
         Form {
             Section {
                 #if os(macOS)

@@ -31,12 +31,16 @@ public struct ImageMarkdownDraft: Identifiable, Equatable, Sendable {
 }
 
 /// Identifies the open document presented in the Version Browser sheet.
-public struct VersionBrowserTarget: Identifiable {
+public struct VersionBrowserTarget: Identifiable, Equatable {
     public let document: OpenDocument
     public var id: ObjectIdentifier { ObjectIdentifier(document) }
 
     public init(document: OpenDocument) {
         self.document = document
+    }
+
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.id == rhs.id
     }
 }
 
@@ -84,7 +88,7 @@ public final class WindowState {
     public var refusedSelections = 0
     public internal(set) var selectedLooseFile: LooseFile.ID?
     public internal(set) var document: OpenDocument?
-    public var deferredDocuments: [DeferredDocument] = []
+    @ObservationIgnored public var deferredDocuments: [DeferredDocument] = []
     @ObservationIgnored public var receivedPublications: Set<UUID> = []
     @ObservationIgnored public var presentationID: UUID?
     @ObservationIgnored public var platformHost: AnyObject?
@@ -115,7 +119,7 @@ public final class WindowState {
     }
     public var columnVisibility: NavigationSplitViewVisibility = .all
     public var preferredCompactColumn: NavigationSplitViewColumn = .sidebar
-    private var visibilityBeforeFocus: NavigationSplitViewVisibility = .all
+    @ObservationIgnored private var visibilityBeforeFocus: NavigationSplitViewVisibility = .all
 
     /// The active vocabulary (plain or magic wording) for user-facing labels.
     public var wording: Wording { preferences.wording }

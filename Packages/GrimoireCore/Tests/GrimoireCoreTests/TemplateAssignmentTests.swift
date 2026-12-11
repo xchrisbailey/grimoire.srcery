@@ -4,6 +4,17 @@ import Testing
 @testable import GrimoireCore
 
 @MainActor @Suite(.mainActorGate) struct TemplateAssignmentTests {
+    /// A folder has at most one assignment, so its owner identifies the row even as its
+    /// choice changes.
+    @Test func identityIsTheOwningFolder() {
+        let owner = FileReference(rootID: UUID(), relativePath: "notes")
+        let source = FileReference(rootID: owner.rootID, relativePath: "source.md")
+        let inherited = FolderTemplateAssignment(owner: owner, choice: .useSource(source))
+        let optedOut = FolderTemplateAssignment(owner: owner, choice: .noTemplate)
+        #expect(inherited.id == owner)
+        #expect(inherited.id == optedOut.id)
+    }
+
     @Test func exactChoiceSurvivesRelaunchWithoutCopyingSource() async throws {
         let scratch = try Scratch()
         let (workspace, library) = try await scratch.workspace(files: ["source.md": "---\r\nnot: [yaml\r\n"])

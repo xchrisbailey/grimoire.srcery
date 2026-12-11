@@ -7,13 +7,14 @@ import SwiftUI
 /// Settings › Spelling: the checks and substitutions (the same switches as Edit › Spelling
 /// and Grammar and Edit › Substitutions), and each project's own words.
 struct SpellingSettings: View {
-    @State private var preferences = Preferences.shared
+    @Environment(Preferences.self) private var preferences
     @Environment(ProjectLibrary.self) private var library
     @State private var project: Project.ID?
     @State private var newWord = ""
     private let capabilities = PlatformSettingsCapabilities.current
 
     var body: some View {
+        @Bindable var preferences = preferences
         Form {
             Section {
                 Toggle("Check spelling while typing", isOn: $preferences.checksSpelling)

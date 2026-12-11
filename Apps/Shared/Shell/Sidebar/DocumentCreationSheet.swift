@@ -16,7 +16,7 @@ struct DocumentCreationSheet: View {
     #if os(macOS)
     @State private var replacementSource: URL?
     #endif
-    @State private var preferences = Preferences.shared
+    @Environment(Preferences.self) private var preferences
 
     #if os(macOS)
     private static let markdownTypes: [UTType] = [
@@ -83,7 +83,7 @@ struct DocumentCreationSheet: View {
 
                 if let plan = actions.creationPlan {
                     Section("Details") {
-                        LabeledContent("Destination", value: plan.destination.path)
+                        LabeledContent("Destination", value: plan.destination.path(percentEncoded: false))
                         LabeledContent("Template source", value: sourcePath(plan))
                         if let assignment = plan.assignment {
                             LabeledContent("Owning Folder", value: ownerPath(assignment.owner))
@@ -121,7 +121,7 @@ struct DocumentCreationSheet: View {
         VStack(alignment: .leading, spacing: Space.s4) {
             Text(Phrase.newPage.text(in: preferences.wording)).bedrockType(.title3)
             if let plan = actions.creationPlan {
-                LabeledContent("Destination", value: plan.destination.path)
+                LabeledContent("Destination", value: plan.destination.path(percentEncoded: false))
                 LabeledContent("Template source", value: sourcePath(plan))
                 if let assignment = plan.assignment {
                     LabeledContent("Owning Folder", value: ownerPath(assignment.owner))
@@ -137,7 +137,7 @@ struct DocumentCreationSheet: View {
                 Text(message).foregroundStyle(Colors.dangerText).textSelection(.enabled)
             }
             if let source = replacementSource {
-                LabeledContent("Replacement source", value: source.path)
+                LabeledContent("Replacement source", value: source.path(percentEncoded: false))
                 Text(
                     """
                     This repairs the owning folder shown above and descendants that inherit its choice \
@@ -218,11 +218,12 @@ struct DocumentCreationSheet: View {
     #endif
 
     private func ownerPath(_ owner: FileReference) -> String {
-        workspace.url(for: owner)?.path ?? "[" + owner.rootID.uuidString + "]/" + owner.relativePath
+        let fallback = "[" + owner.rootID.uuidString + "]/" + owner.relativePath
+        return workspace.url(for: owner)?.path(percentEncoded: false) ?? fallback
     }
 
     private func sourcePath(_ plan: DocumentCreationPlan) -> String {
-        if let source = plan.source { return source.path }
+        if let source = plan.source { return source.path(percentEncoded: false) }
         if case .useSource(let reference) = plan.assignment?.choice { return ownerPath(reference) }
         return String(localized: "No template")
     }

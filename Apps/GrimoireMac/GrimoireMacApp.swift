@@ -2,13 +2,14 @@ import AppKit
 import Bedrock
 import GrimoireCore
 import GrimoireEditor
+import GrimoireIntelligence
 import GrimoireShell
 import SwiftUI
 
 @main
 struct GrimoireMacApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    @State private var library = ExternalOpens.shared.library
+    private let library = ExternalOpens.shared.library
     @State private var appIconController = AppIconController(
         preferences: .shared,
         applier: MacAppIconApplier())
@@ -21,14 +22,18 @@ struct GrimoireMacApp: App {
     }
 
     var body: some Scene {
-        // `ExternalOpens` opens windows for files from Finder, which can arrive before any
-        // window has appeared to hand it this action.
+        // `ExternalOpens` opens windows for files from Finder. Those opens can arrive before
+        // any window appears, so the action is handed over here in the scene body rather than
+        // from a window's `onChange(of: scenePhase)`, which would run too late to open the window.
         // swiftlint:disable:next redundant_discardable_let
         let _ = ExternalOpens.shared.openWindow = { openWindow(id: "project") }
         WindowGroup(id: "project") {
             ContentView()
                 .environment(library)
                 .environment(appIconController)
+                .environment(Preferences.shared)
+                .environment(ThemeLibrary.shared)
+                .environment(IntelligenceService.shared)
                 .tint(Colors.primary)
                 .bedrockFontSet(.geist)
                 .task(restoreAppIcon)
@@ -48,6 +53,9 @@ struct GrimoireMacApp: App {
             SettingsView()
                 .environment(library)
                 .environment(appIconController)
+                .environment(Preferences.shared)
+                .environment(ThemeLibrary.shared)
+                .environment(IntelligenceService.shared)
                 .tint(Colors.primary)
                 .bedrockFontSet(.geist)
                 .task(restoreAppIcon)

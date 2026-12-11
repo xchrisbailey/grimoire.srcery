@@ -7,7 +7,7 @@ import SwiftUI
 /// Settings › General: how files open and save, where new files go, how the sidebar lists
 /// them, where images go, and how exports treat line breaks.
 struct GeneralSettings: View {
-    @State private var preferences = Preferences.shared
+    @Environment(Preferences.self) private var preferences
     @Environment(ProjectLibrary.self) private var library
     @State private var extensionsText = ""
     @State private var overrideProject: Project.ID?
@@ -15,6 +15,7 @@ struct GeneralSettings: View {
     private let capabilities = PlatformSettingsCapabilities.current
 
     var body: some View {
+        @Bindable var preferences = preferences
         Form {
             Section {
                 Picker("Open files in", selection: $preferences.opensInRaw) {

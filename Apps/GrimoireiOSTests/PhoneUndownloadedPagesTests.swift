@@ -55,7 +55,7 @@ struct PhoneUndownloadedPagesTests {
         #expect(window.downloadState == .downloading(url: cloud, name: "cloud.md"))
         #expect(window.document == nil)
         _ = EditorArea(window: window)
-        _ = PhoneSplitView(controller: controller, window: window)
+        _ = PhoneSplitView(controller: controller, discardPrompt: PhoneDiscardPrompt(), window: window)
         try await waitUntil { presenter.readHoldCount == 1 }
 
         window.cancelDownload()

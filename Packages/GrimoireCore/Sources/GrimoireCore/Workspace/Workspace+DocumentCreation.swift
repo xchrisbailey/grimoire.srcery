@@ -6,7 +6,7 @@ public enum DocumentNamingIntent: Equatable, Sendable {
     case edited(String)
 }
 
-public enum DocumentCreationPurpose: Sendable {
+public enum DocumentCreationPurpose: Equatable, Sendable {
     case document
     case templateSource
 }
@@ -40,7 +40,7 @@ public struct PublishedDocument: Sendable {
     }
 }
 
-public struct DocumentCreationPlan: Identifiable, Sendable {
+public struct DocumentCreationPlan: Identifiable, Equatable, Sendable {
     public internal(set) var id: UUID
     public let destination: URL
     public let source: URL?

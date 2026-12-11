@@ -28,7 +28,7 @@ struct ContentView: View {
                 }
             } else if let window {
                 WindowContent(window: window)
-                    .background(WindowReader { window.attach(to: $0) })
+                    .background { WindowReader { window.attach(to: $0) } }
             } else {
                 Colors.bg
             }
@@ -71,8 +71,8 @@ private struct WindowContent: View {
         }
         .overlay(alignment: .top) { paletteOverlay }
         .toolbarVisibility(window.focusMode ? .hidden : .automatic, for: .windowToolbar)
-        .background(FocusChrome(isFocused: window.focusMode))
-        .background(DocumentEditedMarker(isEdited: window.document?.isDirty ?? false))
+        .background { FocusChrome(isFocused: window.focusMode) }
+        .background { DocumentEditedMarker(isEdited: window.document?.isDirty ?? false) }
         .focusedSceneValue(\.windowState, window)
         .onKeyPress(.escape) {
             guard window.focusMode else { return .ignored }
