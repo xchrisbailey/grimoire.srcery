@@ -9,15 +9,16 @@ import UniformTypeIdentifiers
 import AppKit
 #endif
 
-/// Settings › Appearance: light or dark, the fonts, the theme for each appearance, and
+/// Settings › Appearance: light or dark, the app icon, the fonts, the Theme families, and
 /// themes borrowed from VS Code.
 struct AppearanceSettings: View {
     @Environment(AppIconController.self) private var appIconController
+    @Environment(\.colorScheme) private var colorScheme
     @State private var themes = ThemeLibrary.shared
     @State private var preferences = Preferences.shared
     @State private var isDropTargeted = false
     @State private var importError: ImportFailure?
-    @State private var removing: Theme?
+    @State private var removing: ThemeFamily?
     private let capabilities = PlatformSettingsCapabilities.current
 
     var body: some View {
@@ -36,7 +37,7 @@ struct AppearanceSettings: View {
                 isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })
             ) {
                 Button("Remove Theme", role: .destructive) {
-                    if let removing { themes.remove(removing.id) }
+                    if let removing { themes.removeFamily(removing) }
                 }
             } message: {
                 Text("The theme is removed from Grimoire. The file it came from isn't touched.")
@@ -50,8 +51,7 @@ struct AppearanceSettings: View {
     }
 
     private var content: some View {
-        let effectiveThemes = ShellSettings.effectiveThemeIDs(in: themes)
-        return VStack(alignment: .leading, spacing: Space.s4) {
+        VStack(alignment: .leading, spacing: Space.s4) {
             Picker("Appearance", selection: Binding(get: { themes.appearance }, set: setAppearance)) {
                 Text("Match System").tag(AppearanceMode.system)
                 Text("Light").tag(AppearanceMode.light)
@@ -80,32 +80,14 @@ struct AppearanceSettings: View {
                 }
                 #endif
             }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: Space.s4) {
-                    themePicker(
-                        String(localized: "Light"), dark: false, selection: effectiveThemes.light,
-                        set: themes.setLightTheme)
-                    themePicker(
-                        String(localized: "Dark"), dark: true, selection: effectiveThemes.dark,
-                        set: themes.setDarkTheme)
-                }
-                VStack(alignment: .leading, spacing: Space.s2) {
-                    themePicker(
-                        String(localized: "Light"), dark: false, selection: effectiveThemes.light,
-                        set: themes.setLightTheme)
-                    themePicker(
-                        String(localized: "Dark"), dark: true, selection: effectiveThemes.dark,
-                        set: themes.setDarkTheme)
-                }
-            }
 
             #if os(macOS)
             ScrollView {
-                themeList
+                themeGrid
             }
-            .frame(minHeight: 200, maxHeight: 280)
+            .frame(minHeight: 220, maxHeight: 320)
             #else
-            themeList
+            themeGrid
             #endif
 
             #if os(macOS)
@@ -130,18 +112,12 @@ struct AppearanceSettings: View {
         .padding(Space.s5)
     }
 
-    private var themeList: some View {
-        VStack(spacing: Space.s2) {
-            ForEach(themes.themes) { theme in
-                ThemeRow(
-                    theme: theme, isLight: theme.id == themes.lightTheme.id,
-                    isDark: theme.id == themes.darkTheme.id,
-                    allowsRemoval: capabilities.showsThemeImport,
-                    useForLight: { themes.setLightTheme(theme.id) },
-                    useForDark: { themes.setDarkTheme(theme.id) },
-                    remove: { removing = theme })
-            }
-        }
+    private var themeGrid: some View {
+        ThemeFamilyGrid(
+            families: themes.families,
+            activeFamilyID: themes.activeFamily(isDark: colorScheme == .dark).id,
+            remove: capabilities.showsThemeImport ? { removing = $0 } : nil,
+            select: { themes.selectFamily($0) })
     }
 
     /// The wording toggle, at the foot of Appearance.
@@ -158,37 +134,6 @@ struct AppearanceSettings: View {
             .foregroundStyle(Colors.textMuted)
             .fixedSize(horizontal: false, vertical: true)
         }
-    }
-
-    /// Themes made for this appearance first, then the rest.
-    private func themePicker(
-        _ title: String, dark: Bool, selection: String, set: @escaping @Sendable @MainActor (String) -> Void
-    ) -> some View {
-        #if os(macOS)
-        Picker(title, selection: Binding(get: { selection }, set: set)) {
-            ForEach(themes.themes.filter { $0.isDark == dark }) { theme in
-                Text(theme.name).tag(theme.id)
-            }
-            Divider()
-            ForEach(themes.themes.filter { $0.isDark != dark }) { theme in
-                Text(theme.name).tag(theme.id)
-            }
-        }
-        .fixedSize()
-        #else
-        LabeledContent(title) {
-            Picker(title, selection: Binding(get: { selection }, set: set)) {
-                ForEach(themes.themes.filter { $0.isDark == dark }) { theme in
-                    Text(theme.name).tag(theme.id)
-                }
-                Divider()
-                ForEach(themes.themes.filter { $0.isDark != dark }) { theme in
-                    Text(theme.name).tag(theme.id)
-                }
-            }
-            .labelsHidden()
-        }
-        #endif
     }
 
     #if os(macOS)

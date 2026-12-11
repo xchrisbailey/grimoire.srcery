@@ -140,7 +140,7 @@ import Testing
 
 extension Scratch {
     /// Zips `folder` (relative to the scratch folder) into `archive`, keeping its last path component.
-    fileprivate func zip(_ folder: String, to archive: String) throws -> URL {
+    func zip(_ folder: String, to archive: String) throws -> URL {
         let source = url.appending(path: folder)
         let target = url.appending(path: archive)
         let process = Process()
@@ -154,6 +154,8 @@ extension Scratch {
 }
 
 @Suite struct ThemeImportTests {
+    static let lightTheme = ##"{ "name": "Day Ink", "type": "light", "colors": { "editor.background": "#fafafa" } }"##
+
     static let darkTheme = """
         {
           "name": "Night Ink",
@@ -325,7 +327,7 @@ extension Scratch {
         let imported = try library.importThemes(from: file)
         #expect(imported.count == 1)
         #expect(library.darkTheme.name == "Night Ink")
-        #expect(library.lightTheme == .bedrockLight)
+        #expect(library.lightTheme.name == "Night Ink")
 
         // A second library reading the same folder and settings sees it too.
         let reopened = ThemeLibrary(folder: scratch.url.appending(path: "Themes"), defaults: defaults)
