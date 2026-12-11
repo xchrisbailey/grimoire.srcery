@@ -348,10 +348,13 @@ import Testing
 
         fake.isAttachedToWindow = false
         let dryRange = (sample as NSString).range(of: "dry")
+        #expect(!proxy.hasPendingReveal)
         proxy.revealWhenReady(dryRange, in: url)
+        #expect(proxy.hasPendingReveal)
         #expect(fake.editorSelection != dryRange)
         fake.isAttachedToWindow = true
         proxy.applyPendingReveal()
+        #expect(!proxy.hasPendingReveal)
         #expect(fake.editorSelection == dryRange)
         #expect(fake.findIndicatorRanges.last == dryRange)
 

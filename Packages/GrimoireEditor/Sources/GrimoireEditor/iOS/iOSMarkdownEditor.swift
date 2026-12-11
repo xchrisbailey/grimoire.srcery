@@ -117,8 +117,7 @@ public struct MarkdownEditor: UIViewRepresentable {
         controller.styler.mode = mode
         controller.load(text, flavor: flavor)
         wire(controller, openURL: context.environment.openURL)
-        let proxy = proxy
-        Task { @MainActor in proxy?.applyPendingReveal() }
+        applyPendingReveal(proxy)
         return controller.textView
     }
 
@@ -140,7 +139,12 @@ public struct MarkdownEditor: UIViewRepresentable {
         }
         controller.mode = mode
         controller.theme = theme
-        let proxy = proxy
+        applyPendingReveal(proxy)
+    }
+
+    /// Reveals once the editor is in a window, and only while a reveal is still waiting.
+    private func applyPendingReveal(_ proxy: EditorProxy?) {
+        guard proxy?.hasPendingReveal == true else { return }
         Task { @MainActor in proxy?.applyPendingReveal() }
     }
 

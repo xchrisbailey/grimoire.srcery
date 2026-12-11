@@ -58,6 +58,7 @@ public enum BrandFont {
 
     /// The upright variable fonts, as loaded by `register(fontURLs:)`.
     private nonisolated(unsafe) static var variableFonts: [String: CTFontDescriptor] = [:]
+    private nonisolated(unsafe) static var registered: [URL] = []
     private static let lock = NSLock()
 
     /// Registers the bundled fonts for this process. Call once at launch with the bundle
@@ -71,7 +72,7 @@ public enum BrandFont {
     public static func register(fontURLs: [URL]) -> Bool {
         let urls = fontURLs.filter { $0.lastPathComponent.hasPrefix("Geist") }
         guard !urls.isEmpty else { return false }
-        lock.withLock { registeredFontURLs = urls }
+        lock.withLock { registered = urls }
         CTFontManagerRegisterFontURLs(urls as CFArray, .process, true, nil)
         lock.withLock {
             for url in urls where !url.lastPathComponent.contains("Italic") {
@@ -177,8 +178,11 @@ public enum BrandFont {
         return CTFontCreateCopyWithAttributes(font, size, &skew, nil)
     }
 
-    /// The font files registered, for embedding in exported pages.
-    public private(set) nonisolated(unsafe) static var registeredFontURLs: [URL] = []
+    /// The font files registered, for embedding in exported pages. Read under the same lock
+    /// that `register(fontURLs:)` writes them with, so exports can run off the main actor.
+    public static var registeredFontURLs: [URL] {
+        lock.withLock { registered }
+    }
 
     /// Whether `family` is available on this device (either the bundled Geist/Geist Mono or
     /// an installed system font).
