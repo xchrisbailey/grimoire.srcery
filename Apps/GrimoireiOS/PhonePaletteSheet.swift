@@ -31,24 +31,25 @@ struct PhonePaletteSheet: View {
                     onMoveDown: { move(1, count: results.count) },
                     onClose: close)
                 Divider()
-                List {
-                    if results.isEmpty {
-                        ContentUnavailableView(
-                            palette.emptyMessage(in: wording),
-                            systemImage: "magnifyingglass"
-                        )
-                        .listRowBackground(Colors.bg)
-                        .listRowSeparator(.hidden)
-                    } else {
+                if results.isEmpty {
+                    // Outside the List: empty-state content in a row loses its centring and
+                    // its own spacing.
+                    ContentUnavailableView(
+                        palette.emptyMessage(in: wording),
+                        systemImage: "magnifyingglass"
+                    )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    List {
                         ForEach(results.enumerated(), id: \.element.id) { position, item in
                             PhonePaletteRow(item: item, isSelected: position == selected) {
                                 select(item, at: position)
                             }
                         }
                     }
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
                 }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
             }
             .background(Colors.bg)
             .navigationTitle(palette.title(in: wording))

@@ -32,14 +32,24 @@ struct EditorArea: View {
                     onCancel: cancelDownload,
                     onRetry: retryDownload)
             } else if let error = window.openError, let url = window.selectedFile {
-                message(String(localized: "Couldn't open \(url.lastPathComponent). \(error.localizedDescription)"))
+                ContentUnavailableView {
+                    Label(
+                        String(
+                            localized:
+                                "Couldn't open \(url.lastPathComponent). \(error.localizedDescription)"),
+                        systemImage: "exclamationmark.triangle")
+                }
             } else if window.selectedFile != nil {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if window.workspace?.project?.roots.isEmpty ?? true {
-                message(Phrase.emptyProject.text(in: preferences.wording))
+                ContentUnavailableView {
+                    Label(Phrase.emptyProject.text(in: preferences.wording), systemImage: "folder")
+                }
             } else {
-                message(Phrase.editorEmptyState.text(in: preferences.wording))
+                ContentUnavailableView {
+                    Label(Phrase.editorEmptyState.text(in: preferences.wording), systemImage: "doc.text")
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -50,9 +60,11 @@ struct EditorArea: View {
             VersionBrowser(document: target.document, editor: window.editor)
         }
         #endif
-        .overlay(alignment: .bottom) {
-            #if os(iOS)
-            if let streaming = window.editor.streamingHint, !window.editor.isEditing {
+        #if os(iOS)
+        // A real bar rather than an overlay: the editor reserves the space, and the keyboard
+        // and home indicator move it instead of it guessing their size.
+        .safeAreaBar(edge: .bottom) {
+            if let streaming = streamedHint {
                 EditorStreamingBarView(
                     isFinished: streaming.isFinished,
                     expands: false,
@@ -60,21 +72,29 @@ struct EditorArea: View {
                     onDiscard: discardStreamedText
                 )
                 .glassEffect(.regular, in: .capsule)
-                .padding(.bottom, Space.s3)
-            } else if let text = window.document?.text, showsWordCount {
-                WordCountStatus(
-                    text: text, wordsPerMinute: preferences.readingSpeed, inFocusMode: window.focusMode)
             }
-            #else
-            if let text = window.document?.text, showsWordCount {
-                WordCountStatus(
-                    text: text, wordsPerMinute: preferences.readingSpeed, inFocusMode: window.focusMode)
-            }
-            #endif
+        }
+        .overlay(alignment: .bottom) {
+            if streamedHint == nil { wordCountStatus }
+        }
+        #else
+        .overlay(alignment: .bottom) { wordCountStatus }
+        #endif
+    }
+
+    @ViewBuilder private var wordCountStatus: some View {
+        if let text = window.document?.text, showsWordCount {
+            WordCountStatus(
+                text: text, wordsPerMinute: preferences.readingSpeed, inFocusMode: window.focusMode)
         }
     }
 
     #if os(iOS)
+    /// The streaming hint, but only while the keyboard is down and the bar floats below.
+    private var streamedHint: StreamingHintState? {
+        window.editor.isEditing ? nil : window.editor.streamingHint
+    }
+
     private func keepStreamedText() {
         window.editor.keepStreamedText()
     }
@@ -97,15 +117,6 @@ struct EditorArea: View {
 
     private func retryDownload() {
         window.retryDownload()
-    }
-
-    private func message(_ text: String) -> some View {
-        Text(text)
-            .bedrockType(.body)
-            .foregroundStyle(Colors.textMuted)
-            .multilineTextAlignment(.center)
-            .padding(Space.s4)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 

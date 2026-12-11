@@ -201,7 +201,10 @@ struct ImageMarkdownSheet: View {
             }
         }
         .padding(Space.s5)
-        .frame(width: 560, height: 420)
+        .frame(
+            minWidth: 420, idealWidth: 560, maxWidth: 720,
+            minHeight: 280, idealHeight: 420, maxHeight: 640
+        )
         .onChange(of: draft.markdown, initial: true) { _, markdown in
             if let markdown { text = markdown }
         }

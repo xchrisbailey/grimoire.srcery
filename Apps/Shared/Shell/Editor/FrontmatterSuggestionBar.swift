@@ -14,6 +14,7 @@ struct FrontmatterSuggestionBar: View {
     @State private var suggestion: FrontmatterSuggestion?
     @State private var isWorking = false
     @Environment(Preferences.self) private var preferences
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var request: SuggestionRequest?
     @AppStorage("grimoire.dismissedFrontmatter") private var dismissed = ""
 
@@ -40,32 +41,21 @@ struct FrontmatterSuggestionBar: View {
     var body: some View {
         Group {
             if isOffered {
-                HStack(spacing: Space.s2) {
-                    Image(systemName: "sparkle")
-                        .foregroundStyle(Colors.primary)
-                        .accessibilityHidden(true)
-                    if let suggestion {
-                        VStack(alignment: .leading, spacing: Space.s1) {
-                            Text(suggestion.title).bedrockType(.callout).foregroundStyle(Colors.text)
-                            Text(suggestion.summaryLine)
-                                .bedrockType(.caption)
-                                .foregroundStyle(Colors.textMuted)
-                                .lineLimit(1)
+                // Side by side when there's room; stacked at narrow widths and the largest
+                // text sizes, where the summary wraps instead of truncating.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Space.s2) {
+                        icon
+                        detail
+                        Spacer(minLength: Space.s2)
+                        actions
+                    }
+                    VStack(alignment: .leading, spacing: Space.s2) {
+                        HStack(spacing: Space.s2) {
+                            icon
+                            detail
                         }
-                        Spacer()
-                        Button("Add") { add(suggestion) }
-                        Button("Dismiss", action: dismiss)
-                    } else {
-                        Text(Phrase.frontmatterSuggestion.text(in: preferences.wording))
-                            .bedrockType(.callout)
-                            .foregroundStyle(Colors.textMuted)
-                        Spacer()
-                        if isWorking {
-                            ProgressView().controlSize(.small)
-                        } else {
-                            Button("Suggest", action: suggest)
-                        }
-                        Button("Not now", action: dismiss)
+                        actions
                     }
                 }
                 .controlSize(.small)
@@ -97,6 +87,46 @@ struct FrontmatterSuggestionBar: View {
             } catch {
                 guard !Task.isCancelled, request.url == document.url else { return }
                 window.actions.error = error
+            }
+        }
+    }
+
+    private var icon: some View {
+        Image(systemName: "sparkle")
+            .foregroundStyle(Colors.primary)
+            .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private var detail: some View {
+        if let suggestion {
+            VStack(alignment: .leading, spacing: Space.s1) {
+                Text(suggestion.title)
+                    .bedrockType(.callout)
+                    .foregroundStyle(Colors.text)
+                Text(suggestion.summaryLine)
+                    .bedrockType(.caption)
+                    .foregroundStyle(Colors.textMuted)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
+            }
+        } else {
+            Text(Phrase.frontmatterSuggestion.text(in: preferences.wording))
+                .bedrockType(.callout)
+                .foregroundStyle(Colors.textMuted)
+        }
+    }
+
+    @ViewBuilder private var actions: some View {
+        HStack(spacing: Space.s2) {
+            if let suggestion {
+                Button("Add") { add(suggestion) }
+                Button("Dismiss", action: dismiss)
+            } else {
+                if isWorking {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Button("Suggest", action: suggest)
+                }
+                Button("Not now", action: dismiss)
             }
         }
     }

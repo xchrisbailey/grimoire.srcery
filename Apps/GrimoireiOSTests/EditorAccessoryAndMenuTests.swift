@@ -174,6 +174,40 @@ struct EditorAccessoryAndMenuTests {
         #expect(tableTitles.contains("Format Table"))
     }
 
+    @Test func accessoryHeightClampsTheBlockMenuOnShortAndCompactWindows() {
+        #expect(
+            EditorAccessorySizing.height(
+                isShowingBlockMenu: false, fontScale: 1, availableHeight: 844, isCompactHeight: false) == 52)
+        #expect(
+            EditorAccessorySizing.height(
+                isShowingBlockMenu: false, fontScale: 2, availableHeight: 390, isCompactHeight: true) == 104)
+
+        // A portrait iPhone keeps the full block menu.
+        #expect(
+            EditorAccessorySizing.height(
+                isShowingBlockMenu: true, fontScale: 1, availableHeight: 844, isCompactHeight: false) == 236)
+        // Larger text grows it, but no further than its maximum.
+        #expect(
+            EditorAccessorySizing.height(
+                isShowingBlockMenu: true, fontScale: 2, availableHeight: 844, isCompactHeight: false) == 280)
+        // A short window, such as iPhone Duo's outer display, caps it to half the height.
+        #expect(
+            EditorAccessorySizing.height(
+                isShowingBlockMenu: true, fontScale: 1, availableHeight: 400, isCompactHeight: false) == 200)
+        // A compact-height window also holds the keyboard, so the menu gets less of it.
+        #expect(
+            EditorAccessorySizing.height(
+                isShowingBlockMenu: true, fontScale: 1, availableHeight: 390, isCompactHeight: true) == 150)
+        // Never smaller than the menu's own rows, even when the window is tiny.
+        #expect(
+            EditorAccessorySizing.height(
+                isShowingBlockMenu: true, fontScale: 1, availableHeight: 200, isCompactHeight: true) == 150)
+        // Without a window to measure, the scaled height stands.
+        #expect(
+            EditorAccessorySizing.height(
+                isShowingBlockMenu: true, fontScale: 1, availableHeight: nil, isCompactHeight: true) == 236)
+    }
+
     // MARK: - Helpers
 
     private func makeHostedEditor(_ text: String) -> (UIWindow, EditorController) {

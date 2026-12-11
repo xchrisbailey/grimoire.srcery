@@ -23,7 +23,43 @@ public struct EditorStreamingBarView: View {
         self.onDiscard = onDiscard
     }
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     public var body: some View {
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                verticalLayout
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    horizontalLayout
+                    verticalLayout
+                }
+            }
+        }
+        .padding(.horizontal, Space.s3)
+        .padding(.vertical, Space.s1)
+        .frame(minHeight: expands ? 52 : 44)
+    }
+
+    private var horizontalLayout: some View {
+        HStack(spacing: Space.s2) {
+            status(lineLimit: 1)
+            if expands { Spacer(minLength: Space.s2) }
+            actionButtons
+        }
+    }
+
+    /// Narrow widths, and the largest text sizes, put the buttons on their own line. The bar
+    /// then takes more height rather than shrinking the status away.
+    private var verticalLayout: some View {
+        VStack(alignment: .leading, spacing: Space.s2) {
+            status(lineLimit: nil)
+            actionButtons
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func status(lineLimit: Int?) -> some View {
         HStack(spacing: Space.s2) {
             Image(systemName: "sparkles")
                 .bedrockType(.callout)
@@ -33,41 +69,27 @@ public struct EditorStreamingBarView: View {
                 .bedrockType(.callout)
                 .foregroundStyle(isFinished ? Colors.text : Colors.textMuted)
                 .minimumScaleFactor(0.85)
-                .lineLimit(1)
-            if expands {
-                Spacer(minLength: Space.s2)
-            }
-            if expands {
-                actionButtons(prominent: false)
-            } else {
-                actionButtons(prominent: true)
-            }
+                .lineLimit(lineLimit)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, Space.s3)
-        .padding(.vertical, Space.s1)
-        .frame(minHeight: expands ? 52 : 44)
     }
 
-    @ContentBuilder
-    private func actionButtons(prominent: Bool) -> some View {
-        if isFinished {
-            if prominent {
-                Button("Discard", role: .destructive, action: onDiscard)
-                    .buttonStyle(.glass)
-                Button("Keep", action: onKeep)
-                    .buttonStyle(.glassProminent)
-            } else {
+    /// Bordered buttons, not glass ones: the view already sits on one glass surface, and glass
+    /// on glass is what the guidelines rule out. Each is at least a 44pt target.
+    private var actionButtons: some View {
+        HStack(spacing: Space.s2) {
+            if isFinished {
                 Button("Discard", role: .destructive, action: onDiscard)
                     .buttonStyle(.bordered)
+                    .frame(minWidth: 44, minHeight: 44)
                 Button("Keep", action: onKeep)
                     .buttonStyle(.borderedProminent)
+                    .frame(minWidth: 44, minHeight: 44)
+            } else {
+                Button("Stop", role: .destructive, action: onDiscard)
+                    .buttonStyle(.bordered)
+                    .frame(minWidth: 44, minHeight: 44)
             }
-        } else if prominent {
-            Button("Stop", role: .destructive, action: onDiscard)
-                .buttonStyle(.glass)
-        } else {
-            Button("Stop", role: .destructive, action: onDiscard)
-                .buttonStyle(.bordered)
         }
     }
 

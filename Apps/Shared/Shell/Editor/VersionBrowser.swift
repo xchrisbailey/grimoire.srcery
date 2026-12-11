@@ -87,13 +87,7 @@ struct VersionBrowser: View {
         NavigationStack {
             Group {
                 if entries.isEmpty {
-                    ContentUnavailableView {
-                        Label("No Earlier Versions", systemImage: "clock.arrow.circlepath")
-                    } description: {
-                        Text("No earlier versions yet. They're kept as you write.")
-                    }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(Colors.bg)
+                    emptyState
                 } else {
                     List {
                         Section {
@@ -138,7 +132,8 @@ struct VersionBrowser: View {
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") { dismiss() }
+                    // A symbol too, so the item can join iPhone Duo's vertical toolbar.
+                    Button("Done", systemImage: "xmark", action: dismiss.callAsFunction)
                 }
             }
         }
@@ -184,11 +179,13 @@ struct VersionBrowser: View {
     }
 
     private var emptyState: some View {
-        Text("No earlier versions yet. They're kept as you write.")
-            .bedrockType(.callout)
-            .foregroundStyle(Colors.textMuted)
-            .multilineTextAlignment(.center)
-            .padding(Space.s4)
+        ContentUnavailableView {
+            Label("No Earlier Versions", systemImage: "clock.arrow.circlepath")
+        } description: {
+            Text("No earlier versions yet. They're kept as you write.")
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Colors.bg)
     }
 
     private var selected: Entry? {

@@ -72,6 +72,7 @@ struct SpellingSettings: View {
                 }
                 HStack {
                     TextField("Add a word", text: $newWord)
+                        .autocorrectionDisabled()
                         .onSubmit { add(to: id) }
                     Button("Add") { add(to: id) }
                         .disabled(newWord.trimmingCharacters(in: .whitespaces).isEmpty)

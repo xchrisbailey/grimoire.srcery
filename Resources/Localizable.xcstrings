@@ -451,6 +451,9 @@
       "comment" : "plain: editor empty state when no file is selected",
       "extractionState" : "manual"
     },
+    "Choose a Version" : {
+      "comment" : "plain: version browser with nothing selected"
+    },
     "Choose a version to see what's changed since." : {
       "comment" : "plain: version browser with nothing selected"
     },
@@ -729,6 +732,9 @@
       "extractionState" : "manual"
     },
     "Everything runs on this Mac by default, and nothing leaves it. With Private Cloud Compute on, pages too long for the on-device model go to Apple's private servers, which keep nothing." : {
+      "comment" : "plain: footer explaining AI privacy"
+    },
+    "Everything runs on this device by default, and nothing leaves it. With Private Cloud Compute on, pages too long for the on-device model go to Apple's private servers, which keep nothing." : {
       "comment" : "plain: footer explaining AI privacy"
     },
     "Expand" : {
@@ -1473,6 +1479,9 @@
       "comment" : "plain: sheet while an image is read (#20)"
     },
     "Ready, on this Mac" : {
+      "comment" : "plain: AI features can run on device"
+    },
+    "Ready, on this device" : {
       "comment" : "plain: AI features can run on device"
     },
     "Redo" : {

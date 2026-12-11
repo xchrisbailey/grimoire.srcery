@@ -84,7 +84,9 @@ struct DestructiveLifecycleSheet: View {
             }
         }
         .padding(Space.s6)
-        .frame(width: 560, height: 440)
+        .frame(
+            minWidth: 440, idealWidth: 560, maxWidth: 680,
+            minHeight: 300, idealHeight: 440, maxHeight: 640)
     }
     #endif
 

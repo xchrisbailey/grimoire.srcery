@@ -24,9 +24,9 @@ struct EditorBlockMenuRow: View {
                         .bedrockType(.callout)
                         .foregroundStyle(isSelected ? Colors.primaryText : Colors.textMuted)
                         .frame(width: iconBadge, height: iconBadge)
-                        .background(Colors.bgSurface, in: .rect(cornerRadius: Radius.sm))
-                        .overlay {
+                        .background {
                             RoundedRectangle(cornerRadius: Radius.sm)
+                                .fill(Colors.bgSurface)
                                 .strokeBorder(isSelected ? Colors.primary : Colors.border)
                         }
                         .accessibilityHidden(true)

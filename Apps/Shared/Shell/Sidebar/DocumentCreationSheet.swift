@@ -162,7 +162,7 @@ struct DocumentCreationSheet: View {
             }
         }
         .padding(Space.s6)
-        .frame(width: 520)
+        .frame(minWidth: 420, idealWidth: 520, maxWidth: 680)
     }
     #endif
 

@@ -133,21 +133,18 @@ struct SidebarView: View {
         .padding(.bottom, Space.s2)
     }
 
-    private func emptyProject(of project: Project) -> some View {
-        VStack(alignment: .leading, spacing: Space.s3) {
-            if project.kind == .unsorted {
+    @ViewBuilder private func emptyProject(of project: Project) -> some View {
+        if project.kind == .unsorted {
+            ContentUnavailableView {
+                Label(Phrase.emptyProject.text(in: window.wording), systemImage: "tray")
+            } description: {
                 Text("Markdown files opened from Finder that belong to no project are kept here.")
-                    .bedrockType(.callout)
-                    .foregroundStyle(Colors.textMuted)
-            } else {
-                Text(Phrase.emptyProject.text(in: window.wording))
-                    .bedrockType(.callout)
-                    .foregroundStyle(Colors.textMuted)
             }
-            Spacer()
+        } else {
+            ContentUnavailableView {
+                Label(Phrase.emptyProject.text(in: window.wording), systemImage: "folder")
+            }
         }
-        .padding(Space.s4)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var footer: some View {

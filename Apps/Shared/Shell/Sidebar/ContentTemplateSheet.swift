@@ -27,45 +27,34 @@ struct ContentTemplateSheet: View {
         string: "https://github.com/xchrisbailey/grimoire.srcery/blob/main/docs/templates.md")!
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.s4) {
-            Text("Content Template").bedrockType(.title3)
-            LabeledContent("Folder") {
-                Text(folder.path(percentEncoded: false)).textSelection(.enabled)
-            }
-            localChoice
-            effectiveChoice
-            Text("This choice applies to this folder and its descendants within this project folder.")
-                .bedrockType(.callout)
-                .foregroundStyle(Colors.textMuted)
-            VStack(alignment: .leading, spacing: Space.s1) {
-                Text(
-                    """
-                    Templates can use {title}, {filename}, {date} and {time}. \
-                    Add :yaml, as in {title:yaml}, for a quoted frontmatter value.
-                    """
-                )
-                .bedrockType(.callout)
-                .foregroundStyle(Colors.textMuted)
-                Link("Template syntax", destination: Self.syntaxGuide).bedrockType(.callout)
-            }
-            HStack {
-                Button("Inherit") { changeChoice { try workspace.inheritTemplate(in: folder) } }
-                Menu("Use a template") {
-                    Button("Choose Existing File…", action: chooseSource)
-                    #if os(macOS)
-                    Button("Create Template…", action: createSource)
-                    #endif
+        ScrollView {
+            VStack(alignment: .leading, spacing: Space.s4) {
+                Text("Content Template").bedrockType(.title3)
+                LabeledContent("Folder") {
+                    Text(folder.path(percentEncoded: false)).textSelection(.enabled)
                 }
-                Button("No template") { changeChoice { try workspace.disableTemplate(in: folder) } }
-                Spacer()
-                Button("Done") { dismiss() }
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.defaultAction)
+                localChoice
+                effectiveChoice
+                Text("This choice applies to this folder and its descendants within this project folder.")
+                    .bedrockType(.callout)
+                    .foregroundStyle(Colors.textMuted)
+                VStack(alignment: .leading, spacing: Space.s1) {
+                    Text(
+                        """
+                        Templates can use {title}, {filename}, {date} and {time}. \
+                        Add :yaml, as in {title:yaml}, for a quoted frontmatter value.
+                        """
+                    )
+                    .bedrockType(.callout)
+                    .foregroundStyle(Colors.textMuted)
+                    Link("Template syntax", destination: Self.syntaxGuide).bedrockType(.callout)
+                }
+                actionRow
             }
+            .padding(Space.s6)
         }
-        .padding(Space.s6)
         #if os(macOS)
-        .frame(width: 560)
+        .frame(minWidth: 420, idealWidth: 560, maxWidth: 700, minHeight: 280, idealHeight: 440)
         #else
         .frame(maxWidth: 560)
         #endif
@@ -104,6 +93,46 @@ struct ContentTemplateSheet: View {
                 )
             }
         }
+    }
+
+    /// Side by side when there's room; the choices stack above Done at narrow widths.
+    private var actionRow: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Space.s3) {
+                choices
+                Spacer(minLength: Space.s3)
+                doneButton
+            }
+            VStack(alignment: .leading, spacing: Space.s2) {
+                choices
+                doneButton
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
+    }
+
+    @ViewBuilder private var choices: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Space.s2) { choiceButtons }
+            VStack(alignment: .leading, spacing: Space.s2) { choiceButtons }
+        }
+    }
+
+    @ViewBuilder private var choiceButtons: some View {
+        Button("Inherit") { changeChoice { try workspace.inheritTemplate(in: folder) } }
+        Menu("Use a template") {
+            Button("Choose Existing File…", action: chooseSource)
+            #if os(macOS)
+            Button("Create Template…", action: createSource)
+            #endif
+        }
+        Button("No template") { changeChoice { try workspace.disableTemplate(in: folder) } }
+    }
+
+    private var doneButton: some View {
+        Button("Done") { dismiss() }
+            .buttonStyle(.borderedProminent)
+            .keyboardShortcut(.defaultAction)
     }
 
     @ViewBuilder private var localChoice: some View {
