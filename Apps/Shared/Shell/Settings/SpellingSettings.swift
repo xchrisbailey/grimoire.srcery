@@ -63,12 +63,10 @@ struct SpellingSettings: View {
                     HStack {
                         Text(word)
                         Spacer()
-                        Button {
+                        Button("Remove \(word)", systemImage: "minus.circle") {
                             library.editProject(id) { $0.dictionary.removeAll { $0 == word } }
-                        } label: {
-                            Image(systemName: "minus.circle")
-                                .accessibilityLabel(Text("Remove \(word)"))
                         }
+                        .labelStyle(.iconOnly)
                         .buttonStyle(.borderless)
                     }
                 }

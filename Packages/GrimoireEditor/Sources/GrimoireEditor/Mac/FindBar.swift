@@ -30,17 +30,15 @@ public struct FindBar: View {
                     .bedrockType(.caption.numeric)
                     .foregroundStyle(proxy.search.isInvalid ? Colors.dangerText : Colors.textMuted)
                     .frame(minWidth: 70, alignment: .trailing)
-                Button {
+                Button("Previous", systemImage: "chevron.up") {
                     proxy.findPrevious()
-                } label: {
-                    Image(systemName: "chevron.up").accessibilityLabel(Text("Previous"))
                 }
+                .labelStyle(.iconOnly)
                 .help(Text("Previous match (⇧⌘G)"))
-                Button {
+                Button("Next", systemImage: "chevron.down") {
                     proxy.findNext()
-                } label: {
-                    Image(systemName: "chevron.down").accessibilityLabel(Text("Next"))
                 }
+                .labelStyle(.iconOnly)
                 .help(Text("Next match (⌘G)"))
                 Button("Done") { proxy.hideFind() }
             }
