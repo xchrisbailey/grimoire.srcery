@@ -9,16 +9,15 @@ struct PhonePageToolbar: ToolbarContent {
     @Bindable var window: WindowState
 
     var body: some ToolbarContent {
-        if window.document != nil {
-            ToolbarItem(placement: .primaryAction) {
-                Button(
-                    PhonePageToolbarAction.previewMode.title(for: window.editorMode, wording: wording),
-                    systemImage: PhonePageToolbarAction.previewMode.systemImage(
-                        for: window.editorMode, wording: wording),
-                    action: toggleEditorMode)
-            }
-            .visibilityPriority(PhonePageToolbarAction.previewMode.visibilityPriority)
+        ToolbarItem(placement: .primaryAction) {
+            Button(
+                PhonePageToolbarAction.previewMode.title(for: window.editorMode, wording: wording),
+                systemImage: PhonePageToolbarAction.previewMode.systemImage(
+                    for: window.editorMode, wording: wording),
+                action: toggleEditorMode)
         }
+        .visibilityPriority(PhonePageToolbarAction.previewMode.visibilityPriority)
+        .hidden(window.document == nil)
 
         ToolbarItem(placement: .topBarTrailing) {
             Button(
@@ -29,21 +28,21 @@ struct PhonePageToolbar: ToolbarContent {
         }
         .visibilityPriority(PhonePageToolbarAction.commands.visibilityPriority)
 
-        if let document = window.document {
-            ToolbarItem(placement: .topBarTrailing) {
-                PhoneShareMenu(window: window, document: document)
-            }
-            .visibilityPriority(PhonePageToolbarAction.share.visibilityPriority)
-
-            ToolbarItem(placement: .topBarTrailing) {
-                Button(
-                    PhonePageToolbarAction.find.title(for: window.editorMode, wording: wording),
-                    systemImage: PhonePageToolbarAction.find.systemImage(
-                        for: window.editorMode, wording: wording),
-                    action: showFind)
-            }
-            .visibilityPriority(PhonePageToolbarAction.find.visibilityPriority)
+        ToolbarItem(placement: .topBarTrailing) {
+            PhoneShareMenu(window: window)
         }
+        .visibilityPriority(PhonePageToolbarAction.share.visibilityPriority)
+        .hidden(window.document == nil)
+
+        ToolbarItem(placement: .topBarTrailing) {
+            Button(
+                PhonePageToolbarAction.find.title(for: window.editorMode, wording: wording),
+                systemImage: PhonePageToolbarAction.find.systemImage(
+                    for: window.editorMode, wording: wording),
+                action: showFind)
+        }
+        .visibilityPriority(PhonePageToolbarAction.find.visibilityPriority)
+        .hidden(window.document == nil)
     }
 
     private var wording: Wording { window.preferences.wording }

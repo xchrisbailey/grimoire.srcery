@@ -18,7 +18,13 @@ public final class ThemeLibrary {
     public private(set) var imported: [Theme] = []
     public private(set) var lightThemeID: String
     public private(set) var darkThemeID: String
-    public private(set) var appearance: AppearanceMode
+    public var appearance: AppearanceMode {
+        didSet {
+            guard appearance != oldValue else { return }
+            defaults.set(appearance.rawValue, forKey: Key.appearance)
+            notifySyncObservers(forKey: SyncKey.appearance)
+        }
+    }
     /// The last import or save failure, for the UI to show.
     public var lastError: Error?
 
@@ -82,8 +88,6 @@ public final class ThemeLibrary {
 
     public func setAppearance(_ mode: AppearanceMode) {
         appearance = mode
-        defaults.set(mode.rawValue, forKey: Key.appearance)
-        notifySyncObservers(forKey: SyncKey.appearance)
     }
 
     /// Selects a family for both appearances, leaving the app's appearance mode alone. A paired

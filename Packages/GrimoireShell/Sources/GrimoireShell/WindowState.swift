@@ -96,10 +96,6 @@ public final class WindowState {
     public internal(set) var downloadState: PageDownloadState?
     @ObservationIgnored public var isURLDownloaded: @Sendable (URL) -> Bool = { FileScanner.isDownloaded($0) }
     public var projectPrompt: ProjectPrompt?
-    public var isNamingProject: Bool {
-        get { projectPrompt != nil }
-        set { if !newValue { projectPrompt = nil } }
-    }
     public var isImportingFolder = false
     public var pendingFolderImport: FolderImportKind?
     public var showsSettings = false
@@ -116,6 +112,18 @@ public final class WindowState {
     /// Switches the open page between Preview and Raw, remembering the choice per file.
     public func toggleEditorMode() {
         editorMode = editorMode == .preview ? .raw : .preview
+    }
+
+    /// Whether the open page shows Raw rather than Preview, for the View menu's toggle.
+    public var isRawSource: Bool {
+        get { editorMode == .raw }
+        set { editorMode = newValue ? .raw : .preview }
+    }
+
+    /// Whether focus mode is on, for the View menu's toggle.
+    public var isFocusMode: Bool {
+        get { focusMode }
+        set { setFocusMode(newValue) }
     }
     public var columnVisibility: NavigationSplitViewVisibility = .all
     public var preferredCompactColumn: NavigationSplitViewColumn = .sidebar
@@ -308,6 +316,14 @@ public final class WindowState {
             columnVisibility = .detailOnly
         } else {
             columnVisibility = visibilityBeforeFocus
+        }
+    }
+
+    /// The sidebar's selection. Setting it opens that page, or closes the current one.
+    public var sidebarSelection: URL? {
+        get { selectedFile }
+        set {
+            Task { await select(newValue) }
         }
     }
 }

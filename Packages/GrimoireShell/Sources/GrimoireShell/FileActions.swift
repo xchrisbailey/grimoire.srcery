@@ -26,41 +26,52 @@ public struct AliasPrompt: Equatable, Sendable {
     }
 }
 
+/// The folder whose content template the configuration sheet edits.
+public struct ContentTemplateFolder: Identifiable, Equatable, Sendable {
+    public var folder: URL
+    public var id: URL { folder }
+
+    public init(folder: URL) {
+        self.folder = folder
+    }
+}
+
 /// Runs the tree's file operations and holds the prompts they need (rename, alias,
 /// banish, errors).
 @MainActor @Observable
 public final class FileActions {
     public var renaming: URL?
-    public var isRenaming: Bool {
-        get { renaming != nil }
-        set { if !newValue { renaming = nil } }
-    }
     public var newName = ""
     /// The project folder being given an alias, and the name it had when the prompt opened.
     public var aliasing: AliasPrompt?
-    public var isAliasing: Bool {
-        get { aliasing != nil }
-        set { if !newValue { aliasDismissed() } }
-    }
     public var newAlias = ""
     public var destructivePlan: DestructiveLifecyclePlan?
     public var destructiveNotice: String?
     public var regrantingFolder: FolderRoot.ID?
     public var isRegrantingFolder = false
     public var pendingRootAccessPlan: RootAccessPlan?
-    public var isConfirmingPendingRootAccess: Bool {
-        get { pendingRootAccessPlan != nil }
-        set { if !newValue { cancelPendingRootAccess() } }
-    }
     public var error: Error?
-    public var configuringTemplate: URL?
-    public var isConfiguringTemplate: Bool {
-        get { configuringTemplate != nil }
-        set { if !newValue { configuringTemplate = nil } }
+    /// The error to show as an alert. Errors raised while one of the file-action sheets is open
+    /// belong to that sheet, so they wait until it closes.
+    public var alertError: Error? {
+        get {
+            guard creationPlan == nil, configuringTemplate == nil, destructivePlan == nil else { return nil }
+            return error
+        }
+        set { error = newValue }
     }
+    public var configuringTemplate: ContentTemplateFolder?
     public var creationPlan: DocumentCreationPlan?
     public var creationStem = ""
     public var creationNameEdited = false
+    /// The creation sheet's name field. Editing it marks the name as the user's own.
+    public var editedCreationStem: String {
+        get { creationStem }
+        set {
+            creationStem = newValue
+            creationNameEdited = true
+        }
+    }
     public var creationNotice: String?
     public var creationSourceFailed = false
     public var creationAttemptFailed = false
@@ -120,10 +131,13 @@ public final class FileActions {
     }
 
     public func cancelCreation(workspace: Workspace) {
-        if let plan = creationPlan {
-            _ = workspace.createDocument(plan, naming: .generated, confirmed: false)
-        }
-        creationPlan = nil
+        if let plan = creationPlan { cancelCreation(workspace: workspace, plan: plan) }
+    }
+
+    /// Cancels the creation that presented `plan`, which a sheet's dismissal may already have cleared.
+    public func cancelCreation(workspace: Workspace, plan: DocumentCreationPlan) {
+        _ = workspace.createDocument(plan, naming: .generated, confirmed: false)
+        if creationPlan?.id == plan.id { creationPlan = nil }
     }
 
     public func replaceCreationSource(_ source: URL, workspace: Workspace) {
