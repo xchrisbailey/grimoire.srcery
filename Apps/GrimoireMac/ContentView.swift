@@ -128,9 +128,13 @@ private struct WindowContent: View {
     @ViewBuilder private var paletteOverlay: some View {
         if let palette = window.palette {
             ZStack(alignment: .top) {
-                Color.clear
-                    .contentShape(.rect)
-                    .onTapGesture { window.palette = nil }
+                Button {
+                    window.palette = nil
+                } label: {
+                    Color.clear.contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Dismiss Palette"))
                 PaletteView(palette: palette, items: items(for: palette)) {
                     window.palette = nil
                     Task { @MainActor in window.editor.focusEditor() }

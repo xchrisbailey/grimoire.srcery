@@ -12,6 +12,7 @@ struct PaletteView: View {
     @State private var query = ""
     @State private var selected = 0
     @Environment(Preferences.self) private var preferences
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @FocusState private var focused: Bool
 
     private var filtered: [PaletteItem] {
@@ -69,6 +70,7 @@ struct PaletteView: View {
                             }
                             .buttonStyle(.plain)
                             .id(item.id)
+                            .accessibilityAddTraits(position == selected ? .isSelected : [])
                         }
                     }
                     .padding(Space.s2)
@@ -122,6 +124,7 @@ struct PaletteView: View {
                     .bedrockType(.caption)
                     .frame(width: 24, height: 24)
                     .foregroundStyle(isSelected ? Colors.primaryText : Colors.textMuted)
+                    .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: Space.s0) {
                 Text(item.title)
@@ -141,13 +144,17 @@ struct PaletteView: View {
             Text(item.shortcut)
                 .bedrockType(.caption.numeric)
                 .foregroundStyle(Colors.textMuted)
+            if differentiateWithoutColor, isSelected {
+                Image(systemName: "checkmark")
+                    .bedrockType(.caption)
+                    .foregroundStyle(Colors.primaryText)
+                    .accessibilityHidden(true)
+            }
         }
         .padding(.horizontal, Space.s2)
         .padding(.vertical, Space.s1)
         .frame(minHeight: 36)
         .background(isSelected ? Colors.primarySubtle : .clear, in: .rect(cornerRadius: Radius.sm))
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
