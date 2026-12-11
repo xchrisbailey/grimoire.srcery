@@ -15,65 +15,45 @@ private struct FileActionPrompts: ViewModifier {
     let workspace: Workspace?
     let select: (URL) -> Void
 
-    @State private var isCreationPresented = false
-    @State private var isTemplatePresented = false
-    @State private var isDestructivePresented = false
-
-    private var isSheetPresented: Bool {
-        isCreationPresented || isTemplatePresented || isDestructivePresented
-    }
-
     func body(content: Content) -> some View {
         content
             .modifier(
-                DocumentCreationPrompt(
-                    actions: actions,
-                    workspace: workspace,
-                    onPresentedChange: { isCreationPresented = $0 })
+                DocumentCreationPrompt(actions: actions, workspace: workspace)
             )
             .modifier(
-                TemplateConfigurationPrompt(
-                    actions: actions,
-                    workspace: workspace,
-                    select: select,
-                    onPresentedChange: { isTemplatePresented = $0 })
+                TemplateConfigurationPrompt(actions: actions, workspace: workspace, select: select)
             )
             .modifier(
-                DestructiveLifecyclePrompt(
-                    actions: actions,
-                    workspace: workspace,
-                    onPresentedChange: { isDestructivePresented = $0 })
+                DestructiveLifecyclePrompt(actions: actions, workspace: workspace)
             )
             .alert(
                 String(localized: "Rename “\(actions.renaming?.lastPathComponent ?? "")”"),
-                isPresented: $actions.isRenaming
-            ) {
+                item: $actions.renaming
+            ) { url in
                 TextField("Name", text: $actions.newName)
                 Button("Cancel", role: .cancel) {}
                 Button("Rename") {
                     guard let workspace else { return }
-                    actions.finishRename(workspace: workspace)
+                    actions.finishRename(url, workspace: workspace)
                 }
             }
             .alert(
                 String(localized: "Alias for “\(actions.aliasing?.name ?? "")”"),
-                isPresented: $actions.isAliasing
-            ) {
+                item: $actions.aliasing
+            ) { alias in
                 TextField("Alias", text: $actions.newAlias)
                 Button("Skip", role: .cancel) {}
                 Button("Save") {
                     guard let workspace else { return }
-                    actions.finishAlias(workspace: workspace)
+                    actions.finishAlias(alias, workspace: workspace)
                 }
-            } message: {
+            } message: { _ in
                 Text("The sidebar shows this name instead of the folder's. Leave it empty to use the folder's name.")
             }
-            .alert(
-                actions.error?.localizedDescription ?? "",
-                isPresented: Binding(
-                    get: { actions.error != nil && !isSheetPresented },
-                    set: { if !$0 { actions.error = nil } })
-            ) {}
+            .onChange(of: actions.aliasing) { _, alias in
+                if alias == nil { actions.aliasDismissed() }
+            }
+            .alert(actions.alertError?.localizedDescription ?? "", item: $actions.alertError) { _ in }
     }
 }
 
@@ -81,25 +61,16 @@ private struct TemplateConfigurationPrompt: ViewModifier {
     @Bindable var actions: FileActions
     let workspace: Workspace?
     let select: (URL) -> Void
-    var onPresentedChange: (Bool) -> Void = { _ in }
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: actions.configuringTemplate != nil, initial: true) { _, presented in
-                if presented { onPresentedChange(true) }
-            }
             .sheet(
-                isPresented: $actions.isConfiguringTemplate,
-                onDismiss: {
-                    actions.templateConfigurationDismissed(select: select)
-                    onPresentedChange(false)
-                },
-                content: { templateSheet })
-    }
-
-    @ViewBuilder private var templateSheet: some View {
-        if let workspace, let folder = actions.configuringTemplate {
-            ContentTemplateSheet(folder: folder, workspace: workspace, actions: actions)
-        }
+                item: $actions.configuringTemplate,
+                onDismiss: { actions.templateConfigurationDismissed(select: select) },
+                content: { target in
+                    if let workspace {
+                        ContentTemplateSheet(folder: target.folder, workspace: workspace, actions: actions)
+                    }
+                })
     }
 }

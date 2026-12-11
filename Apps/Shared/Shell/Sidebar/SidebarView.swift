@@ -77,10 +77,7 @@ struct SidebarView: View {
                 } else {
                     FileTreeView(
                         workspace: workspace,
-                        selectedFile: Binding(
-                            get: { window.selectedFile },
-                            set: { url in Task { await window.select(url) } }
-                        ),
+                        selectedFile: $window.sidebarSelection,
                         actions: window.actions,
                         unconnectedFolders: unconnected,
                         onConnectFolder: { window.requestConnectSyncedFolder($0) },

@@ -16,6 +16,7 @@ struct IntelligenceSettings: View {
 
     var body: some View {
         @Bindable var preferences = preferences
+        @Bindable var library = library
         Form {
             Section {
                 LabeledContent("Status") {
@@ -50,14 +51,10 @@ struct IntelligenceSettings: View {
                             Text(project.name).tag(Optional(project.id))
                         }
                     }
-                    if let id = project, let current = library.project(id) {
+                    if let id = project {
                         Toggle(
                             "Turn off intelligence for this project",
-                            isOn: Binding(
-                                get: { current.overrides.intelligenceOff == true },
-                                set: { off in
-                                    library.editProject(id) { $0.overrides.intelligenceOff = off ? true : nil }
-                                }))
+                            isOn: $library[projectIntelligenceOff: id])
                     }
                 }
             }

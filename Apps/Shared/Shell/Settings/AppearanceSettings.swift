@@ -24,22 +24,19 @@ struct AppearanceSettings: View {
     var body: some View {
         #if os(macOS)
         content
-            .alert(
-                importError?.title ?? "",
-                isPresented: Binding(get: { importError != nil }, set: { if !$0 { importError = nil } })
-            ) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(importError?.message ?? "")
+            .onChange(of: themes.appearance) { themes.applyAppearance() }
+            .alert(importError?.title ?? "", item: $importError) { _ in
+            } message: { failure in
+                Text(failure.message)
             }
             .confirmationDialog(
                 String(localized: "Remove “\(removing?.name ?? "")”?"),
-                isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })
-            ) {
+                item: $removing
+            ) { family in
                 Button("Remove Theme", role: .destructive) {
-                    if let removing { themes.removeFamily(removing) }
+                    themes.removeFamily(family)
                 }
-            } message: {
+            } message: { _ in
                 Text("The theme is removed from Grimoire. The file it came from isn't touched.")
             }
         #else
@@ -51,8 +48,9 @@ struct AppearanceSettings: View {
     }
 
     private var content: some View {
-        VStack(alignment: .leading, spacing: Space.s4) {
-            Picker("Appearance", selection: Binding(get: { themes.appearance }, set: setAppearance)) {
+        @Bindable var themes = themes
+        return VStack(alignment: .leading, spacing: Space.s4) {
+            Picker("Appearance", selection: $themes.appearance) {
                 Text("Match System").tag(AppearanceMode.system)
                 Text("Light").tag(AppearanceMode.light)
                 Text("Dark").tag(AppearanceMode.dark)
@@ -165,13 +163,6 @@ struct AppearanceSettings: View {
         }
     }
     #endif
-
-    private func setAppearance(_ mode: AppearanceMode) {
-        themes.setAppearance(mode)
-        #if os(macOS)
-        themes.applyAppearance()
-        #endif
-    }
 
     private func restoreDefaults() {
         ShellSettings.resetAppearance(

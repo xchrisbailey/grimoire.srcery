@@ -15,6 +15,20 @@ struct GrimoireCommands: Commands {
     /// Redraws the menus when the wording changes.
     @AppStorage(Preferences.usesMagicWordingKey) private var usesMagicWording = false
 
+    /// The key window's Raw toggle, off when no page is open.
+    private var rawSource: Binding<Bool> {
+        Binding(
+            get: { window?.isRawSource == true },
+            set: { window?.isRawSource = $0 })
+    }
+
+    /// The key window's focus mode toggle, off when no window is focused.
+    private var focusMode: Binding<Bool> {
+        Binding(
+            get: { window?.isFocusMode == true },
+            set: { window?.isFocusMode = $0 })
+    }
+
     private func shortcut(_ action: ShortcutAction) -> KeyboardShortcut? {
         Preferences.shared.shortcut(for: action)?.keyboardShortcut
     }
@@ -74,22 +88,12 @@ struct GrimoireCommands: Commands {
         }
         SidebarCommands()
         CommandGroup(after: .sidebar) {
-            Toggle(
-                "Raw Source",
-                isOn: Binding(
-                    get: { window?.editorMode == .raw },
-                    set: { window?.editorMode = $0 ? .raw : .preview })
-            )
-            .keyboardShortcut(shortcut(.rawSource))
-            .disabled(window?.document == nil)
-            Toggle(
-                "Focus Mode",
-                isOn: Binding(
-                    get: { window?.focusMode == true },
-                    set: { window?.setFocusMode($0) })
-            )
-            .keyboardShortcut(shortcut(.focusMode))
-            .disabled(window == nil)
+            Toggle("Raw Source", isOn: rawSource)
+                .keyboardShortcut(shortcut(.rawSource))
+                .disabled(window?.document == nil)
+            Toggle("Focus Mode", isOn: focusMode)
+                .keyboardShortcut(shortcut(.focusMode))
+                .disabled(window == nil)
             Divider()
             Button("Jump to Heading…") { window?.showPalette(.headings) }
                 .keyboardShortcut(shortcut(.jumpToHeading))

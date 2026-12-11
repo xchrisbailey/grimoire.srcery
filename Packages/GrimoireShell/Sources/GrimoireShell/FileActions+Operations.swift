@@ -18,6 +18,11 @@ public extension FileActions {
 
     func finishRename(workspace: Workspace) {
         guard let url = renaming else { return }
+        finishRename(url, workspace: workspace)
+    }
+
+    /// Renames `url`, which the alert already unwrapped, so dismissal clearing `renaming` can't lose the edit.
+    func finishRename(_ url: URL, workspace: Workspace) {
         renaming = nil
         perform(workspace, near: url) {
             let result = workspace.rename(url, to: newName, filePresenter: filePresenterForURL?(url))
@@ -71,8 +76,13 @@ public extension FileActions {
 
     func finishAlias(workspace: Workspace) {
         guard let aliasing else { return }
+        finishAlias(aliasing, workspace: workspace)
+    }
+
+    /// Saves the alias for `prompt`, which the alert already unwrapped, so dismissal can't lose it.
+    func finishAlias(_ prompt: AliasPrompt, workspace: Workspace) {
         do {
-            try workspace.setAlias(newAlias, of: aliasing.id)
+            try workspace.setAlias(newAlias, of: prompt.id)
         } catch {
             self.error = error
         }
@@ -139,6 +149,11 @@ public extension FileActions {
 
     func confirmPendingRootAccess(workspace: Workspace) {
         guard let plan = pendingRootAccessPlan else { return }
+        confirmPendingRootAccess(plan, workspace: workspace)
+    }
+
+    /// Confirms `plan`, which the alert already unwrapped, so dismissal can't lose it.
+    func confirmPendingRootAccess(_ plan: RootAccessPlan, workspace: Workspace) {
         pendingRootAccessPlan = nil
         do {
             try workspace.confirmRootAccess(plan)
