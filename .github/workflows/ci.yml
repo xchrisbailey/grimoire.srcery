@@ -28,9 +28,9 @@ jobs:
     runs-on: ${{ vars.MACOS_RUNNER || 'xcode-27' }}
     timeout-minutes: 15
     env:
-      # Hosted runners run slower than a local Apple silicon Mac, so the
-      # timing budgets in the tests stretch to match.
-      GRIMOIRE_PERF_BUDGET_SCALE: "3"
+      # Hosted runners run slower and jitterier than a local Apple silicon Mac
+      # (notably CodeHighlightTests), so timing budgets stretch to match.
+      GRIMOIRE_PERF_BUDGET_SCALE: "4"
     strategy:
       fail-fast: false
       matrix:

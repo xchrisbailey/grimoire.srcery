@@ -49,18 +49,24 @@ extension IntelligenceService {
             let request = IntelligenceRequest(instructions: Prompts.outline, text: "Topic: \(source)")
             return streamGenerated(GeneratedOutline.self, for: request) { $0.markdown }
         case .table:
-            let request = IntelligenceRequest(instructions: Prompts.table, text: source)
+            let request = IntelligenceRequest(
+                instructions: Prompts.table, text: "Turn this into a markdown table:\n\n" + source)
             return streamGenerated(GeneratedTable.self, for: request) { $0.markdown }
         case .todo:
-            let request = IntelligenceRequest(instructions: Prompts.todo, text: source)
+            let request = IntelligenceRequest(
+                instructions: Prompts.todo, text: "Find the action items in these notes:\n\n" + source)
             return streamGenerated(GeneratedTasks.self, for: request) { $0.markdown }
         case .translate(let language):
             return translate(source, into: language)
         case .rewrite, .shorten, .expand:
-            return stream(IntelligenceRequest(instructions: Self.editInstructions(command), text: source))
+            return stream(
+                IntelligenceRequest(
+                    instructions: Self.editInstructions(command),
+                    text: "Edit this markdown passage:\n\n" + source))
         case .explainCode:
             let code = "```\(context.language ?? "")\n\(source)\n```"
-            return stream(IntelligenceRequest(instructions: Prompts.explainCode, text: code))
+            return stream(
+                IntelligenceRequest(instructions: Prompts.explainCode, text: "Explain this code:\n\n" + code))
         }
     }
 
@@ -119,7 +125,10 @@ extension IntelligenceService {
                 if (try? await self.route(forTokens: tokens)) == nil {
                     source = try await self.summarizeInParts(text, instructions: instructions)
                 }
-                for try await summary in self.stream(IntelligenceRequest(instructions: instructions, text: source)) {
+                for try await summary in self.stream(
+                    IntelligenceRequest(
+                        instructions: instructions, text: "Summarize these markdown notes:\n\n" + source)
+                ) {
                     continuation.yield(Self.callout(summary))
                 }
                 continuation.finish()
@@ -137,7 +146,10 @@ extension IntelligenceService {
         var summaries: [String] = []
         for part in Self.parts(of: text, maxCharacters: max(1_000, budget)) {
             summaries.append(
-                try await respond(IntelligenceRequest(instructions: instructions, text: part, route: .onDevice)))
+                try await respond(
+                    IntelligenceRequest(
+                        instructions: instructions,
+                        text: "Summarize these markdown notes:\n\n" + part, route: .onDevice)))
         }
         return summaries.joined(separator: "\n\n")
     }
