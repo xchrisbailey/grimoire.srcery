@@ -15,10 +15,14 @@ final class PhoneDiscardPrompt {
         let kind: Kind
     }
 
-    private(set) var current: Request?
-    var isPresented: Bool {
-        get { current != nil }
-        set { if !newValue { resolve(false) } }
+    /// The request on screen. Clearing it outside `resolve(_:)` means the alert was dismissed,
+    /// so the edit is kept, as closing the alert always did.
+    var current: Request? {
+        didSet {
+            guard current == nil, let continuation else { return }
+            self.continuation = nil
+            continuation.resume(returning: false)
+        }
     }
     @ObservationIgnored private var continuation: CheckedContinuation<Bool, Never>?
 
@@ -31,18 +35,14 @@ final class PhoneDiscardPrompt {
     }
 
     func resolve(_ discard: Bool) {
+        guard let continuation else { return }
+        self.continuation = nil
         current = nil
-        let active = continuation
-        continuation = nil
-        active?.resume(returning: discard)
+        continuation.resume(returning: discard)
     }
 
     private func present(_ kind: Kind) async -> Bool {
-        if let active = continuation {
-            continuation = nil
-            current = nil
-            active.resume(returning: false)
-        }
+        resolve(false)
         return await withCheckedContinuation { continuation in
             self.continuation = continuation
             current = Request(kind: kind)

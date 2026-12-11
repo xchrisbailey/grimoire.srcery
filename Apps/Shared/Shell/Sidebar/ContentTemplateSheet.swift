@@ -13,8 +13,7 @@ struct ContentTemplateSheet: View {
     let workspace: Workspace
     let actions: FileActions
     @Environment(\.dismiss) private var dismiss
-    @State private var error: Error?
-    @State private var unassignedSource: PublishedDocument?
+    @State private var failure: AssignmentFailure?
     @State private var localAssignment: Result<FolderTemplateAssignment?, Error> = .success(nil)
     @State private var effectiveAssignment: Result<FolderTemplateAssignment?, Error> = .success(nil)
     @State private var editableSource: URL?
@@ -83,23 +82,19 @@ struct ContentTemplateSheet: View {
                 let accessing = source.startAccessingSecurityScopedResource()
                 defer { if accessing { source.stopAccessingSecurityScopedResource() } }
                 assignSource(source)
-            case .failure(let failure):
-                error = failure
+            case .failure(let error):
+                failure = AssignmentFailure(error: error)
             }
         }
-        .alert(
-            error?.localizedDescription ?? "",
-            isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })
-        ) {
-            if let source = unassignedSource {
+        .alert(failure?.error.localizedDescription ?? "", item: $failure) { failure in
+            if let source = failure.unassignedSource {
                 Button("Open Created Source") {
                     actions.openTemplateAfterDismissal(source, workspace: workspace)
                     dismiss()
                 }
             }
-            Button("OK", role: .cancel) {}
-        } message: {
-            if let source = unassignedSource {
+        } message: { failure in
+            if let source = failure.unassignedSource {
                 Text(
                     """
                     The empty source was created at \(source.url.path(percentEncoded: false)), but its assignment \
@@ -165,8 +160,8 @@ struct ContentTemplateSheet: View {
     }
 
     private func changeChoice(_ edit: () throws -> Void) {
-        unassignedSource = nil
-        do { try edit() } catch { self.error = error }
+        failure = nil
+        do { try edit() } catch { failure = AssignmentFailure(error: error) }
     }
 
     private func refreshChoices() {
@@ -177,7 +172,7 @@ struct ContentTemplateSheet: View {
     }
 
     private func chooseSource() {
-        unassignedSource = nil
+        failure = nil
         #if os(macOS)
         let panel = NSOpenPanel()
         panel.canChooseDirectories = false
@@ -197,13 +192,19 @@ struct ContentTemplateSheet: View {
         do {
             try workspace.assignTemplate(source, to: folder)
         } catch {
-            self.error = error
+            failure = AssignmentFailure(error: error)
         }
+    }
+
+    /// An assignment failure, with the created source it may have left unassigned.
+    private struct AssignmentFailure {
+        var error: Error
+        var unassignedSource: PublishedDocument?
     }
 
     #if os(macOS)
     private func createSource() {
-        unassignedSource = nil
+        failure = nil
         let panel = NSSavePanel()
         panel.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText]
         panel.canCreateDirectories = false
@@ -225,17 +226,16 @@ struct ContentTemplateSheet: View {
             case .assigned(let source):
                 actions.openTemplateAfterDismissal(source, workspace: workspace)
                 dismiss()
-            case .unassigned(let source, let failure):
+            case .unassigned(let source, let error):
                 workspace.refresh(of: source.url)
-                unassignedSource = source
-                error = failure
-            case .failed(let failure):
-                error = failure
+                failure = AssignmentFailure(error: error, unassignedSource: source)
+            case .failed(let error):
+                failure = AssignmentFailure(error: error)
             case .cancelled:
                 break
             }
         } catch {
-            self.error = error
+            failure = AssignmentFailure(error: error)
         }
     }
     #endif

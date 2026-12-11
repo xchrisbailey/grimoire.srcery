@@ -8,6 +8,7 @@ struct SettingsView: View {
     @Environment(ProjectLibrary.self) private var library
 
     var body: some View {
+        @Bindable var library = library
         TabView {
             Tab("General", systemImage: "gearshape") {
                 GeneralSettings()
@@ -31,15 +32,16 @@ struct SettingsView: View {
         .frame(width: 600)
         .alert(
             String(localized: "Project changes couldn’t be saved"),
-            isPresented: Binding(get: { library.lastError != nil }, set: { if !$0 { library.lastError = nil } })
-        ) {
+            item: $library.lastError
+        ) { _ in
             Button("Show in Finder") {
                 NSWorkspace.shared.activateFileViewerSelecting([library.storageURL])
             }
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Your project changes were not saved. Check access to the projects file, then try the change again.")
-            Text(library.lastError?.localizedDescription ?? "")
+        } message: { error in
+            Text(
+                // swiftlint:disable:next line_length
+                "Your project changes were not saved. Check access to the projects file, then try the change again.\n\(error.localizedDescription)"
+            )
         }
     }
 }

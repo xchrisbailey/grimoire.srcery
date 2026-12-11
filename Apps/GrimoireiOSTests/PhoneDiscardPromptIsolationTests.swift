@@ -45,6 +45,18 @@ struct PhoneDiscardPromptIsolationTests {
         secondPrompt.resolve(false)
         #expect(await secondAsk.value == false)
     }
+
+    @Test func dismissingTheAlertKeepsEditing() async throws {
+        let prompt = PhoneDiscardPrompt()
+        let ask = Task { await prompt.confirmLoss(name: "one.md") }
+        try await discardPromptUntil { prompt.current != nil }
+
+        // SwiftUI clears the alert's item binding when it is dismissed, which keeps the edit.
+        prompt.current = nil
+
+        #expect(await ask.value == false)
+        #expect(prompt.current == nil)
+    }
 }
 
 private final class DiscardPromptScratch {

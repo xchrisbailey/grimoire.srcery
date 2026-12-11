@@ -134,7 +134,7 @@ struct LooseFileRow: View {
 /// The rows under a folder: subfolders as disclosure groups, then documents.
 struct FileNodeRows: View {
     let node: FileNode
-    let workspace: Workspace
+    @Bindable var workspace: Workspace
     let actions: FileActions
     var onBrowseVersions: ((URL) -> Void)?
 
@@ -156,9 +156,7 @@ struct FileNodeRows: View {
     }
 
     private func expansion(of folder: FileNode) -> Binding<Bool> {
-        Binding(
-            get: { workspace.isExpanded(folder.url) },
-            set: { workspace.setExpanded(folder.url, $0) })
+        $workspace[folderExpansion: folder.url]
     }
 }
 
@@ -273,7 +271,7 @@ private struct FolderMenu: View {
         }
         Button("New Folder") { actions.createFolder(in: url, workspace: workspace) }
         #if os(macOS)
-        Button("Content Template…") { actions.configuringTemplate = url }
+        Button("Content Template…") { actions.configuringTemplate = ContentTemplateFolder(folder: url) }
         Button("Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
         #endif
     }

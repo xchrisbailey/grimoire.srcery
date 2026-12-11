@@ -2228,6 +2228,9 @@
     "Your project changes were not saved. Check access to the projects file, then try the change again." : {
       "comment" : "plain: recovery instructions after a project settings save failure"
     },
+    "Your project changes were not saved. Check access to the projects file, then try the change again.\n%@" : {
+      "comment" : "plain: recovery instructions after a project settings save failure, with the underlying error on a new line; %@ is the error"
+    },
     "Your projects file is unchanged. Repair it or restore a compatible backup, then retry." : {
       "comment" : "plain: recovery instructions for a project storage load failure"
     },

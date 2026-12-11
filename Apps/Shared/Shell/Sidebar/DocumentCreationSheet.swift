@@ -12,7 +12,6 @@ struct DocumentCreationSheet: View {
     @Bindable var actions: FileActions
     let workspace: Workspace
     @FocusState private var nameFocused: Bool
-    @State private var stem = ""
     #if os(macOS)
     @State private var replacementSource: URL?
     #endif
@@ -27,7 +26,7 @@ struct DocumentCreationSheet: View {
     private var validation: String? {
         guard actions.creationNameEdited else { return nil }
         do {
-            try DocumentNameError.validate(stem)
+            try DocumentNameError.validate(actions.creationStem)
             return nil
         } catch { return error.localizedDescription }
     }
@@ -47,16 +46,7 @@ struct DocumentCreationSheet: View {
             #endif
         }
         .onAppear {
-            stem = actions.creationStem
             nameFocused = true
-        }
-        .onChange(of: stem) { _, newValue in
-            guard newValue != actions.creationStem else { return }
-            actions.creationStem = newValue
-            actions.creationNameEdited = true
-        }
-        .onChange(of: actions.creationStem) { _, newValue in
-            if stem != newValue { stem = newValue }
         }
     }
 
@@ -66,7 +56,7 @@ struct DocumentCreationSheet: View {
             Form {
                 Section("Name") {
                     HStack {
-                        TextField("Name", text: $stem)
+                        TextField("Name", text: $actions.editedCreationStem)
                             .focused($nameFocused)
                             .submitLabel(.done)
                             .onSubmit(confirm)
@@ -128,7 +118,7 @@ struct DocumentCreationSheet: View {
                 }
             }
             HStack {
-                TextField("Name", text: $stem)
+                TextField("Name", text: $actions.editedCreationStem)
                     .focused($nameFocused)
                     .onSubmit(confirm)
                 Text(verbatim: ".md").foregroundStyle(Colors.textMuted)

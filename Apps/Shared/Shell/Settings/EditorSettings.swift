@@ -83,7 +83,7 @@ struct EditorSettings: View {
                 .foregroundStyle(.secondary)
             }
             Section("Word count") {
-                Picker("Show word count", selection: wordCountSelection) {
+                Picker("Show word count", selection: $preferences[wordCountFor: capabilities]) {
                     Text("Always").tag(WordCountDisplay.always)
                     if capabilities.showsFocusMode {
                         Text("In Focus Mode").tag(WordCountDisplay.focusMode)
@@ -110,14 +110,6 @@ struct EditorSettings: View {
         .scrollContentBackground(.hidden)
         .background(Colors.bg)
         #endif
-    }
-
-    private var wordCountSelection: Binding<WordCountDisplay> {
-        Binding(
-            get: {
-                ShellSettings.effectiveWordCountPickerValue(for: preferences.wordCount, capabilities: capabilities)
-            },
-            set: { preferences.wordCount = $0 })
     }
 
     private func points(_ value: Double) -> String {

@@ -9,24 +9,28 @@ import UniformTypeIdentifiers
 /// The iPhone page toolbar's Share menu, offering Markdown, HTML, and paginated PDF via `ShareLink`.
 struct PhoneShareMenu: View {
     let window: WindowState
-    let document: OpenDocument
+    /// The page to share; nil uses the window's open page.
+    var document: OpenDocument?
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        let wording = window.preferences.wording
-        Menu {
-            ForEach(PageExportFormat.allCases) { format in
-                shareLink(for: format)
+        if let document = document ?? window.document {
+            let wording = window.preferences.wording
+            Menu {
+                ForEach(PageExportFormat.allCases) { format in
+                    shareLink(for: format, document: document)
+                }
+            } label: {
+                Label(
+                    PhonePageToolbarAction.share.title(for: window.editorMode, wording: wording),
+                    systemImage: PhonePageToolbarAction.share.systemImage(
+                        for: window.editorMode, wording: wording))
             }
-        } label: {
-            Label(
-                PhonePageToolbarAction.share.title(for: window.editorMode, wording: wording),
-                systemImage: PhonePageToolbarAction.share.systemImage(for: window.editorMode, wording: wording))
         }
     }
 
     @ContentBuilder
-    private func shareLink(for format: PageExportFormat) -> some View {
+    private func shareLink(for format: PageExportFormat, document: OpenDocument) -> some View {
         let filename = format.filename(for: document.url)
         let preview = SharePreview(filename, image: Image(systemName: format.systemImage))
         let makeFile = Self.makeFile(

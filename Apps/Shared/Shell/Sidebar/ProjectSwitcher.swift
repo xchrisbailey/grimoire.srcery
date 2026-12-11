@@ -10,7 +10,7 @@ struct ProjectSwitcher: View {
     @Bindable var window: WindowState
 
     @State private var name = ""
-    @State private var confirmingDelete = false
+    @State private var deletingProject: Project?
     @State private var editingProject: Project?
 
     private var library: ProjectLibrary { window.library }
@@ -19,11 +19,7 @@ struct ProjectSwitcher: View {
     var body: some View {
         Menu {
             ForEach(library.projects) { project in
-                Toggle(
-                    isOn: Binding(
-                        get: { project.id == window.projectID },
-                        set: { if $0 { Task { await window.selectProject(project.id) } } })
-                ) {
+                Toggle(isOn: $window[isProject: project.id]) {
                     if library.needsFolders(project.id) {
                         Label {
                             Text(project.name)
@@ -41,7 +37,7 @@ struct ProjectSwitcher: View {
             if let current {
                 Button("Rename Project…") { window.projectPrompt = .rename(current.id) }
                 Button("Edit Icon & Colour…") { editingProject = current }
-                Button("Delete Project…", role: .destructive) { confirmingDelete = true }
+                Button("Delete Project…", role: .destructive) { deletingProject = current }
             }
         } label: {
             HStack(spacing: Space.s2) {
@@ -81,10 +77,10 @@ struct ProjectSwitcher: View {
         .onChange(of: window.projectPrompt, initial: true) {
             if case .rename(let id) = window.projectPrompt { name = library.project(id)?.name ?? "" } else { name = "" }
         }
-        .alert(namingTitle, isPresented: $window.isNamingProject) {
+        .alert(namingTitle, item: $window.projectPrompt) { prompt in
             TextField("Name", text: $name)
             Button("Cancel", role: .cancel) {}
-            Button(namingConfirm) { finishNaming() }
+            Button(namingConfirm(for: prompt)) { finishNaming(prompt) }
                 .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
         }
         .sheet(item: $editingProject) { project in
@@ -93,10 +89,13 @@ struct ProjectSwitcher: View {
             }
         }
         .confirmationDialog(
-            String(localized: "Delete “\(current?.name ?? "")”?"), isPresented: $confirmingDelete
-        ) {
-            Button("Delete Project", role: .destructive) { Task { await deleteCurrent() } }
-        } message: {
+            String(localized: "Delete “\(deletingProject?.name ?? "")”?"),
+            item: $deletingProject
+        ) { project in
+            Button("Delete Project", role: .destructive) {
+                Task { await delete(project.id) }
+            }
+        } message: { _ in
             Text("The project is removed from Grimoire. Its folders and files stay on disk.")
         }
     }
@@ -109,13 +108,13 @@ struct ProjectSwitcher: View {
         }
     }
 
-    private var namingConfirm: String {
-        if case .rename = window.projectPrompt { String(localized: "Rename") } else { String(localized: "Create") }
+    private func namingConfirm(for prompt: WindowState.ProjectPrompt) -> String {
+        if case .rename = prompt { String(localized: "Rename") } else { String(localized: "Create") }
     }
 
-    private func finishNaming() {
+    private func finishNaming(_ prompt: WindowState.ProjectPrompt) {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty, let prompt = window.projectPrompt else { return }
+        guard !trimmed.isEmpty else { return }
         do {
             switch prompt {
             case .new:
@@ -142,10 +141,9 @@ struct ProjectSwitcher: View {
         }
     }
 
-    private func deleteCurrent() async {
-        guard let current else { return }
+    private func delete(_ id: Project.ID) async {
         do {
-            try await window.deleteProject(current.id)
+            try await window.deleteProject(id)
         } catch {
             window.actions.error = error
         }

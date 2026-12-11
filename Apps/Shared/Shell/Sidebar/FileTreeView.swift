@@ -11,7 +11,7 @@ import AppKit
 /// The project's files: one collapsible section per project folder, with only `.md` and
 /// `.mdx` files listed.
 struct FileTreeView: View {
-    let workspace: Workspace
+    @Bindable var workspace: Workspace
     @Binding var selectedFile: URL?
     @Bindable var actions: FileActions
     var unconnectedFolders: [SyncedFolder] = []
@@ -105,11 +105,10 @@ struct FileTreeView: View {
         )
         .alert(
             "Carry Content Templates to a Different Folder?",
-            isPresented: $actions.isConfirmingPendingRootAccess,
-            presenting: actions.pendingRootAccessPlan
-        ) { _ in
+            item: $actions.pendingRootAccessPlan
+        ) { plan in
             Button("Carry Configuration") {
-                actions.confirmPendingRootAccess(workspace: workspace)
+                actions.confirmPendingRootAccess(plan, workspace: workspace)
             }
             Button("Cancel", role: .cancel) {
                 actions.cancelPendingRootAccess()
@@ -120,18 +119,9 @@ struct FileTreeView: View {
     }
 
     private func expansion(of folder: BoundFolder) -> Binding<Bool> {
-        // Roots start expanded, so a stored reference marks a collapsed root.
         // Keep lost-access sections expanded so the Grant Access button stays reachable.
-        let reference = FileReference(rootID: folder.id, relativePath: "")
-        return Binding(
-            get: {
-                folder.status == .needsAccess
-                    || !(workspace.project?.expandedFolders.contains(reference) ?? false)
-            },
-            set: { expanded in
-                guard let url = folder.url else { return }
-                workspace.setExpanded(url, !expanded)
-            })
+        guard folder.status != .needsAccess else { return .constant(true) }
+        return $workspace[rootExpansion: FileReference(rootID: folder.id, relativePath: "")]
     }
 
     private func needsAccess(_ folder: BoundFolder) -> some View {

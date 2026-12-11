@@ -68,10 +68,7 @@ struct TemplateRecoverySection: View {
         .alert(
             pendingRecoveryPlan?.destination == nil
                 ? String(localized: "Remove Assignment") : String(localized: "Locate Folder…"),
-            isPresented: Binding(
-                get: { pendingRecoveryPlan != nil },
-                set: { if !$0 { pendingRecoveryPlan = nil } }),
-            presenting: pendingRecoveryPlan
+            item: $pendingRecoveryPlan
         ) { plan in
             Button("Confirm") {
                 pendingRecoveryPlan = nil

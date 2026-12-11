@@ -111,6 +111,7 @@ struct GeneralSettings: View {
 
     /// One project's own list of extensions and image folder, overriding the defaults.
     @ViewBuilder private var projectSection: some View {
+        @Bindable var library = library
         if !library.projects.isEmpty {
             Section {
                 Picker("Project", selection: $overrideProject) {
@@ -121,24 +122,15 @@ struct GeneralSettings: View {
                 if let id = overrideProject, let project = library.project(id) {
                     Toggle(
                         "Use its own file extensions",
-                        isOn: Binding(
-                            get: { project.overrides.fileExtensions != nil },
-                            set: { useOwn in
-                                library.editProject(id) {
-                                    $0.overrides.fileExtensions = useOwn ? preferences.fileExtensions : nil
-                                }
-                                loadProjectExtensions()
-                            }))
+                        isOn: $library.projectUsesOwnExtensions(
+                            id, defaultExtensions: preferences.fileExtensions)
+                    )
+                    .onChange(of: project.overrides.fileExtensions) { loadProjectExtensions() }
                     if project.overrides.fileExtensions != nil {
                         TextField("List files ending in", text: $projectExtensionsText, prompt: Text("md, mdx"))
                             .onSubmit { saveProjectExtensions() }
                     }
-                    Picker(
-                        "Save pasted images in",
-                        selection: Binding(
-                            get: { project.overrides.imageLocation },
-                            set: { location in library.editProject(id) { $0.overrides.imageLocation = location } })
-                    ) {
+                    Picker("Save pasted images in", selection: $library[projectImageLocation: id]) {
                         Text("Same as above").tag(ImageLocation?.none)
                         Text("Next to the page").tag(Optional(ImageLocation.besideFile))
                         Text("At the top of its folder").tag(Optional(ImageLocation.projectFolder))
