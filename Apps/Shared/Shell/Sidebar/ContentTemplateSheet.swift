@@ -4,17 +4,12 @@ import GrimoireShell
 import SwiftUI
 import UniformTypeIdentifiers
 
-#if os(macOS)
-import AppKit
-#endif
-
 struct ContentTemplateSheet: View {
     let folder: URL
     let workspace: Workspace
     let actions: FileActions
     @Environment(\.dismiss) private var dismiss
-    @State private var error: Error?
-    @State private var unassignedSource: PublishedDocument?
+    @State private var failure: AssignmentFailure?
     @State private var localAssignment: Result<FolderTemplateAssignment?, Error> = .success(nil)
     @State private var effectiveAssignment: Result<FolderTemplateAssignment?, Error> = .success(nil)
     @State private var editableSource: URL?
@@ -24,49 +19,42 @@ struct ContentTemplateSheet: View {
         UTType(filenameExtension: "md") ?? .plainText, UTType(filenameExtension: "mdx") ?? .text,
     ]
 
+    /// The template syntax page, linked from the sheet.
     private static let syntaxGuide = URL(
-        string: "https://github.com/xchrisbailey/grimoire.srcery/blob/main/docs/templates.md")!
+        string: "https://github.com/xchrisbailey/grimoire.srcery/blob/main/docs/templates.md")
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.s4) {
-            Text("Content Template").bedrockType(.title3)
-            LabeledContent("Folder") {
-                Text(folder.path(percentEncoded: false)).textSelection(.enabled)
-            }
-            localChoice
-            effectiveChoice
-            Text("This choice applies to this folder and its descendants within this project folder.")
-                .bedrockType(.callout)
-                .foregroundStyle(Colors.textMuted)
-            VStack(alignment: .leading, spacing: Space.s1) {
-                Text(
-                    """
-                    Templates can use {title}, {filename}, {date} and {time}. \
-                    Add :yaml, as in {title:yaml}, for a quoted frontmatter value.
-                    """
-                )
-                .bedrockType(.callout)
-                .foregroundStyle(Colors.textMuted)
-                Link("Template syntax", destination: Self.syntaxGuide).bedrockType(.callout)
-            }
-            HStack {
-                Button("Inherit") { changeChoice { try workspace.inheritTemplate(in: folder) } }
-                Menu("Use a template") {
-                    Button("Choose Existing File…", action: chooseSource)
-                    #if os(macOS)
-                    Button("Create Template…", action: createSource)
-                    #endif
+        ScrollView {
+            VStack(alignment: .leading, spacing: Space.s4) {
+                Text("Content Template").bedrockType(.title3)
+                LabeledContent("Folder") {
+                    Text(folder.path(percentEncoded: false)).textSelection(.enabled)
                 }
-                Button("No template") { changeChoice { try workspace.disableTemplate(in: folder) } }
-                Spacer()
-                Button("Done") { dismiss() }
-                    .buttonStyle(.borderedProminent)
-                    .keyboardShortcut(.defaultAction)
+                TemplateChoiceSummary(
+                    local: localAssignment, effective: effectiveAssignment, editableSource: editableSource,
+                    workspace: workspace, edit: editTemplate)
+                Text("This choice applies to this folder and its descendants within this project folder.")
+                    .bedrockType(.callout)
+                    .foregroundStyle(Colors.textMuted)
+                VStack(alignment: .leading, spacing: Space.s1) {
+                    Text(
+                        """
+                        Templates can use {title}, {filename}, {date} and {time}. \
+                        Add :yaml, as in {title:yaml}, for a quoted frontmatter value.
+                        """
+                    )
+                    .bedrockType(.callout)
+                    .foregroundStyle(Colors.textMuted)
+                    if let syntaxGuide = Self.syntaxGuide {
+                        Link("Template syntax", destination: syntaxGuide).bedrockType(.callout)
+                    }
+                }
+                actionRow
             }
+            .padding(Space.s6)
         }
-        .padding(Space.s6)
         #if os(macOS)
-        .frame(width: 560)
+        .frame(minWidth: 420, idealWidth: 560, maxWidth: 700, minHeight: 280, idealHeight: 440)
         #else
         .frame(maxWidth: 560)
         #endif
@@ -75,31 +63,18 @@ struct ContentTemplateSheet: View {
         .fileImporter(
             isPresented: $isChoosingSource,
             allowedContentTypes: Self.markdownTypes,
-            allowsMultipleSelection: false
-        ) { result in
-            switch result {
-            case .success(let urls):
-                guard let source = urls.first else { return }
-                let accessing = source.startAccessingSecurityScopedResource()
-                defer { if accessing { source.stopAccessingSecurityScopedResource() } }
-                assignSource(source)
-            case .failure(let failure):
-                error = failure
-            }
-        }
-        .alert(
-            error?.localizedDescription ?? "",
-            isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })
-        ) {
-            if let source = unassignedSource {
+            allowsMultipleSelection: false,
+            onCompletion: importSource
+        )
+        .alert(failure?.error.localizedDescription ?? "", item: $failure) { failure in
+            if let source = failure.unassignedSource {
                 Button("Open Created Source") {
                     actions.openTemplateAfterDismissal(source, workspace: workspace)
                     dismiss()
                 }
             }
-            Button("OK", role: .cancel) {}
-        } message: {
-            if let source = unassignedSource {
+        } message: { failure in
+            if let source = failure.unassignedSource {
                 Text(
                     """
                     The empty source was created at \(source.url.path(percentEncoded: false)), but its assignment \
@@ -111,62 +86,58 @@ struct ContentTemplateSheet: View {
         }
     }
 
-    @ViewBuilder private var localChoice: some View {
-        switch localAssignment {
-        case .failure(let failure):
-            Text(failure.localizedDescription).foregroundStyle(.secondary)
-        case .success(.some(let assignment)):
-            if assignment.state == .unresolved {
-                Text("Unresolved folder template assignment (inactive)")
+    /// Side by side when there's room; the choices stack above Done at narrow widths.
+    private var actionRow: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Space.s3) {
+                choices
+                Spacer(minLength: Space.s3)
+                doneButton
             }
-            switch assignment.choice {
-            case .useSource:
-                LabeledContent("Folder Choice", value: String(localized: "Use a template"))
-            case .noTemplate:
-                LabeledContent("Folder Choice", value: String(localized: "No template"))
+            VStack(alignment: .leading, spacing: Space.s2) {
+                choices
+                doneButton
+                    .frame(maxWidth: .infinity, alignment: .trailing)
             }
-        case .success(.none):
-            LabeledContent("Folder Choice", value: String(localized: "Inherit"))
         }
     }
 
-    @ViewBuilder private var effectiveChoice: some View {
-        switch effectiveAssignment {
-        case .failure(let failure):
-            Text(failure.localizedDescription).foregroundStyle(.secondary)
-        case .success(.some(let assignment)):
-            let local = try? localAssignment.get()
-            if local?.owner == assignment.owner {
-                LabeledContent("Owning Folder", value: displayPath(assignment.owner))
-            } else {
-                LabeledContent("Inherited From", value: displayPath(assignment.owner))
-            }
-            switch assignment.choice {
-            case .useSource(let source):
-                LabeledContent("Template Source", value: displayPath(source)).textSelection(.enabled)
-                if let source = editableSource {
-                    Button("Edit Template") {
-                        actions.editTemplateAfterDismissal(source)
-                        dismiss()
-                    }
-                }
-            case .noTemplate:
-                Text("No template (effective choice)")
-            }
-        case .success(.none):
-            Text("No effective content template.")
-        }
+    private var choices: some View {
+        #if os(macOS)
+        TemplateChoiceButtons(
+            inherit: inheritTemplate, chooseExisting: chooseSource, create: createSource,
+            noTemplate: disableTemplate)
+        #else
+        TemplateChoiceButtons(inherit: inheritTemplate, chooseExisting: chooseSource, noTemplate: disableTemplate)
+        #endif
     }
 
-    private func displayPath(_ reference: FileReference) -> String {
-        if let url = workspace.url(for: reference) { return url.path(percentEncoded: false) }
-        let root = workspace.project?.root(reference.rootID)?.displayName ?? reference.rootID.uuidString
-        return root + " [" + reference.rootID.uuidString + "]/" + reference.relativePath
+    private func inheritTemplate() {
+        changeChoice { try workspace.inheritTemplate(in: folder) }
+    }
+
+    private func disableTemplate() {
+        changeChoice { try workspace.disableTemplate(in: folder) }
+    }
+
+    private var doneButton: some View {
+        Button("Done", action: close)
+            .buttonStyle(.borderedProminent)
+            .keyboardShortcut(.defaultAction)
+    }
+
+    private func close() {
+        dismiss()
+    }
+
+    private func editTemplate(_ source: URL) {
+        actions.editTemplateAfterDismissal(source)
+        dismiss()
     }
 
     private func changeChoice(_ edit: () throws -> Void) {
-        unassignedSource = nil
-        do { try edit() } catch { self.error = error }
+        failure = nil
+        do { try edit() } catch { failure = AssignmentFailure(error: error) }
     }
 
     private func refreshChoices() {
@@ -176,8 +147,20 @@ struct ContentTemplateSheet: View {
         editableSource = (try? effectiveAssignment.get()).flatMap { try? workspace.templateSourceURL(for: $0) }
     }
 
+    private func importSource(_ result: Result<[URL], Error>) {
+        switch result {
+        case .success(let urls):
+            guard let source = urls.first else { return }
+            let accessing = source.startAccessingSecurityScopedResource()
+            defer { if accessing { source.stopAccessingSecurityScopedResource() } }
+            assignSource(source)
+        case .failure(let error):
+            failure = AssignmentFailure(error: error)
+        }
+    }
+
     private func chooseSource() {
-        unassignedSource = nil
+        failure = nil
         #if os(macOS)
         let panel = NSOpenPanel()
         panel.canChooseDirectories = false
@@ -197,13 +180,19 @@ struct ContentTemplateSheet: View {
         do {
             try workspace.assignTemplate(source, to: folder)
         } catch {
-            self.error = error
+            failure = AssignmentFailure(error: error)
         }
+    }
+
+    /// An assignment failure, with the created source it may have left unassigned.
+    private struct AssignmentFailure {
+        var error: Error
+        var unassignedSource: PublishedDocument?
     }
 
     #if os(macOS)
     private func createSource() {
-        unassignedSource = nil
+        failure = nil
         let panel = NSSavePanel()
         panel.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText]
         panel.canCreateDirectories = false
@@ -225,17 +214,16 @@ struct ContentTemplateSheet: View {
             case .assigned(let source):
                 actions.openTemplateAfterDismissal(source, workspace: workspace)
                 dismiss()
-            case .unassigned(let source, let failure):
+            case .unassigned(let source, let error):
                 workspace.refresh(of: source.url)
-                unassignedSource = source
-                error = failure
-            case .failed(let failure):
-                error = failure
+                failure = AssignmentFailure(error: error, unassignedSource: source)
+            case .failed(let error):
+                failure = AssignmentFailure(error: error)
             case .cancelled:
                 break
             }
         } catch {
-            self.error = error
+            failure = AssignmentFailure(error: error)
         }
     }
     #endif

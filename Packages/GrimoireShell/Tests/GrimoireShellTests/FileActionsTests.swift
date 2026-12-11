@@ -78,6 +78,46 @@ import Testing
         #expect(workspace.folders.isEmpty)
     }
 
+    @Test func editingTheCreationStemMarksTheNameAsTyped() async throws {
+        let window = WindowState(
+            library: ProjectLibrary(
+                store: ProjectStore(fileURL: URL.temporaryDirectory.appending(path: "stem-\(UUID()).json"))),
+            preferences: Preferences(defaults: TestDefaults()))
+        let actions = window.actions
+        actions.creationStem = "Suggested"
+        actions.creationNameEdited = false
+
+        #expect(actions.editedCreationStem == "Suggested")
+
+        actions.editedCreationStem = "Typed"
+        #expect(actions.creationStem == "Typed")
+        #expect(actions.creationNameEdited)
+
+        // A programmatic update still reaches the field without claiming the user typed it.
+        actions.creationNameEdited = false
+        actions.creationStem = "Reviewed"
+        #expect(actions.editedCreationStem == "Reviewed")
+        #expect(!actions.creationNameEdited)
+    }
+
+    @Test func finishingARenameUsesTheUnwrappedItem() async throws {
+        let scratch = try Scratch()
+        let fixture = try await scratch.makeWindow(files: ["page.md": "Body"])
+        let window = fixture.window
+        let workspace = try #require(window.workspace)
+        defer { window.cleanup() }
+
+        let page = fixture.root.appending(path: "page.md")
+        window.actions.startRename(page)
+        window.actions.newName = "Chapter"
+        // SwiftUI clears the item binding as the alert dismisses.
+        window.actions.renaming = nil
+
+        window.actions.finishRename(page, workspace: workspace)
+        let renamed = fixture.root.appending(path: "Chapter.md")
+        #expect(FileManager.default.fileExists(atPath: renamed.path(percentEncoded: false)))
+    }
+
     @Test func bindsFoldersAndQueuesAliases() async throws {
         let scratch = try Scratch()
         let fixture = try await scratch.makeWindow()

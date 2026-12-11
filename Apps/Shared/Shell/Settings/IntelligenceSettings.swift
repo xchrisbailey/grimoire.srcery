@@ -1,6 +1,5 @@
 import Bedrock
 import GrimoireCore
-import GrimoireEditor
 import GrimoireIntelligence
 import GrimoireShell
 import SwiftUI
@@ -8,22 +7,25 @@ import SwiftUI
 /// Settings › Intelligence: whether the on-device AI features are on, whether long pages may
 /// use Private Cloud Compute, and which projects keep them off.
 struct IntelligenceSettings: View {
-    @State private var preferences = Preferences.shared
-    @State private var service = IntelligenceService.shared
+    @Environment(Preferences.self) private var preferences
+    @Environment(IntelligenceService.self) private var service
     @Environment(ProjectLibrary.self) private var library
     @State private var project: Project.ID?
     private let capabilities = PlatformSettingsCapabilities.current
 
     var body: some View {
+        @Bindable var preferences = preferences
+        @Bindable var library = library
+        let status = service.status(for: nil)
         Form {
             Section {
                 LabeledContent("Status") {
                     HStack(spacing: Space.s2) {
                         Circle()
-                            .fill(service.status(for: nil) == .ready ? Colors.success : Colors.textSubtle)
+                            .fill(status == .ready ? Colors.success : Colors.textSubtle)
                             .frame(width: 7, height: 7)
                             .accessibilityHidden(true)
-                        Text(service.status(for: nil).message ?? readyStatusText)
+                        Text(status.message ?? readyStatusText)
                             .foregroundStyle(Colors.textMuted)
                     }
                 }
@@ -49,14 +51,10 @@ struct IntelligenceSettings: View {
                             Text(project.name).tag(Optional(project.id))
                         }
                     }
-                    if let id = project, let current = library.project(id) {
+                    if let id = project {
                         Toggle(
                             "Turn off intelligence for this project",
-                            isOn: Binding(
-                                get: { current.overrides.intelligenceOff == true },
-                                set: { off in
-                                    library.editProject(id) { $0.overrides.intelligenceOff = off ? true : nil }
-                                }))
+                            isOn: $library[projectIntelligenceOff: id])
                     }
                 }
             }
@@ -69,10 +67,12 @@ struct IntelligenceSettings: View {
         .scrollContentBackground(.hidden)
         .background(Colors.bg)
         #endif
-        .onAppear {
-            service.refresh()
-            project = project ?? library.projects.first?.id
-        }
+        .onAppear(perform: prepare)
+    }
+
+    private func prepare() {
+        service.refresh()
+        project = project ?? library.projects.first?.id
     }
 
     private func restoreDefaults() {
@@ -83,7 +83,7 @@ struct IntelligenceSettings: View {
         #if os(macOS)
         String(localized: "Ready, on this Mac")
         #else
-        String(localized: "Ready, on this iPhone")
+        String(localized: "Ready, on this device")
         #endif
     }
 
@@ -97,7 +97,7 @@ struct IntelligenceSettings: View {
         #else
         String(
             localized: """
-                Everything runs on this iPhone by default, and nothing leaves it. With Private Cloud Compute on, \
+                Everything runs on this device by default, and nothing leaves it. With Private Cloud Compute on, \
                 pages too long for the on-device model go to Apple's private servers, which keep nothing.
                 """)
         #endif

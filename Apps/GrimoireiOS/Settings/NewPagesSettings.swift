@@ -5,7 +5,7 @@ import SwiftUI
 
 /// Settings › New Pages on iPhone: where new pages go and how they're named.
 struct NewPagesSettings: View {
-    @State private var preferences = Preferences.shared
+    @Environment(Preferences.self) private var preferences
 
     var body: some View {
         Form {
@@ -30,6 +30,7 @@ struct NewPagesSettings: View {
             .navigationTitle("New Pages")
             .navigationBarTitleDisplayMode(.inline)
     }
+    .environment(Preferences.shared)
     .environment(\.colorScheme, .light)
 }
 
@@ -39,5 +40,6 @@ struct NewPagesSettings: View {
             .navigationTitle("New Pages")
             .navigationBarTitleDisplayMode(.inline)
     }
+    .environment(Preferences.shared)
     .environment(\.colorScheme, .dark)
 }

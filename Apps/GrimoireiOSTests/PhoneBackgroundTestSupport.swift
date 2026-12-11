@@ -90,7 +90,7 @@ final class EditorHostWindow {
     private let hostingController: UIViewController
 
     init<Content: View>(rootView: Content) {
-        let controller = UIHostingController(rootView: rootView)
+        let controller = UIHostingController(rootView: rootView.environment(Preferences.shared))
         let uiWindow = UIWindow(frame: CGRect(x: 0, y: 0, width: 466, height: 800))
         if let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene {
             uiWindow.windowScene = scene

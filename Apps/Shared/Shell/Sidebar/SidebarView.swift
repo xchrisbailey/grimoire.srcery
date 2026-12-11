@@ -1,7 +1,5 @@
 import Bedrock
 import GrimoireCore
-import GrimoireEditor
-import GrimoireIntelligence
 import GrimoireShell
 import SwiftUI
 
@@ -62,13 +60,15 @@ struct SidebarView: View {
                 let unconnected = window.library.unconnectedFolders(for: project.id)
                 let needsFolders = window.library.needsFolders(project.id)
                 #if os(macOS)
-                if !project.roots.isEmpty, !window.search.isActive, !window.ask.isActive { summonField }
+                if !project.roots.isEmpty, !window.search.isActive, !window.ask.isActive {
+                    SummonField(window: window)
+                }
                 #endif
                 if project.roots.isEmpty && project.looseFiles.isEmpty {
                     if needsFolders {
                         NeedsFoldersView(window: window, folders: unconnected)
                     } else {
-                        emptyProject(of: project)
+                        EmptyProjectView(project: project, window: window)
                     }
                 } else if window.search.isActive {
                     SearchResultsView(window: window)
@@ -77,10 +77,7 @@ struct SidebarView: View {
                 } else {
                     FileTreeView(
                         workspace: workspace,
-                        selectedFile: Binding(
-                            get: { window.selectedFile },
-                            set: { url in Task { await window.select(url) } }
-                        ),
+                        selectedFile: $window.sidebarSelection,
                         actions: window.actions,
                         unconnectedFolders: unconnected,
                         onConnectFolder: { window.requestConnectSyncedFolder($0) },
@@ -89,97 +86,11 @@ struct SidebarView: View {
                     // A refused switch leaves the list highlighting the row that was clicked.
                     .id(window.refusedSelections)
                 }
-                footer
+                SidebarFooter(window: window)
             } else {
                 Spacer()
             }
         }
-    }
-
-    /// Looks like a search field, as in the brand mockup; opens Open Quickly.
-    private var summonField: some View {
-        Button {
-            window.showPalette(.summon)
-        } label: {
-            HStack(spacing: Space.s2) {
-                Image(systemName: "magnifyingglass")
-                Text(Phrase.openPage.text(in: window.wording))
-                Spacer()
-                Text(verbatim: "⌘P").bedrockType(.caption)
-            }
-            .bedrockType(.callout)
-            .foregroundStyle(Colors.textMuted)
-            .padding(.horizontal, Space.s3)
-            .padding(.vertical, Space.s1)
-            .background(Colors.bgSubtle, in: .rect(cornerRadius: Radius.sm))
-            .overlay { RoundedRectangle(cornerRadius: Radius.sm).strokeBorder(Colors.border) }
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .help(Text("Open a page by name (⌘P)"))
-        .overlay(alignment: .trailing) {
-            if IntelligenceService.shared.isAvailable(for: window.project) {
-                Button {
-                    window.showAsk()
-                } label: {
-                    Image(systemName: "sparkles")
-                        .foregroundStyle(Colors.primary)
-                        .accessibilityLabel(Text("Ask your project"))
-                }
-                .buttonStyle(.plain)
-                .padding(.trailing, Space.s10)
-                .help(Text("Ask your project (⇧⌘A)"))
-            }
-        }
-        .padding(.horizontal, Space.s3)
-        .padding(.bottom, Space.s2)
-    }
-
-    private func emptyProject(of project: Project) -> some View {
-        VStack(alignment: .leading, spacing: Space.s3) {
-            if project.kind == .unsorted {
-                Text("Markdown files opened from Finder that belong to no project are kept here.")
-                    .bedrockType(.callout)
-                    .foregroundStyle(Colors.textMuted)
-            } else {
-                Text(Phrase.emptyProject.text(in: window.wording))
-                    .bedrockType(.callout)
-                    .foregroundStyle(Colors.textMuted)
-            }
-            Spacer()
-        }
-        .padding(Space.s4)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var footer: some View {
-        HStack {
-            Button {
-                window.requestBindFolders()
-            } label: {
-                Label(Phrase.addFolder.text(in: window.wording), systemImage: "plus")
-                    .bedrockType(.callout)
-                    #if os(iOS)
-                .frame(minHeight: 44)
-                .contentShape(.rect)
-                    #endif
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(Colors.textMuted)
-            #if os(macOS)
-            Spacer()
-            SettingsLink {
-                Image(systemName: "gearshape")
-                    .accessibilityLabel(Text("Settings"))
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(Colors.textMuted)
-            .help(Text("Settings"))
-            #endif
-        }
-        .padding(.horizontal, Space.s3)
-        .padding(.vertical, Space.s2)
-        .overlay(alignment: .top) { Divider() }
     }
 
     #if os(iOS)
@@ -200,6 +111,7 @@ struct SidebarView: View {
                 library: ProjectLibrary(
                     store: ProjectStore(fileURL: URL(filePath: "/tmp/grimoire-preview.json")))))
     }
+    .environment(Preferences.shared)
     .environment(\.colorScheme, .light)
 }
 
@@ -210,5 +122,6 @@ struct SidebarView: View {
                 library: ProjectLibrary(
                     store: ProjectStore(fileURL: URL(filePath: "/tmp/grimoire-preview.json")))))
     }
+    .environment(Preferences.shared)
     .environment(\.colorScheme, .dark)
 }

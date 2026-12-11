@@ -151,7 +151,7 @@ struct PhoneSearchAndPaletteTests {
         _ = SidebarView(window: window)
         _ = SearchResultsView(window: window)
         _ = PhonePaletteSheet(window: window, palette: palette, onSelect: { _ in })
-        _ = PhoneSplitView(controller: controller, window: window)
+        _ = PhoneSplitView(controller: controller, discardPrompt: PhoneDiscardPrompt(), window: window)
     }
 
     private func makeController(scratch: TestScratch, defaults: UserDefaults) -> PhoneLibraryController {

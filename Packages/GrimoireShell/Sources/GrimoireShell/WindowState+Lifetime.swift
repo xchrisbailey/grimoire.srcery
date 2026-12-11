@@ -1,29 +1,6 @@
 import Foundation
 import GrimoireCore
 
-/// A published file is never created again just because opening its editor was deferred.
-public struct DeferredDocument: Sendable {
-    public var url: URL
-    public let publication: PublishedDocument
-
-    public init(url: URL, publication: PublishedDocument) {
-        self.url = url
-        self.publication = publication
-    }
-}
-
-public struct CreatedDocumentsOpenError: LocalizedError {
-    public let failures: [CreatedDocumentOpenError]
-
-    public init(failures: [CreatedDocumentOpenError]) {
-        self.failures = failures
-    }
-
-    public var errorDescription: String? {
-        failures.compactMap(\.errorDescription).joined(separator: "\n\n")
-    }
-}
-
 public extension WindowState {
     func configureDestructiveActions() {
         actions.didUnbind = { [weak self] in
@@ -91,6 +68,14 @@ public extension WindowState {
 
     func prepareWindowClose() async -> Bool {
         await prepareForRelease(offeringDiscard: true)
+    }
+
+    /// Stops alt text and image-to-markdown work when the window lets go of its document.
+    func cancelImageWork() {
+        altTextTask?.cancel()
+        altTextTask = nil
+        imageMarkdownTask?.cancel()
+        imageMarkdownTask = nil
     }
 
     /// Synchronous coordinated release check, kept for Mac app termination (#161).
@@ -285,10 +270,11 @@ public extension WindowState {
     }
 
     func moveDeferredDocuments(from: URL, to: URL) {
-        let prefix = from.standardizedFileURL.path + "/"
+        let fromPath = from.standardizedFileURL.path(percentEncoded: false)
+        let prefix = fromPath.hasSuffix("/") ? fromPath : fromPath + "/"
         for index in deferredDocuments.indices {
-            let path = deferredDocuments[index].url.standardizedFileURL.path
-            if path == from.standardizedFileURL.path {
+            let path = deferredDocuments[index].url.standardizedFileURL.path(percentEncoded: false)
+            if path == fromPath {
                 deferredDocuments[index].url = to
             } else if path.hasPrefix(prefix) {
                 deferredDocuments[index].url = to.appending(path: String(path.dropFirst(prefix.count)))

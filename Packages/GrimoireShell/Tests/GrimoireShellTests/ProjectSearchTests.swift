@@ -4,6 +4,23 @@ import GrimoireIntelligence
 import GrimoireShell
 import Testing
 
+/// Holds a related-passages lookup open until the test lets it return.
+@MainActor
+private final class RelatedGate {
+    private(set) var started = false
+    private var continuation: CheckedContinuation<Void, Never>?
+
+    func wait() async {
+        started = true
+        await withCheckedContinuation { continuation = $0 }
+    }
+
+    func release() {
+        continuation?.resume()
+        continuation = nil
+    }
+}
+
 @MainActor @Suite struct ProjectSearchTests {
     @Test func searchesProjectPagesAndOpensMatch() async throws {
         let scratch = try Scratch()
@@ -121,6 +138,79 @@ import Testing
         window.search.regex = true
         try await until { !window.search.isSearching && window.search.related.isEmpty }
         #expect(window.search.related.isEmpty)
+    }
+
+    @Test func aCancelledSearchCannotFinishANewerSearchesResults() async throws {
+        let scratch = try Scratch()
+        let fixture = try await scratch.makeWindow(files: [
+            "a.md": "first aim\nalpha topic here\n",
+            "b.md": "second aim\nbravo topic here\n",
+        ])
+        let window = fixture.window
+        defer { window.cleanup() }
+        window.workspaceScanned()
+        await window.index.waitUntilRead()
+
+        let first = RelatedGate()
+        let second = RelatedGate()
+        window.search.relatedProvider = { query, _ in
+            if query == "alpha topic" { await first.wait() }
+            if query == "bravo topic" { await second.wait() }
+            return []
+        }
+
+        window.search.begin(with: "alpha topic")
+        try await until { first.started }
+        window.search.query = "bravo topic"
+        try await until { second.started }
+        #expect(window.search.isSearching)
+        #expect(window.search.results.map(\.document.name) == ["b"])
+
+        // Finish the cancelled first search: it must leave the newer search's state alone.
+        first.release()
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(window.search.isSearching)
+        #expect(window.search.results.map(\.document.name) == ["b"])
+
+        second.release()
+        try await until { !window.search.isSearching }
+        #expect(window.search.results.map(\.document.name) == ["b"])
+    }
+
+    @Test func pageResultsAndPatternValidityFollowTheirInputsWithoutRecomputingPerRead() async throws {
+        let scratch = try Scratch()
+        let fixture = try await scratch.makeWindow(files: [
+            "a.md": "alpha\n",
+            "b.md": "beta\n",
+        ])
+        let window = fixture.window
+        defer { window.cleanup() }
+        window.workspaceScanned()
+        await window.index.waitUntilRead()
+
+        window.search.scope = .pages
+        window.search.isActive = true
+        window.search.query = "a"
+        #expect(window.search.pageResults.map(\.name) == ["a"])
+        #expect(!window.search.isPatternInvalid)
+
+        window.search.regex = true
+        window.search.query = "[unclosed"
+        #expect(window.search.isPatternInvalid)
+
+        window.search.regex = false
+        window.search.query = "b"
+        #expect(!window.search.isPatternInvalid)
+        #expect(window.search.pageResults.map(\.name) == ["b"])
+
+        // A rescan refreshes the cached page results even though the query didn't change.
+        try Data("gamma\n".utf8).write(to: fixture.root.appending(path: "b2.md"))
+        window.workspace?.refreshAll()
+        try await until {
+            window.workspace?.folders.first?.tree?.documents.contains { $0.url.lastPathComponent == "b2.md" } == true
+        }
+        window.workspaceScanned()
+        #expect(window.search.pageResults.map(\.name) == ["b", "b2"])
     }
 
     @Test func pagesScopeMatchesByNameAndContentsScopeSkipsUndownloadedPages() async throws {

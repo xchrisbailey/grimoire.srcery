@@ -1,44 +1,8 @@
-import Foundation
 import GrimoireCore
 import GrimoireEditor
 import GrimoireIntelligence
 import Observation
 import SwiftUI
-
-/// Alt text offered for an image: still being written while `alt` is nil.
-public struct AltTextOffer: Equatable, Sendable {
-    public var image: URL
-    public var alt: String?
-
-    public init(image: URL, alt: String? = nil) {
-        self.image = image
-        self.alt = alt
-    }
-}
-
-/// An image read as markdown, waiting in a sheet to be checked and put in.
-public struct ImageMarkdownDraft: Identifiable, Equatable, Sendable {
-    public let id = UUID()
-    /// Nil while the image is still being read.
-    public var markdown: String?
-    /// The image's link, to put the markdown after; nil for the caret.
-    public var after: NSRange?
-
-    public init(markdown: String? = nil, after: NSRange? = nil) {
-        self.markdown = markdown
-        self.after = after
-    }
-}
-
-/// Identifies the open document presented in the Version Browser sheet.
-public struct VersionBrowserTarget: Identifiable {
-    public let document: OpenDocument
-    public var id: ObjectIdentifier { ObjectIdentifier(document) }
-
-    public init(document: OpenDocument) {
-        self.document = document
-    }
-}
 
 /// Everything one window shows: its project, the open workspace, the selected file and
 /// the document being edited. One project per window, one document per window.
@@ -84,7 +48,7 @@ public final class WindowState {
     public var refusedSelections = 0
     public internal(set) var selectedLooseFile: LooseFile.ID?
     public internal(set) var document: OpenDocument?
-    public var deferredDocuments: [DeferredDocument] = []
+    @ObservationIgnored public var deferredDocuments: [DeferredDocument] = []
     @ObservationIgnored public var receivedPublications: Set<UUID> = []
     @ObservationIgnored public var presentationID: UUID?
     @ObservationIgnored public var platformHost: AnyObject?
@@ -92,10 +56,6 @@ public final class WindowState {
     public internal(set) var downloadState: PageDownloadState?
     @ObservationIgnored public var isURLDownloaded: @Sendable (URL) -> Bool = { FileScanner.isDownloaded($0) }
     public var projectPrompt: ProjectPrompt?
-    public var isNamingProject: Bool {
-        get { projectPrompt != nil }
-        set { if !newValue { projectPrompt = nil } }
-    }
     public var isImportingFolder = false
     public var pendingFolderImport: FolderImportKind?
     public var showsSettings = false
@@ -113,15 +73,29 @@ public final class WindowState {
     public func toggleEditorMode() {
         editorMode = editorMode == .preview ? .raw : .preview
     }
+
+    /// Whether the open page shows Raw rather than Preview, for the View menu's toggle.
+    public var isRawSource: Bool {
+        get { editorMode == .raw }
+        set { editorMode = newValue ? .raw : .preview }
+    }
+
+    /// Whether focus mode is on, for the View menu's toggle.
+    public var isFocusMode: Bool {
+        get { focusMode }
+        set { setFocusMode(newValue) }
+    }
     public var columnVisibility: NavigationSplitViewVisibility = .all
     public var preferredCompactColumn: NavigationSplitViewColumn = .sidebar
-    private var visibilityBeforeFocus: NavigationSplitViewVisibility = .all
+    @ObservationIgnored private var visibilityBeforeFocus: NavigationSplitViewVisibility = .all
 
     /// The active vocabulary (plain or magic wording) for user-facing labels.
     public var wording: Wording { preferences.wording }
     @ObservationIgnored var fileModesDefaults: UserDefaults
     @ObservationIgnored let versions: VersionStore
     @ObservationIgnored let conflictVersionStore: any ConflictVersionStore
+    @ObservationIgnored public var altTextTask: Task<Void, Never>?
+    @ObservationIgnored public var imageMarkdownTask: Task<Void, Never>?
     @ObservationIgnored var openTask: Task<Void, Never>?
     @ObservationIgnored var pendingSelectionTask: Task<Void, Never>?
     @ObservationIgnored var openGeneration: UInt64 = 0
@@ -304,9 +278,12 @@ public final class WindowState {
             columnVisibility = visibilityBeforeFocus
         }
     }
-}
 
-public extension FocusedValues {
-    /// The key window's state, for menu bar commands.
-    @Entry var windowState: WindowState?
+    /// The sidebar's selection. Setting it opens that page, or closes the current one.
+    public var sidebarSelection: URL? {
+        get { selectedFile }
+        set {
+            Task { await select(newValue) }
+        }
+    }
 }

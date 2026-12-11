@@ -1,7 +1,5 @@
 import Bedrock
 import GrimoireCore
-import GrimoireEditor
-import GrimoireShell
 import SwiftUI
 
 /// Lets the writer change a project's name, icon, and colour from the sidebar menu,
@@ -11,8 +9,6 @@ struct ProjectAppearanceSheet: View {
     let onSave: (String, String, ProjectColor) -> Void
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
-    @ScaledMetric(relativeTo: .body) private var swatchSize: CGFloat = 28
     @State private var name: String
     @State private var selectedIcon: String
     @State private var selectedColor: ProjectColor
@@ -33,10 +29,11 @@ struct ProjectAppearanceSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.s5) {
-                    previewCard
-                    nameSection
-                    iconSection
-                    colorSection
+                    ProjectPreviewCard(
+                        name: trimmedName, icon: selectedIcon, color: selectedColor, fallbackName: project.name)
+                    ProjectNameField(name: $name)
+                    ProjectIconPicker(selectedIcon: $selectedIcon, selectedColor: selectedColor)
+                    ProjectColorPicker(selectedColor: $selectedColor)
                 }
                 .padding(Space.s4)
             }
@@ -58,130 +55,6 @@ struct ProjectAppearanceSheet: View {
         #if os(macOS)
         .frame(minWidth: 380, idealWidth: 420, minHeight: 420)
         #endif
-    }
-
-    private var previewCard: some View {
-        HStack(spacing: Space.s3) {
-            Image(systemName: selectedIcon)
-                .bedrockType(.title2)
-                .foregroundStyle(Color.brand(selectedColor.brandRole))
-                .accessibilityHidden(true)
-            Text(trimmedName.isEmpty ? project.name : trimmedName)
-                .bedrockType(.title3)
-                .foregroundStyle(Colors.text)
-                .lineLimit(1)
-            Spacer(minLength: Space.s0)
-        }
-        .padding(Space.s3)
-        .background(Colors.bgSurface, in: .rect(cornerRadius: Radius.md))
-        .overlay { RoundedRectangle(cornerRadius: Radius.md).strokeBorder(Colors.border) }
-        .accessibilityElement(children: .combine)
-    }
-
-    private var nameSection: some View {
-        VStack(alignment: .leading, spacing: Space.s2) {
-            Text("Name")
-                .bedrockType(.callout)
-                .foregroundStyle(Colors.textMuted)
-            TextField("Project Name", text: $name)
-                .textFieldStyle(.plain)
-                .bedrockType(.body)
-                .padding(.horizontal, Space.s3)
-                .padding(.vertical, Space.s2)
-                .background(Colors.bgSurface, in: .rect(cornerRadius: Radius.md))
-                .overlay { RoundedRectangle(cornerRadius: Radius.md).strokeBorder(Colors.borderStrong) }
-        }
-    }
-
-    private var iconSection: some View {
-        VStack(alignment: .leading, spacing: Space.s2) {
-            Text("Icon")
-                .bedrockType(.callout)
-                .foregroundStyle(Colors.textMuted)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: Space.s2)], spacing: Space.s2) {
-                ForEach(ProjectAppearance.icons) { icon in
-                    let isSelected = selectedIcon == icon.symbol
-                    Button(icon.label, systemImage: icon.symbol) {
-                        selectIcon(icon.symbol)
-                    }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.plain)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .foregroundStyle(
-                        isSelected ? Color.brand(selectedColor.brandRole) : Colors.textMuted
-                    )
-                    .background(
-                        isSelected ? Colors.bgSubtle : Colors.bgSurface,
-                        in: .rect(cornerRadius: Radius.md)
-                    )
-                    .overlay {
-                        RoundedRectangle(cornerRadius: Radius.md)
-                            .strokeBorder(isSelected ? Colors.primary : Colors.border, lineWidth: isSelected ? 2 : 1)
-                    }
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
-                }
-            }
-        }
-    }
-
-    private var colorSection: some View {
-        VStack(alignment: .leading, spacing: Space.s2) {
-            Text("Colour")
-                .bedrockType(.callout)
-                .foregroundStyle(Colors.textMuted)
-            LazyVGrid(
-                columns: [
-                    GridItem(.adaptive(minimum: differentiateWithoutColor ? 76 : 44), spacing: Space.s2)
-                ],
-                spacing: Space.s2
-            ) {
-                ForEach(ProjectColor.allCases, id: \.self) { color in
-                    let isSelected = selectedColor == color
-                    Button {
-                        selectColor(color)
-                    } label: {
-                        VStack(spacing: Space.s1) {
-                            ZStack {
-                                Circle()
-                                    .fill(Color.brand(color.brandRole))
-                                    .frame(width: swatchSize, height: swatchSize)
-                                if isSelected {
-                                    Image(systemName: "checkmark")
-                                        .bedrockType(.caption)
-                                        .bold()
-                                        .foregroundStyle(Colors.onPrimary)
-                                }
-                            }
-                            .frame(minWidth: 44, minHeight: 44)
-                            .overlay {
-                                if isSelected {
-                                    Circle()
-                                        .strokeBorder(Colors.primary, lineWidth: 2)
-                                        .padding(Space.s1)
-                                }
-                            }
-                            if differentiateWithoutColor {
-                                Text(color.displayName)
-                                    .bedrockType(.caption)
-                                    .foregroundStyle(Colors.textMuted)
-                                    .lineLimit(1)
-                            }
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text(color.displayName))
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
-                }
-            }
-        }
-    }
-
-    private func selectIcon(_ symbol: String) {
-        selectedIcon = symbol
-    }
-
-    private func selectColor(_ color: ProjectColor) {
-        selectedColor = color
     }
 
     private func cancel() {

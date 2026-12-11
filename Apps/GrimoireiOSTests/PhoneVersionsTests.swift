@@ -121,6 +121,9 @@ struct PhoneVersionsTests {
         #expect(entries.count == 3)
         #expect(entries[0].id == "git")
         #expect(entries[0].isGitBaseline)
+        #expect(entries[0].date == nil)
+        #expect(entries[1].date == Date(timeIntervalSince1970: 2_000))
+        #expect(entries[2].date == Date(timeIntervalSince1970: 1_000))
         #expect(entries[1].detail == VersionBrowser.describe(.replaceAll))
         #expect(entries[1].summary == "6 words · 4 lines")
         #expect(entries[2].detail == VersionBrowser.describe(.edit))
@@ -206,7 +209,7 @@ struct PhoneVersionsTests {
         defer { window.cleanup() }
 
         _ = VersionBrowser(document: document, editor: window.editor)
-        _ = PhoneSplitView(controller: controller, window: window)
+        _ = PhoneSplitView(controller: controller, discardPrompt: PhoneDiscardPrompt(), window: window)
     }
 }
 

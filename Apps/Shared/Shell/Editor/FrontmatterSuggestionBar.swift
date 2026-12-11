@@ -13,67 +13,106 @@ struct FrontmatterSuggestionBar: View {
 
     @State private var suggestion: FrontmatterSuggestion?
     @State private var isWorking = false
-    @State private var preferences = Preferences.shared
+    @Environment(Preferences.self) private var preferences
+    @State private var request: SuggestionRequest?
     @AppStorage("grimoire.dismissedFrontmatter") private var dismissed = ""
 
-    private var dismissedPaths: Set<String> { Set(dismissed.split(separator: "\n").map(String.init)) }
     private var path: String { document.url.standardizedFileURL.path(percentEncoded: false) }
 
+    /// One ask for a suggestion, keyed by the page it was asked of so switching pages drops it.
+    private struct SuggestionRequest: Equatable {
+        var url: URL
+        var token: Int
+    }
+
     private var isOffered: Bool {
-        // Cheap checks: this runs as the page is typed in.
-        window.intelligenceReady && !dismissedPaths.contains(path) && !document.text.hasPrefix("---")
-            && document.text.utf8.count >= 400
+        // Cheap checks first: this runs as the page is typed in.
+        window.intelligenceReady && !document.text.hasPrefix("---") && document.text.utf8.count >= 400
+            && !isDismissed
+    }
+
+    /// Whether the page was dismissed before, without building a Set on every keystroke.
+    private var isDismissed: Bool {
+        let page = Substring(path)
+        return dismissed.split(separator: "\n").contains(page)
     }
 
     var body: some View {
-        if isOffered {
-            HStack(spacing: Space.s2) {
-                Image(systemName: "sparkle")
-                    .foregroundStyle(Colors.primary)
-                    .accessibilityHidden(true)
-                if let suggestion {
-                    VStack(alignment: .leading, spacing: Space.s1) {
-                        Text(suggestion.title).bedrockType(.callout).foregroundStyle(Colors.text)
-                        Text("\(suggestion.tags.joined(separator: " · ")) — \(suggestion.summary)")
-                            .bedrockType(.caption)
-                            .foregroundStyle(Colors.textMuted)
-                            .lineLimit(1)
+        Group {
+            if isOffered {
+                // Side by side when there's room; stacked at narrow widths and the largest
+                // text sizes, where the summary wraps instead of truncating.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Space.s2) {
+                        icon
+                        detail
+                        Spacer(minLength: Space.s2)
+                        actions
                     }
-                    Spacer()
-                    Button("Add") { add(suggestion) }
-                    Button("Dismiss", action: dismiss)
-                } else {
-                    Text(Phrase.frontmatterSuggestion.text(in: preferences.wording))
-                        .bedrockType(.callout)
-                        .foregroundStyle(Colors.textMuted)
-                    Spacer()
-                    if isWorking {
-                        ProgressView().controlSize(.small)
-                    } else {
-                        Button("Suggest", action: suggest)
+                    VStack(alignment: .leading, spacing: Space.s2) {
+                        HStack(spacing: Space.s2) {
+                            icon
+                            detail
+                        }
+                        actions
                     }
-                    Button("Not now", action: dismiss)
+                }
+                .controlSize(.small)
+                .padding(.horizontal, Space.s4)
+                .padding(.vertical, Space.s2)
+                .background(Colors.primarySubtle)
+                .overlay(alignment: .bottom) { Divider() }
+            }
+        }
+        // The bar is only offered on some pages, so watch the page outside that check.
+        .onChange(of: document.url) { _, _ in
+            suggestion = nil
+            request = nil
+            isWorking = false
+        }
+        .task(id: request) {
+            guard let request, request.url == document.url else { return }
+            isWorking = true
+            defer {
+                if self.request == request {
+                    isWorking = false
+                    self.request = nil
                 }
             }
-            .controlSize(.small)
-            .padding(.horizontal, Space.s4)
-            .padding(.vertical, Space.s2)
-            .background(Colors.primarySubtle)
-            .overlay(alignment: .bottom) { Divider() }
-            .onChange(of: document.url) { suggestion = nil }
-        }
-    }
-
-    private func suggest() {
-        isWorking = true
-        Task {
-            defer { isWorking = false }
             do {
-                suggestion = try await IntelligenceService.shared.suggestFrontmatter(for: document.text)
+                let suggestion = try await IntelligenceService.shared.suggestFrontmatter(for: document.text)
+                guard !Task.isCancelled, request.url == document.url else { return }
+                self.suggestion = suggestion
             } catch {
+                guard !Task.isCancelled, request.url == document.url else { return }
                 window.actions.error = error
             }
         }
+    }
+
+    private var icon: some View {
+        Image(systemName: "sparkle")
+            .foregroundStyle(Colors.primary)
+            .accessibilityHidden(true)
+    }
+
+    private var detail: FrontmatterSuggestionDetail {
+        FrontmatterSuggestionDetail(
+            suggestion: suggestion,
+            prompt: Phrase.frontmatterSuggestion.text(in: preferences.wording))
+    }
+
+    private var actions: FrontmatterSuggestionActions {
+        FrontmatterSuggestionActions(
+            suggestion: suggestion,
+            isWorking: isWorking,
+            add: add,
+            suggest: suggest,
+            dismiss: dismiss)
+    }
+
+    private func suggest() {
+        request = SuggestionRequest(url: document.url, token: (request?.token ?? 0) + 1)
     }
 
     private func add(_ suggestion: FrontmatterSuggestion) {
@@ -83,7 +122,9 @@ struct FrontmatterSuggestionBar: View {
     }
 
     private func dismiss() {
-        dismissed = (dismissedPaths.union([path])).sorted().joined(separator: "\n")
+        let pages = dismissed.split(separator: "\n")
+        let updated = pages.contains(Substring(path)) ? pages.map(String.init) : pages.map(String.init) + [path]
+        dismissed = updated.sorted().joined(separator: "\n")
         suggestion = nil
     }
 }

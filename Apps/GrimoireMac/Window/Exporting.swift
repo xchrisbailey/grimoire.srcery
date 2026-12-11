@@ -1,5 +1,3 @@
-import AppKit
-import CoreTransferable
 import GrimoireCore
 import GrimoireEditor
 import GrimoireShell
@@ -27,10 +25,12 @@ extension WindowState {
 
     func exportHTML() {
         guard let html = screenHTML(), let url = askWhereToSave(type: .html, extension: "html") else { return }
-        do {
-            try FileCoordination.writeSync(Data(html.utf8), to: url)
-        } catch {
-            actions.error = error
+        Task {
+            do {
+                try await FileCoordination.write(Data(html.utf8), to: url)
+            } catch {
+                actions.error = error
+            }
         }
     }
 
@@ -114,44 +114,5 @@ extension WindowState {
         panel.canCreateDirectories = true
         if let folder = document?.url.deletingLastPathComponent() { panel.directoryURL = folder }
         return panel.runModal() == .OK ? panel.url : nil
-    }
-}
-
-/// The open page as a PDF made on demand, for the share menu.
-struct SharedPDF: Transferable {
-    let name: String
-    let make: @MainActor () async throws -> Data
-
-    static var transferRepresentation: some TransferRepresentation {
-        FileRepresentation(exportedContentType: .pdf) { shared in
-            let data = try await shared.make()
-            let url = try PageExport.writeTemporaryFile(data: data, filename: shared.name + ".pdf")
-            return SentTransferredFile(url)
-        }
-    }
-}
-
-/// The share button in the title bar: the file itself, or the page as a PDF.
-struct ShareMenu: View {
-    let window: WindowState
-    let document: OpenDocument
-
-    var body: some View {
-        Menu {
-            ShareLink(item: document.url) {
-                Label("Share File…", systemImage: "doc")
-            }
-            ShareLink(
-                item: SharedPDF(name: document.url.deletingPathExtension().lastPathComponent) {
-                    try await window.makePDF()
-                },
-                preview: SharePreview(document.url.deletingPathExtension().lastPathComponent + ".pdf")
-            ) {
-                Label("Share as PDF…", systemImage: "doc.richtext")
-            }
-        } label: {
-            Label("Share", systemImage: "square.and.arrow.up")
-        }
-        .help(Text("Share the file, or the page as a PDF"))
     }
 }

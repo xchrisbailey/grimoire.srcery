@@ -1,7 +1,6 @@
 #if os(iOS)
 import GrimoireCore
 import SwiftUI
-import UIKit
 
 /// The iOS markdown editor as a SwiftUI view: a live-styled TextKit 2 `UITextView` over
 /// the file's exact text, preserving scroll position, selection, and keyboard state across
@@ -18,7 +17,6 @@ public struct MarkdownEditor: UIViewRepresentable {
     var wording: Wording = .plain
     var indentsWithTabs = false
     var textChecking = TextChecking.spellingOnly
-    var onTextCheckingChange: ((TextChecking) -> Void)?
     var proxy: EditorProxy?
     var intelligenceEnabled = false
     var intelligenceUnavailableMessage: String?
@@ -68,10 +66,11 @@ public struct MarkdownEditor: UIViewRepresentable {
         return copy
     }
 
-    public func textChecking(_ checking: TextChecking, onChange: @escaping (TextChecking) -> Void) -> MarkdownEditor {
+    /// Spelling, grammar and substitution checks. iPhone has no Edit menu to change them, so
+    /// `onChange` is accepted for parity with the Mac modifier and is never called.
+    public func textChecking(_ checking: TextChecking, onChange: (TextChecking) -> Void) -> MarkdownEditor {
         var copy = self
         copy.textChecking = checking
-        copy.onTextCheckingChange = onChange
         return copy
     }
 
@@ -117,8 +116,7 @@ public struct MarkdownEditor: UIViewRepresentable {
         controller.styler.mode = mode
         controller.load(text, flavor: flavor)
         wire(controller, openURL: context.environment.openURL)
-        let proxy = proxy
-        Task { @MainActor in proxy?.applyPendingReveal() }
+        applyPendingReveal(proxy)
         return controller.textView
     }
 
@@ -140,7 +138,12 @@ public struct MarkdownEditor: UIViewRepresentable {
         }
         controller.mode = mode
         controller.theme = theme
-        let proxy = proxy
+        applyPendingReveal(proxy)
+    }
+
+    /// Reveals once the editor is in a window, and only while a reveal is still waiting.
+    private func applyPendingReveal(_ proxy: EditorProxy?) {
+        guard proxy?.hasPendingReveal == true else { return }
         Task { @MainActor in proxy?.applyPendingReveal() }
     }
 

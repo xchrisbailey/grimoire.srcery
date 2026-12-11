@@ -9,8 +9,6 @@ struct NeedsFoldersView: View {
     let window: WindowState
     let folders: [SyncedFolder]
 
-    @State private var preferences = Preferences.shared
-
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.s3) {
@@ -30,7 +28,7 @@ struct NeedsFoldersView: View {
                 .fixedSize(horizontal: false, vertical: true)
 
                 if folders.isEmpty {
-                    Button(Phrase.addFolder.text(in: preferences.wording)) {
+                    Button(Phrase.addFolder.text(in: window.wording)) {
                         window.requestBindFolders()
                     }
                     .buttonStyle(.borderedProminent)

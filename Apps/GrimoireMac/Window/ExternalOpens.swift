@@ -1,7 +1,7 @@
 import AppKit
+import Foundation
 import GrimoireCore
 import GrimoireShell
-import SwiftUI
 
 /// Receives the files Finder and the Dock hand over, and finds a window for each.
 ///
@@ -29,6 +29,7 @@ final class ExternalOpens {
     /// windows hold off restoring until then.
     private var hasLaunched = false
     private var afterLaunch: [() -> Void] = []
+    private var launchWaiters: [CheckedContinuation<Void, Never>] = []
     private var windows: [WeakWindow] = []
     private var pending = PendingOpens()
     private var blockedWindows: [WindowState] = []
@@ -110,14 +111,6 @@ final class ExternalOpens {
     /// Runs `work` once the app has finished launching, and at once if it has.
     func whenLaunched(_ work: @escaping () -> Void) {
         if hasLaunched { work() } else { afterLaunch.append(work) }
-    }
-
-    func finishLaunching() {
-        hasLaunched = true
-        let waiting = afterLaunch
-        afterLaunch = []
-        for work in waiting { work() }
-        requestWindows()
     }
 
     func open(_ urls: [URL]) {
@@ -307,36 +300,23 @@ final class ExternalOpens {
     }
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate {
-    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        MainActor.assumeIsolated { ExternalOpens.shared.prepareTermination() ? .terminateNow : .terminateCancel }
-    }
-    func applicationDidFinishLaunching(_ notification: Notification) {
-        MainActor.assumeIsolated { ExternalOpens.shared.finishLaunching() }
-    }
-
-    func application(_ application: NSApplication, open urls: [URL]) {
-        MainActor.assumeIsolated { ExternalOpens.shared.open(urls) }
-    }
-}
-
-/// Hands the window that hosts a view to `onWindow`.
-struct WindowReader: NSViewRepresentable {
-    let onWindow: (NSWindow?) -> Void
-
-    func makeNSView(context: Context) -> NSView { WindowReaderView() }
-
-    func updateNSView(_ view: NSView, context: Context) {
-        (view as? WindowReaderView)?.onWindow = onWindow
-        if let window = view.window { onWindow(window) }
-    }
-
-    private final class WindowReaderView: NSView {
-        var onWindow: ((NSWindow?) -> Void)?
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            onWindow?(window)
+extension ExternalOpens {
+    /// Suspends until the app has finished launching, returning at once if it already has.
+    func waitForLaunch() async {
+        guard !hasLaunched else { return }
+        await withCheckedContinuation { continuation in
+            launchWaiters.append(continuation)
         }
+    }
+
+    func finishLaunching() {
+        hasLaunched = true
+        let waiters = launchWaiters
+        launchWaiters = []
+        for waiter in waiters { waiter.resume() }
+        let waiting = afterLaunch
+        afterLaunch = []
+        for work in waiting { work() }
+        requestWindows()
     }
 }

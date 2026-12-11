@@ -1,7 +1,7 @@
 import Foundation
 
 /// An exact folder's project-local choice. This record does not perform ancestor lookup.
-public struct FolderTemplateAssignment: Codable, Hashable, Sendable {
+public struct FolderTemplateAssignment: Codable, Hashable, Identifiable, Sendable {
     public enum Choice: Hashable, Sendable {
         case useSource(FileReference)
         case noTemplate
@@ -14,6 +14,9 @@ public struct FolderTemplateAssignment: Codable, Hashable, Sendable {
     public var owner: FileReference
     public var choice: Choice
     public var state: State
+
+    /// One choice per folder, so its owner is what identifies it.
+    public var id: FileReference { owner }
 
     public init(owner: FileReference, choice: Choice, state: State = .active) {
         self.owner = owner

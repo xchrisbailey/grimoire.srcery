@@ -23,24 +23,17 @@ public struct EditorStreamingBarView: View {
         self.onDiscard = onDiscard
     }
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     public var body: some View {
-        HStack(spacing: Space.s2) {
-            Image(systemName: "sparkles")
-                .bedrockType(.callout)
-                .foregroundStyle(Colors.textMuted)
-                .accessibilityHidden(true)
-            Text(statusTitle)
-                .bedrockType(.callout)
-                .foregroundStyle(isFinished ? Colors.text : Colors.textMuted)
-                .minimumScaleFactor(0.85)
-                .lineLimit(1)
-            if expands {
-                Spacer(minLength: Space.s2)
-            }
-            if expands {
-                actionButtons(prominent: false)
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                verticalLayout
             } else {
-                actionButtons(prominent: true)
+                ViewThatFits(in: .horizontal) {
+                    horizontalLayout
+                    verticalLayout
+                }
             }
         }
         .padding(.horizontal, Space.s3)
@@ -48,31 +41,22 @@ public struct EditorStreamingBarView: View {
         .frame(minHeight: expands ? 52 : 44)
     }
 
-    @ContentBuilder
-    private func actionButtons(prominent: Bool) -> some View {
-        if isFinished {
-            if prominent {
-                Button("Discard", role: .destructive, action: onDiscard)
-                    .buttonStyle(.glass)
-                Button("Keep", action: onKeep)
-                    .buttonStyle(.glassProminent)
-            } else {
-                Button("Discard", role: .destructive, action: onDiscard)
-                    .buttonStyle(.bordered)
-                Button("Keep", action: onKeep)
-                    .buttonStyle(.borderedProminent)
-            }
-        } else if prominent {
-            Button("Stop", role: .destructive, action: onDiscard)
-                .buttonStyle(.glass)
-        } else {
-            Button("Stop", role: .destructive, action: onDiscard)
-                .buttonStyle(.bordered)
+    private var horizontalLayout: some View {
+        HStack(spacing: Space.s2) {
+            StreamingBarStatus(isFinished: isFinished, lineLimit: 1)
+            if expands { Spacer(minLength: Space.s2) }
+            StreamingBarActions(isFinished: isFinished, onKeep: onKeep, onDiscard: onDiscard)
         }
     }
 
-    private var statusTitle: String {
-        isFinished ? String(localized: "Draft ready") : String(localized: "Writing…")
+    /// Narrow widths, and the largest text sizes, put the buttons on their own line. The bar
+    /// then takes more height rather than shrinking the status away.
+    private var verticalLayout: some View {
+        VStack(alignment: .leading, spacing: Space.s2) {
+            StreamingBarStatus(isFinished: isFinished, lineLimit: nil)
+            StreamingBarActions(isFinished: isFinished, onKeep: onKeep, onDiscard: onDiscard)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

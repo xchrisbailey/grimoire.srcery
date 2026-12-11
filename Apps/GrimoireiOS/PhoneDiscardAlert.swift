@@ -6,11 +6,7 @@ struct PhoneDiscardAlert: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .alert(
-                alertTitle,
-                isPresented: $prompt.isPresented,
-                presenting: prompt.current
-            ) { _ in
+            .alert(alertTitle, item: $prompt.current) { _ in
                 Button("Keep Editing", role: .cancel) {
                     prompt.resolve(false)
                 }

@@ -16,7 +16,6 @@ final class PhoneLibraryController {
     let fileModesDefaults: UserDefaults
     let versions: VersionStore
     let conflictVersionStore: any ConflictVersionStore
-    let discardPrompt = PhoneDiscardPrompt()
     private let openExternalURL: (URL) -> Void
     private let backgroundTaskManager: any BackgroundTaskManaging
     @ObservationIgnored private var backgroundedWindowIDs: Set<ObjectIdentifier> = []
@@ -94,7 +93,9 @@ final class PhoneLibraryController {
         self.backgroundTaskManager = backgroundTaskManager ?? SystemBackgroundTaskManager()
     }
 
-    func makeWindow() -> WindowState {
+    /// Creates one scene's window state, asking `discardPrompt` about discarding its unsaved edits.
+    /// The prompt belongs to the scene, so two open scenes never share one alert.
+    func makeWindow(discardPrompt: PhoneDiscardPrompt = PhoneDiscardPrompt()) -> WindowState {
         let window = WindowState(
             library: library,
             preferences: preferences,

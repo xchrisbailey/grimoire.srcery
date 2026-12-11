@@ -1,85 +1,51 @@
 import Bedrock
-import CoreTransferable
 import GrimoireCore
 import GrimoireEditor
 import GrimoireShell
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// The iPhone page toolbar's Share menu, offering Markdown, HTML, and paginated PDF via `ShareLink`.
 struct PhoneShareMenu: View {
     let window: WindowState
-    let document: OpenDocument
+    /// The page to share; nil uses the window's open page.
+    var document: OpenDocument?
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
-        let wording = window.preferences.wording
-        Menu {
-            ForEach(PageExportFormat.allCases) { format in
-                shareLink(for: format)
+        if let document = document ?? window.document {
+            let wording = window.preferences.wording
+            Menu {
+                ForEach(PageExportFormat.allCases) { format in
+                    PhoneShareLink(
+                        format: format, document: document, isDark: colorScheme == .dark,
+                        preferences: window.preferences)
+                }
+            } label: {
+                Label(
+                    PhonePageToolbarAction.share.title(for: window.editorMode, wording: wording),
+                    systemImage: PhonePageToolbarAction.share.systemImage(
+                        for: window.editorMode, wording: wording))
             }
-        } label: {
-            Label(
-                PhonePageToolbarAction.share.title(for: window.editorMode, wording: wording),
-                systemImage: PhonePageToolbarAction.share.systemImage(for: window.editorMode, wording: wording))
         }
     }
 
-    @ContentBuilder
-    private func shareLink(for format: PageExportFormat) -> some View {
-        let filename = format.filename(for: document.url)
-        let preview = SharePreview(filename, image: Image(systemName: format.systemImage))
-        let markdown = document.text
-        let fileURL = document.url
-        let isDark = colorScheme == .dark
-        let preferences = window.preferences
-        let makeFile: @MainActor () async throws -> URL = {
+    /// Builds the export when the share runs, so reading the page's text never subscribes
+    /// the toolbar to typing.
+    static func makeFile(
+        for format: PageExportFormat,
+        document: OpenDocument,
+        isDark: Bool,
+        preferences: Preferences,
+        directory: URL = .temporaryDirectory
+    ) -> @MainActor () async throws -> URL {
+        {
             try await PageExport.prepareFile(
                 format: format,
-                markdown: markdown,
-                fileURL: fileURL,
+                markdown: document.text,
+                fileURL: document.url,
                 isDark: isDark,
-                preferences: preferences)
-        }
-        switch format {
-        case .markdown:
-            ShareLink(item: SharedExportFile<MarkdownExportType>(make: makeFile), preview: preview) {
-                Label(format.title, systemImage: format.systemImage)
-            }
-        case .html:
-            ShareLink(item: SharedExportFile<HTMLExportType>(make: makeFile), preview: preview) {
-                Label(format.title, systemImage: format.systemImage)
-            }
-        case .pdf:
-            ShareLink(item: SharedExportFile<PDFExportType>(make: makeFile), preview: preview) {
-                Label(format.title, systemImage: format.systemImage)
-            }
-        }
-    }
-}
-
-protocol PhoneExportContentType {
-    static var contentType: UTType { get }
-}
-
-enum MarkdownExportType: PhoneExportContentType {
-    static var contentType: UTType { UTType(filenameExtension: "md") ?? .plainText }
-}
-
-enum HTMLExportType: PhoneExportContentType {
-    static var contentType: UTType { .html }
-}
-
-enum PDFExportType: PhoneExportContentType {
-    static var contentType: UTType { .pdf }
-}
-
-struct SharedExportFile<Kind: PhoneExportContentType>: Transferable {
-    let make: @MainActor () async throws -> URL
-
-    static var transferRepresentation: some TransferRepresentation {
-        FileRepresentation(exportedContentType: Kind.contentType) { item in
-            SentTransferredFile(try await item.make())
+                preferences: preferences,
+                directory: directory)
         }
     }
 }

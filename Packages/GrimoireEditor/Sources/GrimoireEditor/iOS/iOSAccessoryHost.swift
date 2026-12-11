@@ -1,5 +1,4 @@
 #if os(iOS)
-import Bedrock
 import GrimoireCore
 import SwiftUI
 import UIKit
@@ -10,25 +9,18 @@ import UIKit
 final class EditorAccessoryHost {
     let model = EditorAccessoryModel()
     let container: UIInputView
-    private let hostingController: UIHostingController<AnyView>
+    private let hostingController: UIHostingController<EditorAccessoryRootView>
     private let heightConstraint: NSLayoutConstraint
-
-    private static let compactHeight: CGFloat = 52
-    private static let expandedHeight: CGFloat = 236
 
     init(blockMenu: BlockMenuModel, perform: @escaping (EditorAccessoryAction) -> Void) {
         let inputView = UIInputView(
-            frame: CGRect(x: 0, y: 0, width: 0, height: Self.compactHeight),
+            frame: CGRect(x: 0, y: 0, width: 0, height: EditorAccessorySizing.compact),
             inputViewStyle: .keyboard)
         inputView.allowsSelfSizing = true
         self.container = inputView
 
-        let root = AnyView(
-            EditorAccessoryRootView(model: model, blockMenu: blockMenu, perform: perform)
-                .tint(Colors.primary)
-                .bedrockFontSet(.geist)
-        )
-        let host = UIHostingController(rootView: root)
+        let host = UIHostingController(
+            rootView: EditorAccessoryRootView(model: model, blockMenu: blockMenu, perform: perform))
         host.view.backgroundColor = .clear
         host.sizingOptions = []
         host.view.translatesAutoresizingMaskIntoConstraints = false
@@ -41,7 +33,7 @@ final class EditorAccessoryHost {
             host.view.topAnchor.constraint(equalTo: inputView.topAnchor),
             host.view.bottomAnchor.constraint(equalTo: inputView.bottomAnchor),
         ])
-        let height = host.view.heightAnchor.constraint(equalToConstant: Self.compactHeight)
+        let height = host.view.heightAnchor.constraint(equalToConstant: EditorAccessorySizing.compact)
         height.priority = .defaultHigh
         height.isActive = true
         self.heightConstraint = height
@@ -83,17 +75,11 @@ final class EditorAccessoryHost {
 
     func updateHeight(for textView: UITextView?, reload: Bool = true) {
         let traits = textView?.traitCollection ?? .current
-        let metrics = UIFontMetrics(forTextStyle: .body)
-        let target: CGFloat =
-            if model.isShowingBlockMenu {
-                min(
-                    280,
-                    max(
-                        Self.expandedHeight,
-                        metrics.scaledValue(for: Self.expandedHeight, compatibleWith: traits).rounded()))
-            } else {
-                max(Self.compactHeight, metrics.scaledValue(for: Self.compactHeight, compatibleWith: traits).rounded())
-            }
+        let target = EditorAccessorySizing.height(
+            isShowingBlockMenu: model.isShowingBlockMenu,
+            fontScale: UIFontMetrics(forTextStyle: .body).scaledValue(for: 1, compatibleWith: traits),
+            availableHeight: textView?.window?.bounds.height,
+            isCompactHeight: traits.verticalSizeClass == .compact)
         let heightChanged = abs(heightConstraint.constant - target) > 0.5
         if heightChanged {
             heightConstraint.constant = target

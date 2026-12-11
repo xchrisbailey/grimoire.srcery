@@ -52,7 +52,7 @@ extension CommandPalette {
             items.append(
                 item(
                     "file.versions", String(localized: "Browse Versions…"), "", icon: "clock.arrow.circlepath",
-                    keywords: "version history restore", preferences: preferences
+                    keywords: String(localized: "version history restore"), preferences: preferences
                 ) {
                     window.showVersions()
                 })
@@ -102,7 +102,7 @@ extension CommandPalette {
         var items: [PaletteItem] = [
             item(
                 "view.sidebar", String(localized: "Toggle Sidebar"), "⌃⌘S", icon: "sidebar.left",
-                keywords: "show hide", preferences: preferences
+                keywords: String(localized: "show hide"), preferences: preferences
             ) {
                 window.toggleSidebar()
             }
@@ -129,7 +129,7 @@ extension CommandPalette {
                     "view.raw",
                     toRaw ? String(localized: "Show Raw Source") : String(localized: "Show Preview"),
                     "⇧⌘R", icon: "chevron.left.forwardslash.chevron.right",
-                    keywords: "raw preview mode", preferences: preferences
+                    keywords: String(localized: "raw preview mode"), preferences: preferences
                 ) {
                     window.toggleEditorMode()
                 })
@@ -194,8 +194,8 @@ extension CommandPalette {
         ]
         items += actions.map { id, title in
             item(
-                "ai." + id, title, id == "explain" ? "" : "⌥⌘J", icon: "sparkles", keywords: "ai intelligence",
-                preferences: preferences
+                "ai." + id, title, id == "explain" ? "" : "⌥⌘J", icon: "sparkles",
+                keywords: String(localized: "ai intelligence"), preferences: preferences
             ) {
                 runIntelligenceAction?(id)
             }
@@ -204,7 +204,7 @@ extension CommandPalette {
             items.append(
                 item(
                     "ai.ask", String(localized: "Ask Your Project…"), "⇧⌘A", icon: "sparkles",
-                    keywords: "question search ai", preferences: preferences
+                    keywords: String(localized: "question search ai"), preferences: preferences
                 ) {
                     window.showAsk()
                 })
@@ -213,13 +213,13 @@ extension CommandPalette {
             items += [
                 item(
                     "ai.describe", String(localized: "Describe Image"), "", icon: "photo",
-                    keywords: "alt text ai", preferences: preferences
+                    keywords: String(localized: "alt text ai"), preferences: preferences
                 ) {
                     runImageAction?("describe")
                 },
                 item(
                     "ai.transcribe", String(localized: "Image to Markdown…"), "", icon: "photo",
-                    keywords: "ocr text ai", preferences: preferences
+                    keywords: String(localized: "ocr text ai"), preferences: preferences
                 ) {
                     runImageAction?("transcribe")
                 },
@@ -257,7 +257,7 @@ extension CommandPalette {
                 id: "theme." + family.id,
                 title: String(localized: "Theme: \(family.name)"),
                 icon: "paintpalette",
-                keywords: "theme"
+                keywords: String(localized: "theme")
             ) {
                 themeLibrary.selectFamily(family)
             }
@@ -272,7 +272,7 @@ extension CommandPalette {
                 id: "appearance." + mode.rawValue,
                 title: title,
                 icon: "circle.lefthalf.filled",
-                keywords: "theme"
+                keywords: String(localized: "theme")
             ) {
                 themeLibrary.setAppearance(mode)
                 applyAppearance?(mode)

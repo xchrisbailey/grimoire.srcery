@@ -19,6 +19,11 @@ public struct FileNode: Identifiable, Hashable, Sendable {
     public var id: URL { url }
     public var isFolder: Bool { kind == .folder }
 
+    /// The folders directly inside this node.
+    public var subfolders: [FileNode] { (children ?? []).filter(\.isFolder) }
+    /// The documents directly inside this node, without descending into subfolders.
+    public var files: [FileNode] { (children ?? []).filter { !$0.isFolder } }
+
     public init(
         url: URL,
         name: String? = nil,

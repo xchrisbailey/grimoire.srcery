@@ -27,6 +27,8 @@ struct EditorAccessoryRootView: View {
                     perform: perform)
             }
         }
+        .tint(Colors.primary)
+        .bedrockFontSet(.geist)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: model.isShowingBlockMenu)
         .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: model.streaming != nil)
     }

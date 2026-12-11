@@ -8,6 +8,8 @@ struct EditorBlockMenuRow: View {
     let isSelected: Bool
     let action: () -> Void
 
+    @ScaledMetric private var iconBadge: CGFloat = 28
+
     init(item: BlockMenuModel.Item, isSelected: Bool = false, action: @escaping () -> Void) {
         self.item = item
         self.isSelected = isSelected
@@ -21,10 +23,10 @@ struct EditorBlockMenuRow: View {
                     Image(systemName: icon)
                         .bedrockType(.callout)
                         .foregroundStyle(isSelected ? Colors.primaryText : Colors.textMuted)
-                        .frame(width: 28, height: 28)
-                        .background(Colors.bgSurface, in: .rect(cornerRadius: Radius.sm))
-                        .overlay {
+                        .frame(width: iconBadge, height: iconBadge)
+                        .background {
                             RoundedRectangle(cornerRadius: Radius.sm)
+                                .fill(Colors.bgSurface)
                                 .strokeBorder(isSelected ? Colors.primary : Colors.border)
                         }
                         .accessibilityHidden(true)

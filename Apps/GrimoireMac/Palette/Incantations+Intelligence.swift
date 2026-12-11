@@ -7,14 +7,14 @@ extension Incantations {
         var items = [
             CommandPalette.item(
                 "ai.pasteImage", String(localized: "Paste Image as Markdown…"), "", icon: "doc.on.clipboard",
-                keywords: "ocr screenshot table ai", preferences: window.preferences
+                keywords: String(localized: "ocr screenshot table ai"), preferences: window.preferences
             ) { window.pasteImageAsMarkdown() }
         ]
         #if DEBUG
         items.append(
             CommandPalette.item(
                 "ai.test", String(localized: "Stream a Test Response"), "", icon: "sparkles",
-                keywords: "debug ai", preferences: window.preferences
+                keywords: String(localized: "debug ai"), preferences: window.preferences
             ) { window.streamTestResponse() })
         #endif
         return items

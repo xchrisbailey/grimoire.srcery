@@ -11,15 +11,12 @@ struct PaletteView: View {
 
     @State private var query = ""
     @State private var selected = 0
-    @State private var preferences = Preferences.shared
+    /// Ranked once per query or item change, so moving the selection doesn't fuzzy-match again.
+    @State private var results: [PaletteItem] = []
+    @Environment(Preferences.self) private var preferences
     @FocusState private var focused: Bool
 
-    private var filtered: [PaletteItem] {
-        CommandPalette.filter(items, query: query)
-    }
-
     var body: some View {
-        let results = Array(filtered.prefix(200))
         let wording = preferences.wording
         VStack(alignment: .leading, spacing: Space.s0) {
             Text(palette.title(in: wording))
@@ -53,22 +50,22 @@ struct PaletteView: View {
                 ScrollView {
                     LazyVStack(spacing: Space.s0) {
                         if results.isEmpty {
-                            Text(palette.emptyMessage(in: wording))
-                                .bedrockType(.callout)
-                                .foregroundStyle(Colors.textMuted)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(Space.s4)
+                            ContentUnavailableView(
+                                palette.emptyMessage(in: wording), systemImage: "magnifyingglass"
+                            )
+                            .padding(.vertical, Space.s3)
                         }
                         ForEach(results.enumerated(), id: \.element.id) { position, item in
                             Button {
                                 selected = position
                                 run(results)
                             } label: {
-                                row(item, isSelected: position == selected)
+                                PaletteRow(item: item, isSelected: position == selected)
                                     .contentShape(.rect)
                             }
                             .buttonStyle(.plain)
                             .id(item.id)
+                            .accessibilityAddTraits(position == selected ? .isSelected : [])
                         }
                     }
                     .padding(Space.s2)
@@ -91,16 +88,24 @@ struct PaletteView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityHidden(true)
         }
-        #if os(macOS)
-        .frame(width: 560)
-        #else
-        .frame(maxWidth: 560)
-        #endif
+        // Flexible on macOS too, so the palette fits a window at its 640x400 minimum.
+        .frame(minWidth: 320, maxWidth: 560)
         .glassEffect(.regular, in: .rect(cornerRadius: Radius.lg))
         .onAppear { focused = true }
-        .onChange(of: query) { selected = 0 }
+        .onChange(of: query, initial: true) {
+            selected = 0
+            refresh()
+        }
+        .onChange(of: items.map(\.id), initial: true) {
+            refresh()
+        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(palette.title(in: wording)))
+    }
+
+    private func refresh() {
+        results = Array(CommandPalette.filter(items, query: query).prefix(200))
+        if selected >= results.count { selected = 0 }
     }
 
     private func move(_ step: Int, count: Int) {
@@ -113,41 +118,6 @@ struct PaletteView: View {
         let item = results[selected]
         close()
         item.perform()
-    }
-
-    private func row(_ item: PaletteItem, isSelected: Bool) -> some View {
-        HStack(spacing: Space.s2) {
-            if let icon = item.icon {
-                Image(systemName: icon)
-                    .bedrockType(.caption)
-                    .frame(width: 24, height: 24)
-                    .foregroundStyle(isSelected ? Colors.primaryText : Colors.textMuted)
-            }
-            VStack(alignment: .leading, spacing: Space.s0) {
-                Text(item.title)
-                    .bedrockType(.callout)
-                    .foregroundStyle(isSelected ? Colors.primaryText : Colors.text)
-                    .lineLimit(1)
-                if !item.subtitle.isEmpty {
-                    Text(item.subtitle)
-                        .bedrockType(.caption)
-                        .foregroundStyle(Colors.textMuted)
-                        .lineLimit(1)
-                        .truncationMode(.head)
-                }
-            }
-            .padding(.leading, CGFloat(item.indent) * Space.s3)
-            Spacer(minLength: Space.s2)
-            Text(item.shortcut)
-                .bedrockType(.caption.numeric)
-                .foregroundStyle(Colors.textMuted)
-        }
-        .padding(.horizontal, Space.s2)
-        .padding(.vertical, Space.s1)
-        .frame(minHeight: 36)
-        .background(isSelected ? Colors.primarySubtle : .clear, in: .rect(cornerRadius: Radius.sm))
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
@@ -175,6 +145,7 @@ struct PaletteView: View {
     .background(Colors.bg)
     .tint(Colors.primary)
     .bedrockFontSet(.geist)
+    .environment(Preferences.shared)
     .environment(\.colorScheme, .light)
 }
 
@@ -202,5 +173,6 @@ struct PaletteView: View {
     .background(Colors.bg)
     .tint(Colors.primary)
     .bedrockFontSet(.geist)
+    .environment(Preferences.shared)
     .environment(\.colorScheme, .dark)
 }

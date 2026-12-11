@@ -8,9 +8,23 @@ struct DocumentBanner<Actions: View>: View {
     let iconTint: Color
     let textColor: Color
     let surface: Color
-    @ContentBuilder let actions: () -> Actions
+    let actions: Actions
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    init(
+        text: String,
+        iconTint: Color,
+        textColor: Color,
+        surface: Color,
+        @ContentBuilder actions: () -> Actions
+    ) {
+        self.text = text
+        self.iconTint = iconTint
+        self.textColor = textColor
+        self.surface = surface
+        self.actions = actions()
+    }
 
     var body: some View {
         Group {
@@ -22,7 +36,7 @@ struct DocumentBanner<Actions: View>: View {
                         message
                         Spacer(minLength: Space.s2)
                         HStack(spacing: Space.s2) {
-                            actions()
+                            actions
                         }
                         #if os(macOS)
                         .controlSize(.small)
@@ -42,7 +56,7 @@ struct DocumentBanner<Actions: View>: View {
         VStack(alignment: .leading, spacing: Space.s2) {
             message
             BannerActionsFlowLayout {
-                actions()
+                actions
             }
             #if os(macOS)
             .controlSize(.small)

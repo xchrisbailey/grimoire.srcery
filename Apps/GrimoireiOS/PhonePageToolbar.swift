@@ -9,6 +9,8 @@ struct PhonePageToolbar: ToolbarContent {
     @Bindable var window: WindowState
 
     var body: some ToolbarContent {
+        // CI and release runners build with Xcode 27.1, where `ToolbarItem.hidden(_:)` is
+        // unavailable, so keep document-dependent items conditional.
         if window.document != nil {
             ToolbarItem(placement: .primaryAction) {
                 Button(
@@ -29,9 +31,9 @@ struct PhonePageToolbar: ToolbarContent {
         }
         .visibilityPriority(PhonePageToolbarAction.commands.visibilityPriority)
 
-        if let document = window.document {
+        if window.document != nil {
             ToolbarItem(placement: .topBarTrailing) {
-                PhoneShareMenu(window: window, document: document)
+                PhoneShareMenu(window: window)
             }
             .visibilityPriority(PhonePageToolbarAction.share.visibilityPriority)
 

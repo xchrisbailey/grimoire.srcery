@@ -7,7 +7,7 @@ import SwiftUI
 /// repetition, weak verbs and piles of adjectives.
 struct SyntaxHighlightSettings: View {
     @Bindable var preferences: Preferences
-    @State private var themes = ThemeLibrary.shared
+    @Environment(ThemeLibrary.self) private var themes
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {
@@ -15,7 +15,7 @@ struct SyntaxHighlightSettings: View {
             Toggle("Color words by part of speech", isOn: $preferences.highlightsSyntax)
             if preferences.highlightsSyntax {
                 ForEach(PartOfSpeech.allCases, id: \.self) { part in
-                    Toggle(isOn: binding(for: part)) {
+                    Toggle(isOn: $preferences[syntaxPart: part]) {
                         HStack(spacing: Space.s2) {
                             Circle()
                                 .fill(Color(swatch(for: part)))
@@ -31,14 +31,6 @@ struct SyntaxHighlightSettings: View {
             Text("Colors come from the theme. Code, links and headings keep their own.")
                 .foregroundStyle(.secondary)
         }
-    }
-
-    private func binding(for part: PartOfSpeech) -> Binding<Bool> {
-        Binding(
-            get: { preferences.partsOfSpeech.contains(part) },
-            set: { isOn in
-                if isOn { preferences.partsOfSpeech.insert(part) } else { preferences.partsOfSpeech.remove(part) }
-            })
     }
 
     private func swatch(for part: PartOfSpeech) -> PaletteColor {

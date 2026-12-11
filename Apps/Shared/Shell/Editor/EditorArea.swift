@@ -8,7 +8,7 @@ import SwiftUI
 struct EditorArea: View {
     let window: WindowState
 
-    @State private var preferences = Preferences.shared
+    @Environment(Preferences.self) private var preferences
 
     var body: some View {
         VStack(spacing: 0) {
@@ -32,27 +32,39 @@ struct EditorArea: View {
                     onCancel: cancelDownload,
                     onRetry: retryDownload)
             } else if let error = window.openError, let url = window.selectedFile {
-                message(String(localized: "Couldn't open \(url.lastPathComponent). \(error.localizedDescription)"))
+                ContentUnavailableView {
+                    Label(
+                        String(
+                            localized:
+                                "Couldn't open \(url.lastPathComponent). \(error.localizedDescription)"),
+                        systemImage: "exclamationmark.triangle")
+                }
             } else if window.selectedFile != nil {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if window.workspace?.project?.roots.isEmpty ?? true {
-                message(Phrase.emptyProject.text(in: preferences.wording))
+                ContentUnavailableView {
+                    Label(Phrase.emptyProject.text(in: preferences.wording), systemImage: "folder")
+                }
             } else {
-                message(Phrase.editorEmptyState.text(in: preferences.wording))
+                ContentUnavailableView {
+                    Label(Phrase.editorEmptyState.text(in: preferences.wording), systemImage: "doc.text")
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(window.document == nil ? Colors.bg : Color.brand(\.page))
+        .background(window.document == nil ? AnyShapeStyle(Colors.bg) : AnyShapeStyle(Color.brand(\.page)))
         #if os(macOS)
         .sheet(item: Bindable(window).imageMarkdown) { draft in ImageMarkdownSheet(draft: draft, window: window) }
         .sheet(item: Bindable(window).versionsTarget) { target in
             VersionBrowser(document: target.document, editor: window.editor)
         }
         #endif
-        .overlay(alignment: .bottom) {
-            #if os(iOS)
-            if let streaming = window.editor.streamingHint, !window.editor.isEditing {
+        #if os(iOS)
+        // A real bar rather than an overlay: the editor reserves the space, and the keyboard
+        // and home indicator move it instead of it guessing their size.
+        .safeAreaBar(edge: .bottom) {
+            if let streaming = streamedHint {
                 EditorStreamingBarView(
                     isFinished: streaming.isFinished,
                     expands: false,
@@ -60,21 +72,29 @@ struct EditorArea: View {
                     onDiscard: discardStreamedText
                 )
                 .glassEffect(.regular, in: .capsule)
-                .padding(.bottom, Space.s3)
-            } else if let text = window.document?.text, showsWordCount {
-                WordCountStatus(
-                    text: text, wordsPerMinute: preferences.readingSpeed, inFocusMode: window.focusMode)
             }
-            #else
-            if let text = window.document?.text, showsWordCount {
-                WordCountStatus(
-                    text: text, wordsPerMinute: preferences.readingSpeed, inFocusMode: window.focusMode)
-            }
-            #endif
+        }
+        .overlay(alignment: .bottom) {
+            if streamedHint == nil { wordCountStatus }
+        }
+        #else
+        .overlay(alignment: .bottom) { wordCountStatus }
+        #endif
+    }
+
+    @ViewBuilder private var wordCountStatus: some View {
+        if let text = window.document?.text, showsWordCount {
+            WordCountStatus(
+                text: text, wordsPerMinute: preferences.readingSpeed, inFocusMode: window.focusMode)
         }
     }
 
     #if os(iOS)
+    /// The streaming hint, but only while the keyboard is down and the bar floats below.
+    private var streamedHint: StreamingHintState? {
+        window.editor.isEditing ? nil : window.editor.streamingHint
+    }
+
     private func keepStreamedText() {
         window.editor.keepStreamedText()
     }
@@ -98,123 +118,4 @@ struct EditorArea: View {
     private func retryDownload() {
         window.retryDownload()
     }
-
-    private func message(_ text: String) -> some View {
-        Text(text)
-            .bedrockType(.body)
-            .foregroundStyle(Colors.textMuted)
-            .multilineTextAlignment(.center)
-            .padding(Space.s4)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-/// The live-styled markdown editor for the open document.
-private struct DocumentEditor: View {
-    @Bindable var document: OpenDocument
-    let window: WindowState
-    @State private var preferences = Preferences.shared
-
-    var body: some View {
-        let editor = MarkdownEditor(
-            text: $document.text, fileURL: document.url, mode: window.editorMode,
-            theme: ThemeLibrary.shared.editorTheme(preferences),
-            placeholder: Phrase.blankPagePlaceholder.text(in: preferences.wording)
-        ) { url in
-            Task { await window.openLinkedFile(url) }
-        }
-        .showingAllMarkers(preferences.showsMarkers)
-        .typewriterScrolling(preferences.typewriterScrolling)
-        .autoPairs(preferences.autoPairs)
-        .wording(preferences.wording)
-        .indentsWithTabs(preferences.indentsWithTabs)
-        .proxy(window.editor)
-        .onBeforeLargeEdit { reason in document.keepVersion(reason) }
-        .textChecking(preferences.textChecking) { preferences.update(from: $0) }
-
-        #if os(macOS)
-        editor
-            .dimmingAroundCaret(window.focusMode && window.editorMode == .preview && preferences.focusDimming)
-            .focus(on: preferences.focusUnit)
-            .lineNumbers(preferences.showsLineNumbers)
-            .keyBindings(
-                EditorKeyBindings(
-                    toggleTask: preferences.shortcut(for: .toggleTask),
-                    duplicateBlock: preferences.shortcut(for: .duplicateBlock),
-                    writingTools: preferences.shortcut(for: .writingTools))
-            )
-            .imageFolder(window.imageFolder(for: document.url))
-            .onImageError { window.actions.error = $0 }
-            .intelligence(enabled: window.intelligenceReady) { cast in window.runIntelligence(cast) }
-            .projectDictionary(window.project?.dictionary ?? []) { word in
-                guard let id = window.projectID else { return }
-                do {
-                    try window.library.learnWord(word, in: id)
-                } catch {
-                    window.actions.error = error
-                }
-            }
-            .onEscape {
-                guard window.focusMode else { return false }
-                window.setFocusMode(false)
-                return true
-            }
-        #else
-        editor
-            .intelligence(
-                enabled: window.intelligenceReady,
-                unavailableMessage: window.intelligenceUnavailableMessage
-            ) { cast in
-                window.runIntelligence(cast)
-            }
-        #endif
-    }
-}
-
-/// The quiet line at the foot of the page: word count and reading time, and in focus
-/// mode, how to leave.
-private struct WordCountStatus: View {
-    let text: String
-    let wordsPerMinute: Double
-    let inFocusMode: Bool
-
-    private var words: Int {
-        text.split { $0.isWhitespace || $0.isNewline }.count { $0.contains { $0.isLetter || $0.isNumber } }
-    }
-
-    var body: some View {
-        HStack(spacing: Space.s4) {
-            Text("\(words) words")
-            Text("\(max(1, Int((Double(words) / max(wordsPerMinute, 1)).rounded()))) min read")
-            if inFocusMode { Text("esc to wake") }
-        }
-        .bedrockType(.caption.numeric)
-        .foregroundStyle(Colors.textMuted)
-        .padding(.horizontal, Space.s3)
-        .padding(.vertical, Space.s1)
-        .modifier(WordCountSurface(inFocusMode: inFocusMode))
-        .padding(.bottom, inFocusMode ? Space.s5 : Space.s3)
-        .allowsHitTesting(false)
-    }
-}
-
-private struct WordCountSurface: ViewModifier {
-    let inFocusMode: Bool
-
-    func body(content: Content) -> some View {
-        if inFocusMode {
-            content
-        } else {
-            content.glassEffect(.regular, in: .capsule)
-        }
-    }
-}
-
-/// What went wrong saving `name`, for the banner above the editor and the alert that offers to discard.
-func saveFailureMessage(_ error: Error, name: String) -> String {
-    let code = (error as? CocoaError)?.code
-    if code == .fileWriteNoPermission || code == .fileWriteVolumeReadOnly {
-        return String(localized: "Couldn't save \(name). The folder is read-only.")
-    }
-    return String(localized: "Couldn't save \(name). \(error.localizedDescription)")
 }

@@ -1,39 +1,53 @@
 import Bedrock
 import GrimoireCore
-import GrimoireEditor
 import GrimoireShell
 import SwiftUI
 
 /// Settings › Editor: line height and width, how the page behaves, Raw mode and the word
 /// count. Fonts are in Settings › Appearance.
 struct EditorSettings: View {
-    @State private var preferences = Preferences.shared
+    @Environment(Preferences.self) private var preferences
     private let capabilities = PlatformSettingsCapabilities.current
 
     var body: some View {
+        @Bindable var preferences = preferences
         Form {
             Section {
                 #if os(macOS)
-                Slider(value: $preferences.lineHeight, in: 1.2...2.2, step: 0.05) {
-                    LabeledContent(
-                        "Line height", value: preferences.lineHeight.formatted(.number.precision(.fractionLength(2))))
+                LabeledContent("Line height") {
+                    HStack(spacing: Space.s3) {
+                        Slider(value: $preferences.lineHeight, in: 1.2...2.2, step: 0.05) {
+                            Text("Line height")
+                        }
+                        .labelsHidden()
+                        Text(preferences.lineHeight, format: .number.precision(.fractionLength(2)))
+                            .bedrockType(.callout.numeric)
+                    }
                 }
                 Toggle("Limit line length for easier reading", isOn: $preferences.limitsLineWidth)
-                Slider(value: $preferences.maxLineWidth, in: 480...1200, step: 20) {
-                    LabeledContent("Line width", value: points(preferences.maxLineWidth))
+                LabeledContent("Line width") {
+                    HStack(spacing: Space.s3) {
+                        Slider(value: $preferences.maxLineWidth, in: 480...1200, step: 20) {
+                            Text("Line width")
+                        }
+                        .labelsHidden()
+                        points(preferences.maxLineWidth)
+                            .bedrockType(.callout.numeric)
+                    }
                 }
                 .disabled(!preferences.limitsLineWidth)
                 #else
                 VStack(alignment: .leading, spacing: Space.s2) {
-                    LabeledContent(
-                        "Line height", value: preferences.lineHeight.formatted(.number.precision(.fractionLength(2))))
+                    LabeledContent("Line height") {
+                        Text(preferences.lineHeight, format: .number.precision(.fractionLength(2)))
+                    }
                     Slider(value: $preferences.lineHeight, in: 1.2...2.2, step: 0.05) {
                         Text("Line height")
                     }
                 }
                 Toggle("Limit line length for easier reading", isOn: $preferences.limitsLineWidth)
                 VStack(alignment: .leading, spacing: Space.s2) {
-                    LabeledContent("Line width", value: points(preferences.maxLineWidth))
+                    LabeledContent("Line width") { points(preferences.maxLineWidth) }
                     Slider(value: $preferences.maxLineWidth, in: 480...1200, step: 20) {
                         Text("Line width")
                     }
@@ -66,7 +80,7 @@ struct EditorSettings: View {
                     Toggle("Show line numbers", isOn: $preferences.showsLineNumbers)
                 }
                 Stepper(value: $preferences.tabWidth, in: 1...8) {
-                    LabeledContent("Tab width", value: String(localized: "\(preferences.tabWidth) spaces"))
+                    LabeledContent("Tab width") { Text(CountText.spaces(preferences.tabWidth)) }
                 }
                 Picker("Indent with", selection: $preferences.indentsWithTabs) {
                     Text("Spaces").tag(false)
@@ -82,7 +96,7 @@ struct EditorSettings: View {
                 .foregroundStyle(.secondary)
             }
             Section("Word count") {
-                Picker("Show word count", selection: wordCountSelection) {
+                Picker("Show word count", selection: $preferences[wordCountFor: capabilities]) {
                     Text("Always").tag(WordCountDisplay.always)
                     if capabilities.showsFocusMode {
                         Text("In Focus Mode").tag(WordCountDisplay.focusMode)
@@ -99,9 +113,7 @@ struct EditorSettings: View {
                         for: preferences.wordCount, capabilities: capabilities) == .never)
             }
             Section {
-                Button("Restore Defaults") {
-                    ShellSettings.resetEditor(preferences, capabilities: capabilities)
-                }
+                Button("Restore Defaults", action: restoreDefaults)
             }
         }
         .formStyle(.grouped)
@@ -111,15 +123,11 @@ struct EditorSettings: View {
         #endif
     }
 
-    private var wordCountSelection: Binding<WordCountDisplay> {
-        Binding(
-            get: {
-                ShellSettings.effectiveWordCountPickerValue(for: preferences.wordCount, capabilities: capabilities)
-            },
-            set: { preferences.wordCount = $0 })
+    private func restoreDefaults() {
+        ShellSettings.resetEditor(preferences, capabilities: capabilities)
     }
 
-    private func points(_ value: Double) -> String {
-        String(localized: "\(value.formatted(.number.precision(.fractionLength(0...1)))) pt")
+    private func points(_ value: Double) -> Text {
+        Text("\(value, format: .number.precision(.fractionLength(0...1))) pt")
     }
 }

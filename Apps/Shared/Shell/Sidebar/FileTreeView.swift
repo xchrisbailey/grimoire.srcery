@@ -2,16 +2,11 @@ import Bedrock
 import GrimoireCore
 import GrimoireShell
 import SwiftUI
-import UniformTypeIdentifiers
-
-#if os(macOS)
-import AppKit
-#endif
 
 /// The project's files: one collapsible section per project folder, with only `.md` and
 /// `.mdx` files listed.
 struct FileTreeView: View {
-    let workspace: Workspace
+    @Bindable var workspace: Workspace
     @Binding var selectedFile: URL?
     @Bindable var actions: FileActions
     var unconnectedFolders: [SyncedFolder] = []
@@ -26,33 +21,7 @@ struct FileTreeView: View {
             }
             #endif
             if workspace.hasPendingLifecycleOperations {
-                Section {
-                    VStack(alignment: .leading, spacing: Space.s2) {
-                        Text(workspace.lifecycleRepairExplanation)
-                            .fixedSize(horizontal: false, vertical: true)
-                        ForEach(workspace.lifecycleRepairURLs, id: \.self) { url in
-                            Text(url.path).textSelection(.enabled)
-                        }
-                        Button("Retry Reconciliation") {
-                            Task { await actions.retryReconciliation?() }
-                        }
-                        ForEach(workspace.pendingTrashConfigurationRemovals, id: \.self) { id in
-                            Button("Finish configuration removal…") {
-                                actions.finishTrashConfiguration(id, workspace: workspace)
-                            }
-                        }
-                        #if os(macOS)
-                        Button("Show in Finder") {
-                            NSWorkspace.shared.activateFileViewerSelecting(
-                                workspace.lifecycleRepairURLs.map { $0.deletingLastPathComponent() })
-                        }
-                        #endif
-                    }
-                    .bedrockType(.callout)
-                    #if os(macOS)
-                    .controlSize(.small)
-                    #endif
-                }
+                LifecycleRepairSection(workspace: workspace, actions: actions)
             }
             if !workspace.looseFiles.isEmpty {
                 Section {
@@ -78,7 +47,7 @@ struct FileTreeView: View {
                                 onBrowseVersions: onBrowseVersions)
                         }
                     case .needsAccess:
-                        needsAccess(folder)
+                        NeedsAccessSection { regrant(folder) }
                     }
                 } header: {
                     RootHeader(folder: folder, workspace: workspace, actions: actions, regrant: { regrant(folder) })
@@ -105,47 +74,21 @@ struct FileTreeView: View {
         )
         .alert(
             "Carry Content Templates to a Different Folder?",
-            isPresented: $actions.isConfirmingPendingRootAccess,
-            presenting: actions.pendingRootAccessPlan
-        ) { _ in
+            item: $actions.pendingRootAccessPlan
+        ) { plan in
             Button("Carry Configuration") {
-                actions.confirmPendingRootAccess(workspace: workspace)
+                actions.confirmPendingRootAccess(plan, workspace: workspace)
             }
-            Button("Cancel", role: .cancel) {
-                actions.cancelPendingRootAccess()
-            }
+            Button("Cancel", role: .cancel, action: actions.cancelPendingRootAccess)
         } message: { plan in
             Text(rootAccessConfirmationMessage(for: plan))
         }
     }
 
     private func expansion(of folder: BoundFolder) -> Binding<Bool> {
-        // Roots start expanded, so a stored reference marks a collapsed root.
         // Keep lost-access sections expanded so the Grant Access button stays reachable.
-        let reference = FileReference(rootID: folder.id, relativePath: "")
-        return Binding(
-            get: {
-                folder.status == .needsAccess
-                    || !(workspace.project?.expandedFolders.contains(reference) ?? false)
-            },
-            set: { expanded in
-                guard let url = folder.url else { return }
-                workspace.setExpanded(url, !expanded)
-            })
-    }
-
-    private func needsAccess(_ folder: BoundFolder) -> some View {
-        VStack(alignment: .leading, spacing: Space.s2) {
-            Text("Grimoire can't open this folder anymore. It may have moved, or access needs to be granted again.")
-                .bedrockType(.callout)
-                .foregroundStyle(Colors.textMuted)
-                .fixedSize(horizontal: false, vertical: true)
-            Button("Grant Access…") { regrant(folder) }
-                #if os(macOS)
-            .controlSize(.small)
-                #endif
-        }
-        .padding(.vertical, Space.s1)
+        guard folder.status != .needsAccess else { return .constant(true) }
+        return $workspace[rootExpansion: FileReference(rootID: folder.id, relativePath: "")]
     }
 
     private func regrant(_ folder: BoundFolder) {
@@ -165,9 +108,9 @@ struct FileTreeView: View {
 
     private func rootAccessConfirmationMessage(for plan: RootAccessPlan) -> String {
         let choices = plan.affectedAssignments.map { assignment in
-            var scope = templateRecoveryPath(assignment.owner, workspace: workspace)
+            var scope = TemplatePathText.of(assignment.owner, in: workspace)
             if case .useSource(let source) = assignment.choice {
-                scope += " → " + templateRecoveryPath(source, workspace: workspace)
+                scope += " → " + TemplatePathText.of(source, in: workspace)
             }
             return scope
         }.joined(separator: "\n")

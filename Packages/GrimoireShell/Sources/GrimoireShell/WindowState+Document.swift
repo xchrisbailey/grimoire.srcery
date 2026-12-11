@@ -360,6 +360,7 @@ extension WindowState {
     public func closeIfClean() -> Bool {
         guard canCloseImmediately else { return false }
         cancelPendingOpen()
+        cancelImageWork()
         editor.cancelPendingReveal()
         if let doc = document {
             workspace?.unregister(doc)
@@ -374,6 +375,7 @@ extension WindowState {
 
     @discardableResult
     public func close() async -> Bool {
+        cancelImageWork()
         transitionGeneration &+= 1
         let transition = transitionGeneration
         guard await prepareForRelease(offeringDiscard: true), transitionGeneration == transition,

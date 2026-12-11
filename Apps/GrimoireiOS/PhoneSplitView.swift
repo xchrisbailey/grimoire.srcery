@@ -8,6 +8,7 @@ import UniformTypeIdentifiers
 /// collapsing to a stack when folded without branching on size class.
 struct PhoneSplitView: View {
     let controller: PhoneLibraryController
+    let discardPrompt: PhoneDiscardPrompt
     @Bindable var window: WindowState
     @SceneStorage("grimoire.project") private var storedProject = ""
     @SceneStorage("grimoire.file") private var storedFile = ""
@@ -39,7 +40,7 @@ struct PhoneSplitView: View {
         .onChange(of: window.selectedFile, persistFileSelection)
         .modifier(PhoneSceneLifecycleObserver(controller: controller, window: window))
         .modifier(ProjectObserver(window: window))
-        .modifier(PhoneDiscardAlert(prompt: controller.discardPrompt))
+        .modifier(PhoneDiscardAlert(prompt: discardPrompt))
         .fileActionPrompts(
             window.actions, workspace: window.workspace,
             select: { url in Task { await window.select(url) } }
@@ -116,18 +117,30 @@ struct PhoneSplitView: View {
 
 #Preview("Split View (Light)") {
     let controller = PhoneLibraryController()
-    PhoneSplitView(controller: controller, window: controller.makeWindow())
-        .environment(PreviewAppIconApplier.makeController())
-        .tint(Colors.primary)
-        .bedrockFontSet(.geist)
-        .environment(\.colorScheme, .light)
+    let discardPrompt = PhoneDiscardPrompt()
+    PhoneSplitView(
+        controller: controller,
+        discardPrompt: discardPrompt,
+        window: controller.makeWindow(discardPrompt: discardPrompt)
+    )
+    .environment(PreviewAppIconApplier.makeController())
+    .environment(Preferences.shared)
+    .tint(Colors.primary)
+    .bedrockFontSet(.geist)
+    .environment(\.colorScheme, .light)
 }
 
 #Preview("Split View (Dark)") {
     let controller = PhoneLibraryController()
-    PhoneSplitView(controller: controller, window: controller.makeWindow())
-        .environment(PreviewAppIconApplier.makeController())
-        .tint(Colors.primary)
-        .bedrockFontSet(.geist)
-        .environment(\.colorScheme, .dark)
+    let discardPrompt = PhoneDiscardPrompt()
+    PhoneSplitView(
+        controller: controller,
+        discardPrompt: discardPrompt,
+        window: controller.makeWindow(discardPrompt: discardPrompt)
+    )
+    .environment(PreviewAppIconApplier.makeController())
+    .environment(Preferences.shared)
+    .tint(Colors.primary)
+    .bedrockFontSet(.geist)
+    .environment(\.colorScheme, .dark)
 }
