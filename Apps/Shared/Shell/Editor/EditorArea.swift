@@ -178,9 +178,8 @@ private struct WordCountStatus: View {
     let wordsPerMinute: Double
     let inFocusMode: Bool
 
-    private var words: Int {
-        text.split { $0.isWhitespace || $0.isNewline }.count { $0.contains { $0.isLetter || $0.isNumber } }
-    }
+    /// Counted once per page edit rather than on every render.
+    @State private var words = 0
 
     var body: some View {
         HStack(spacing: Space.s4) {
@@ -192,21 +191,16 @@ private struct WordCountStatus: View {
         .foregroundStyle(Colors.textMuted)
         .padding(.horizontal, Space.s3)
         .padding(.vertical, Space.s1)
-        .modifier(WordCountSurface(inFocusMode: inFocusMode))
+        .glassEffect(inFocusMode ? .identity : .regular, in: .capsule)
         .padding(.bottom, inFocusMode ? Space.s5 : Space.s3)
         .allowsHitTesting(false)
-    }
-}
-
-private struct WordCountSurface: ViewModifier {
-    let inFocusMode: Bool
-
-    func body(content: Content) -> some View {
-        if inFocusMode {
-            content
-        } else {
-            content.glassEffect(.regular, in: .capsule)
+        .onChange(of: text, initial: true) {
+            words = Self.countWords(in: text)
         }
+    }
+
+    private static func countWords(in text: String) -> Int {
+        text.split { $0.isWhitespace || $0.isNewline }.count { $0.contains { $0.isLetter || $0.isNumber } }
     }
 }
 

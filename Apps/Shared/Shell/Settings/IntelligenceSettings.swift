@@ -17,15 +17,16 @@ struct IntelligenceSettings: View {
     var body: some View {
         @Bindable var preferences = preferences
         @Bindable var library = library
+        let status = service.status(for: nil)
         Form {
             Section {
                 LabeledContent("Status") {
                     HStack(spacing: Space.s2) {
                         Circle()
-                            .fill(service.status(for: nil) == .ready ? Colors.success : Colors.textSubtle)
+                            .fill(status == .ready ? Colors.success : Colors.textSubtle)
                             .frame(width: 7, height: 7)
                             .accessibilityHidden(true)
-                        Text(service.status(for: nil).message ?? readyStatusText)
+                        Text(status.message ?? readyStatusText)
                             .foregroundStyle(Colors.textMuted)
                     }
                 }

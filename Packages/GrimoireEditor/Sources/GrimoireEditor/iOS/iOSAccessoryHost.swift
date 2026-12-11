@@ -1,5 +1,4 @@
 #if os(iOS)
-import Bedrock
 import GrimoireCore
 import SwiftUI
 import UIKit
@@ -10,7 +9,7 @@ import UIKit
 final class EditorAccessoryHost {
     let model = EditorAccessoryModel()
     let container: UIInputView
-    private let hostingController: UIHostingController<AnyView>
+    private let hostingController: UIHostingController<EditorAccessoryRootView>
     private let heightConstraint: NSLayoutConstraint
 
     private static let compactHeight: CGFloat = 52
@@ -23,12 +22,8 @@ final class EditorAccessoryHost {
         inputView.allowsSelfSizing = true
         self.container = inputView
 
-        let root = AnyView(
-            EditorAccessoryRootView(model: model, blockMenu: blockMenu, perform: perform)
-                .tint(Colors.primary)
-                .bedrockFontSet(.geist)
-        )
-        let host = UIHostingController(rootView: root)
+        let host = UIHostingController(
+            rootView: EditorAccessoryRootView(model: model, blockMenu: blockMenu, perform: perform))
         host.view.backgroundColor = .clear
         host.sizingOptions = []
         host.view.translatesAutoresizingMaskIntoConstraints = false

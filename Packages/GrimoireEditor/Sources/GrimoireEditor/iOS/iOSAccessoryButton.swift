@@ -1,10 +1,11 @@
 #if os(iOS)
 import Bedrock
+import Foundation
 import SwiftUI
 
 /// Icon-only button sized to a 44×44 tap target for the keyboard format bar.
 struct EditorAccessoryButton: View {
-    let title: String
+    let title: LocalizedStringResource
     let symbol: String
     let action: () -> Void
     @Environment(\.isEnabled) private var isEnabled

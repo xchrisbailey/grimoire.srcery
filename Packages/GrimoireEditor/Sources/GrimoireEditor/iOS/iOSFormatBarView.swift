@@ -27,7 +27,7 @@ struct EditorFormatBarView: View {
             Divider()
                 .frame(height: 24)
             EditorAccessoryButton(
-                title: String(localized: "Done"),
+                title: "Done",
                 symbol: "keyboard.chevron.compact.down"
             ) {
                 trigger(.dismissKeyboard)
@@ -38,36 +38,39 @@ struct EditorFormatBarView: View {
     }
 
     static func scrollableItems(in wording: Wording) -> [EditorFormatBarItem] {
+        wording == .magic ? magicItems : plainItems
+    }
+
+    /// Built once per wording, so a body pass from `canUndo`/`canRedo` doesn't localize
+    /// every label again.
+    private static let plainItems: [EditorFormatBarItem] = items(blockTitle: "Blocks")
+    private static let magicItems: [EditorFormatBarItem] = items(blockTitle: "Spells")
+
+    private static func items(blockTitle: LocalizedStringResource) -> [EditorFormatBarItem] {
         [
             EditorFormatBarItem(
                 id: "blocks",
-                title: Phrase.blockMenuTitle.text(in: wording),
+                title: blockTitle,
                 symbol: "slash.circle",
                 action: .openBlockMenu),
-            EditorFormatBarItem(
-                id: "heading", title: String(localized: "Heading"), symbol: "number", action: .format(.heading)),
-            EditorFormatBarItem(id: "bold", title: String(localized: "Bold"), symbol: "bold", action: .format(.bold)),
-            EditorFormatBarItem(
-                id: "italic", title: String(localized: "Italic"), symbol: "italic", action: .format(.italic)),
-            EditorFormatBarItem(
-                id: "list", title: String(localized: "List"), symbol: "list.bullet", action: .format(.list)),
-            EditorFormatBarItem(
-                id: "todo", title: String(localized: "To-do"), symbol: "checklist", action: .format(.todo)),
-            EditorFormatBarItem(id: "link", title: String(localized: "Link"), symbol: "link", action: .format(.link)),
+            EditorFormatBarItem(id: "heading", title: "Heading", symbol: "number", action: .format(.heading)),
+            EditorFormatBarItem(id: "bold", title: "Bold", symbol: "bold", action: .format(.bold)),
+            EditorFormatBarItem(id: "italic", title: "Italic", symbol: "italic", action: .format(.italic)),
+            EditorFormatBarItem(id: "list", title: "List", symbol: "list.bullet", action: .format(.list)),
+            EditorFormatBarItem(id: "todo", title: "To-do", symbol: "checklist", action: .format(.todo)),
+            EditorFormatBarItem(id: "link", title: "Link", symbol: "link", action: .format(.link)),
             EditorFormatBarItem(
                 id: "code",
-                title: String(localized: "Code"),
+                title: "Code",
                 symbol: "chevron.left.forwardslash.chevron.right",
                 action: .format(.code)),
-            EditorFormatBarItem(
-                id: "undo", title: String(localized: "Undo"), symbol: "arrow.uturn.backward", action: .undo),
-            EditorFormatBarItem(
-                id: "redo", title: String(localized: "Redo"), symbol: "arrow.uturn.forward", action: .redo),
+            EditorFormatBarItem(id: "undo", title: "Undo", symbol: "arrow.uturn.backward", action: .undo),
+            EditorFormatBarItem(id: "redo", title: "Redo", symbol: "arrow.uturn.forward", action: .redo),
         ]
     }
 
     static func buttonTitles(in wording: Wording) -> [String] {
-        scrollableItems(in: wording).map(\.title) + [String(localized: "Done")]
+        scrollableItems(in: wording).map { String(localized: $0.title) } + [String(localized: "Done")]
     }
 
     private func isDisabled(_ action: EditorAccessoryAction) -> Bool {

@@ -10,10 +10,6 @@ import SwiftUI
 struct GrimoireCommands: Commands {
     @FocusedValue(\.windowState) private var window
     @Environment(\.openWindow) private var openWindow
-    /// Redraws the menus when a shortcut changes.
-    @AppStorage(Preferences.shortcutsKey) private var shortcutOverrides = Data()
-    /// Redraws the menus when the wording changes.
-    @AppStorage(Preferences.usesMagicWordingKey) private var usesMagicWording = false
 
     /// The key window's Raw toggle, off when no page is open.
     private var rawSource: Binding<Bool> {
@@ -29,6 +25,7 @@ struct GrimoireCommands: Commands {
             set: { window?.isFocusMode = $0 })
     }
 
+    /// Reads `Preferences.shared` so the menus redraw when a shortcut or the wording changes.
     private func shortcut(_ action: ShortcutAction) -> KeyboardShortcut? {
         Preferences.shared.shortcut(for: action)?.keyboardShortcut
     }

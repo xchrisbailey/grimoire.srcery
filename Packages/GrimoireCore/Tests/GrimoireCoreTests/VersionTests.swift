@@ -96,6 +96,18 @@ import Testing
         #expect(diff.lines.contains { $0.kind == .added && $0.text == "changed 10" })
         #expect(LineDiff(from: "same", to: "same").isEmpty)
     }
+
+    @Test func everyRowHasAUniqueIdentityEvenWhenLinesRepeat() {
+        let old = (1...30).map { _ in "same line" }.joined(separator: "\n")
+        var newLines = (1...30).map { _ in "same line" }
+        newLines[15] = "changed line"
+        let diff = LineDiff(from: old, to: newLines.joined(separator: "\n"), context: 1)
+
+        let ids = diff.lines.map(\.id)
+        #expect(ids.count == diff.lines.count)
+        #expect(Set(ids).count == ids.count)
+        #expect(diff.lines.contains { $0.kind == .skipped(14) })
+    }
 }
 
 @Suite struct GitBaselineTests {

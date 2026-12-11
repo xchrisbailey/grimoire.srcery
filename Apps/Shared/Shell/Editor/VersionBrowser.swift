@@ -19,13 +19,14 @@ struct VersionBrowser: View {
 
     @State private var entries: [Entry] = []
     @State private var selection: Entry.ID?
+    /// The selected version's diff from the text as it is now, compared off the main actor.
+    @State private var diff: LineDiff?
     #if os(iOS)
     @State private var copiedEntryID: Entry.ID?
     @State private var copyFeedbackCount = 0
-    @State private var resetCopyTask: Task<Void, Never>?
     #endif
 
-    struct Entry: Identifiable, Hashable {
+    struct Entry: Identifiable, Hashable, Sendable {
         var id: String
         /// Nil for the git baseline, which has no kept-version date.
         var date: Date?
@@ -57,7 +58,7 @@ struct VersionBrowser: View {
                 .overlay {
                     if entries.isEmpty { emptyState }
                 }
-                VersionDiffView(diff: selected.map { LineDiff(from: $0.text, to: document.text) })
+                VersionDiffView(diff: diff)
                     .frame(minWidth: 420)
             }
             Divider()
@@ -78,7 +79,8 @@ struct VersionBrowser: View {
             .padding(Space.s3)
         }
         .frame(minWidth: 720, minHeight: 460)
-        .onAppear(perform: load)
+        .task { await load() }
+        .task(id: selection) { await updateDiff() }
     }
     #else
     private var iosBody: some View {
@@ -114,9 +116,7 @@ struct VersionBrowser: View {
             .navigationTitle("Versions")
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: Entry.self) { entry in
-                VersionDiffView(diff: LineDiff(from: entry.text, to: document.text))
-                    .navigationTitle(entryTitle(entry))
-                    .navigationBarTitleDisplayMode(.inline)
+                VersionDiffScreen(entry: entry, currentText: document.text)
                     .toolbar {
                         ToolbarItem(placement: .topBarTrailing) {
                             let isCopied = copiedEntryID == entry.id
@@ -142,17 +142,14 @@ struct VersionBrowser: View {
                 }
             }
         }
-        .onAppear(perform: load)
-        .onDisappear {
-            resetCopyTask?.cancel()
-            resetCopyTask = nil
-        }
+        .task { await load() }
+        .task(id: copiedEntryID) { await resetCopiedEntry() }
     }
     #endif
 
     private func entryRow(_ entry: Entry) -> some View {
         VStack(alignment: .leading, spacing: Space.s1) {
-            entryTitle(entry)
+            entry.title
                 .bedrockType(.callout)
                 .foregroundStyle(Colors.text)
             ViewThatFits(in: .horizontal) {
@@ -169,15 +166,6 @@ struct VersionBrowser: View {
         }
         .padding(.vertical, Space.s1)
         .accessibilityElement(children: .combine)
-    }
-
-    /// The version's date, formatted in the view's locale and time zone; the git baseline
-    /// is named instead.
-    private func entryTitle(_ entry: Entry) -> Text {
-        if let date = entry.date {
-            return Text(date, format: .dateTime.month(.abbreviated).day().year().hour().minute())
-        }
-        return Text("Last committed")
     }
 
     private func reasonBadge(_ text: String) -> some View {
@@ -207,9 +195,30 @@ struct VersionBrowser: View {
         entries.first { $0.id == selection }
     }
 
-    private func load() {
-        entries = Self.loadEntries(for: document)
-        selection = entries.first?.id
+    private func load() async {
+        let url = document.url
+        let versions = document.versions
+        let loaded = await Task.detached(priority: .userInitiated) {
+            Self.entries(url: url, versions: versions ?? .standard)
+        }.value
+        guard !Task.isCancelled, let first = loaded.first else { return }
+        entries = loaded
+        selection = first.id
+    }
+
+    /// Compares the selected version with the page as it is now, off the main actor.
+    private func updateDiff() async {
+        guard let selected else {
+            diff = nil
+            return
+        }
+        let from = selected.text
+        let to = document.text
+        let updated = await Task.detached(priority: .userInitiated) {
+            LineDiff(from: from, to: to)
+        }.value
+        guard !Task.isCancelled, selection == selected.id else { return }
+        diff = updated
     }
 
     private func restoreAndDismiss(_ entry: Entry?) {
@@ -223,22 +232,37 @@ struct VersionBrowser: View {
         Self.copy(entry)
         copiedEntryID = entry.id
         copyFeedbackCount += 1
-        resetCopyTask?.cancel()
-        resetCopyTask = Task {
-            try? await Task.sleep(for: .seconds(1.5))
-            guard !Task.isCancelled else { return }
-            if copiedEntryID == entry.id {
-                copiedEntryID = nil
-            }
-        }
+    }
+
+    /// Returns Copy to its label a moment after feedback showed.
+    private func resetCopiedEntry() async {
+        guard copiedEntryID != nil else { return }
+        try? await Task.sleep(for: .seconds(1.5))
+        guard !Task.isCancelled else { return }
+        copiedEntryID = nil
     }
     #endif
 }
 
+extension VersionBrowser.Entry {
+    /// The version's date, formatted in the view's locale and time zone; the git baseline
+    /// is named instead.
+    var title: Text {
+        guard let date else { return Text("Last committed") }
+        return Text(date, format: .dateTime.month(.abbreviated).day().year().hour().minute())
+    }
+}
+
 extension VersionBrowser {
     static func loadEntries(for document: OpenDocument) -> [Entry] {
+        entries(url: document.url, versions: document.versions ?? .standard)
+    }
+
+    /// Reads the committed and kept versions. It reads git objects and files, so call it off
+    /// the main actor.
+    nonisolated static func entries(url: URL, versions: VersionStore) -> [Entry] {
         var entries: [Entry] = []
-        if let committed = GitBaseline.committedText(of: document.url) {
+        if let committed = GitBaseline.committedText(of: url) {
             entries.append(
                 Entry(
                     id: "git",
@@ -248,9 +272,8 @@ extension VersionBrowser {
                     isGitBaseline: true,
                     text: committed))
         }
-        let store = document.versions ?? .standard
-        for version in store.versions(of: document.url) {
-            guard let text = store.text(of: version, for: document.url) else { continue }
+        for version in versions.versions(of: url) {
+            guard let text = versions.text(of: version, for: url) else { continue }
             entries.append(
                 Entry(
                     id: version.id.uuidString,
@@ -262,7 +285,7 @@ extension VersionBrowser {
         return entries
     }
 
-    static func describe(_ reason: Version.Reason) -> String {
+    nonisolated static func describe(_ reason: Version.Reason) -> String {
         switch reason {
         case .edit: String(localized: "Before editing")
         case .replaceAll: String(localized: "Before Replace All")
@@ -273,7 +296,7 @@ extension VersionBrowser {
         }
     }
 
-    static func metrics(for text: String) -> (words: Int, lines: Int) {
+    nonisolated static func metrics(for text: String) -> (words: Int, lines: Int) {
         let words = text.split { $0.isWhitespace || $0.isNewline }.count {
             $0.contains { $0.isLetter || $0.isNumber }
         }
@@ -281,7 +304,7 @@ extension VersionBrowser {
         return (words, lines)
     }
 
-    static func summaryText(for text: String) -> String {
+    nonisolated static func summaryText(for text: String) -> String {
         let (words, lines) = metrics(for: text)
         return String(
             AttributedString(

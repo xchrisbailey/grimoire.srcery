@@ -42,13 +42,14 @@ struct ContentView: View {
 }
 
 private struct WindowContent: View {
+    /// The project the most recently used window showed, for windows with nothing restored.
+    private static let lastProjectKey = "lastProjectID"
+
     @Bindable var window: WindowState
     @State private var presentationID = UUID()
     @Environment(ProjectLibrary.self) private var library
     @SceneStorage("grimoire.project") private var storedProject = ""
     @SceneStorage("grimoire.file") private var storedFile = ""
-    /// The project the most recently used window showed, for windows with nothing restored.
-    @AppStorage("lastProjectID") private var lastProject = ""
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
 
@@ -85,6 +86,7 @@ private struct WindowContent: View {
         }
         .onAppear { window.presentationID = presentationID }
         .task {
+            let lastProject = UserDefaults.standard.string(forKey: Self.lastProjectKey) ?? ""
             let stored = (project: storedProject, file: storedFile, fallback: lastProject)
             guard window.workspace == nil else {
                 ExternalOpens.shared.register(window)
@@ -110,7 +112,9 @@ private struct WindowContent: View {
         }
         .onChange(of: window.projectID) {
             storedProject = window.projectID?.uuidString ?? ""
-            if !storedProject.isEmpty { lastProject = storedProject }
+            if !storedProject.isEmpty {
+                UserDefaults.standard.set(storedProject, forKey: Self.lastProjectKey)
+            }
         }
         .onChange(of: window.selectedFile) { storedFile = window.restorationFile }
         .modifier(ProjectObserver(window: window))
@@ -167,7 +171,9 @@ private struct SavesWithApp: ViewModifier {
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
                 window.saveSync()
             }
-            .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { notification in
+                // Only this window losing key saves its page, not every other window's.
+                guard let resigning = notification.object as? NSWindow, resigning === window.hostWindow else { return }
                 Task { await window.save() }
             }
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
