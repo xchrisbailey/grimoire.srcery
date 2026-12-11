@@ -7,22 +7,18 @@ struct InkDot: View {
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
     var body: some View {
-        dot
+        Circle()
+            .fill(isWet ? Colors.accent : Colors.borderStrong)
+            .overlay { Circle().strokeBorder(outline, lineWidth: 1.5) }
             .frame(width: 7, height: 7)
             .help(isWet ? Text("Ink still wet") : Text("Ink dry"))
             .accessibilityLabel(isWet ? Text("Ink still wet") : Text("Ink dry"))
             .padding(.horizontal, Space.s1)
     }
 
-    @ContentBuilder
-    private var dot: some View {
-        if differentiateWithoutColor && !isWet {
-            Circle()
-                .strokeBorder(Colors.textMuted, lineWidth: 1.5)
-        } else {
-            Circle()
-                .fill(isWet ? Colors.accent : Colors.textMuted.opacity(0.5))
-        }
+    /// Dry ink gets an outline when colour alone can't tell the two states apart.
+    private var outline: Color {
+        differentiateWithoutColor && !isWet ? Colors.textMuted : .clear
     }
 }
 

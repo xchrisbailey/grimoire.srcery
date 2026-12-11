@@ -17,7 +17,6 @@ struct FrontmatterSuggestionBar: View {
     @State private var request: SuggestionRequest?
     @AppStorage("grimoire.dismissedFrontmatter") private var dismissed = ""
 
-    private var dismissedPaths: Set<String> { Set(dismissed.split(separator: "\n").map(String.init)) }
     private var path: String { document.url.standardizedFileURL.path(percentEncoded: false) }
 
     /// One ask for a suggestion, keyed by the page it was asked of so switching pages drops it.
@@ -27,9 +26,15 @@ struct FrontmatterSuggestionBar: View {
     }
 
     private var isOffered: Bool {
-        // Cheap checks: this runs as the page is typed in.
-        window.intelligenceReady && !dismissedPaths.contains(path) && !document.text.hasPrefix("---")
-            && document.text.utf8.count >= 400
+        // Cheap checks first: this runs as the page is typed in.
+        window.intelligenceReady && !document.text.hasPrefix("---") && document.text.utf8.count >= 400
+            && !isDismissed
+    }
+
+    /// Whether the page was dismissed before, without building a Set on every keystroke.
+    private var isDismissed: Bool {
+        let page = Substring(path)
+        return dismissed.split(separator: "\n").contains(page)
     }
 
     var body: some View {
@@ -107,7 +112,9 @@ struct FrontmatterSuggestionBar: View {
     }
 
     private func dismiss() {
-        dismissed = (dismissedPaths.union([path])).sorted().joined(separator: "\n")
+        let pages = dismissed.split(separator: "\n")
+        let updated = pages.contains(Substring(path)) ? pages.map(String.init) : pages.map(String.init) + [path]
+        dismissed = updated.sorted().joined(separator: "\n")
         suggestion = nil
     }
 }

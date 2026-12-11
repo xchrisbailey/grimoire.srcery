@@ -37,6 +37,7 @@ public struct LineDiff: Equatable, Sendable {
             }
         }
         lines = Self.collapse(full, context: context)
+        for index in lines.indices { lines[index].id = index }
     }
 
     /// Replaces long unchanged stretches with a `.skipped` marker.
@@ -64,7 +65,7 @@ public struct LineDiff: Equatable, Sendable {
 }
 
 /// One line of a diff.
-public struct DiffLine: Equatable, Sendable {
+public struct DiffLine: Identifiable, Equatable, Sendable {
     public enum Kind: Equatable, Sendable {
         case same, added, removed
         /// Unchanged lines left out between changes.
@@ -73,4 +74,6 @@ public struct DiffLine: Equatable, Sendable {
 
     public var kind: Kind
     public var text: String
+    /// The line's position in its diff, so a row keeps its identity when neighbouring lines change.
+    public var id: Int = 0
 }

@@ -90,13 +90,9 @@ struct LooseFileRow: View {
     var onBrowseVersions: ((URL) -> Void)?
 
     var body: some View {
-        if let url = file.url {
-            row(url)
-                .tag(url)
-        } else {
-            row(nil)
-                .selectionDisabled()
-        }
+        row(file.url)
+            .tag(file.url)
+            .selectionDisabled(file.url == nil)
     }
 
     private func row(_ url: URL?) -> some View {
@@ -137,20 +133,19 @@ struct FileNodeRows: View {
     var onBrowseVersions: ((URL) -> Void)?
 
     var body: some View {
-        ForEach(node.children ?? []) { child in
-            if child.isFolder {
-                DisclosureGroup(isExpanded: expansion(of: child)) {
-                    FileNodeRows(
-                        node: child, workspace: workspace, actions: actions, onBrowseVersions: onBrowseVersions)
-                } label: {
-                    FolderRow(node: child, workspace: workspace, actions: actions)
-                }
-            } else {
-                DocumentRow(
-                    node: child, workspace: workspace, actions: actions, onBrowseVersions: onBrowseVersions
-                )
-                .tag(child.url)
+        ForEach(node.subfolders) { child in
+            DisclosureGroup(isExpanded: expansion(of: child)) {
+                FileNodeRows(
+                    node: child, workspace: workspace, actions: actions, onBrowseVersions: onBrowseVersions)
+            } label: {
+                FolderRow(node: child, workspace: workspace, actions: actions)
             }
+        }
+        ForEach(node.files) { child in
+            DocumentRow(
+                node: child, workspace: workspace, actions: actions, onBrowseVersions: onBrowseVersions
+            )
+            .tag(child.url)
         }
     }
 

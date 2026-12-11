@@ -29,18 +29,11 @@ struct PhoneShareMenu: View {
     private func shareLink(for format: PageExportFormat) -> some View {
         let filename = format.filename(for: document.url)
         let preview = SharePreview(filename, image: Image(systemName: format.systemImage))
-        let markdown = document.text
-        let fileURL = document.url
-        let isDark = colorScheme == .dark
-        let preferences = window.preferences
-        let makeFile: @MainActor () async throws -> URL = {
-            try await PageExport.prepareFile(
-                format: format,
-                markdown: markdown,
-                fileURL: fileURL,
-                isDark: isDark,
-                preferences: preferences)
-        }
+        let makeFile = Self.makeFile(
+            for: format,
+            document: document,
+            isDark: colorScheme == .dark,
+            preferences: window.preferences)
         switch format {
         case .markdown:
             ShareLink(item: SharedExportFile<MarkdownExportType>(make: makeFile), preview: preview) {
@@ -54,6 +47,26 @@ struct PhoneShareMenu: View {
             ShareLink(item: SharedExportFile<PDFExportType>(make: makeFile), preview: preview) {
                 Label(format.title, systemImage: format.systemImage)
             }
+        }
+    }
+
+    /// Builds the export when the share runs, so reading the page's text never subscribes
+    /// the toolbar to typing.
+    static func makeFile(
+        for format: PageExportFormat,
+        document: OpenDocument,
+        isDark: Bool,
+        preferences: Preferences,
+        directory: URL = .temporaryDirectory
+    ) -> @MainActor () async throws -> URL {
+        {
+            try await PageExport.prepareFile(
+                format: format,
+                markdown: document.text,
+                fileURL: document.url,
+                isDark: isDark,
+                preferences: preferences,
+                directory: directory)
         }
     }
 }

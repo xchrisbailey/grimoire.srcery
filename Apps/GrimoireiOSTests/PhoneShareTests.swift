@@ -195,6 +195,25 @@ struct PhoneShareTests {
         _ = PhonePageToolbar(window: window)
     }
 
+    @Test func shareExportReadsThePageWhenItRunsNotWhenTheMenuIsBuilt() async throws {
+        let scratch = try TestScratch()
+        let page = try scratch.file("Notes/draft.md", "# Built\n\nOld text.\n")
+        let document = try await OpenDocument.open(url: page, autosaveDelay: .seconds(60))
+        defer { document.discard() }
+
+        let make = PhoneShareMenu.makeFile(
+            for: .markdown,
+            document: document,
+            isDark: false,
+            preferences: Preferences(defaults: TestUserDefaults()),
+            directory: scratch.url.appending(path: "out", directoryHint: .isDirectory))
+        document.text = "# Edited later\n\nFresh text.\n"
+
+        let exported = try await make()
+        let exportedText = try String(contentsOf: exported, encoding: .utf8)
+        #expect(exportedText == "# Edited later\n\nFresh text.\n")
+    }
+
     private static func makePNG() throws -> Data {
         let space = CGColorSpaceCreateDeviceRGB()
         guard

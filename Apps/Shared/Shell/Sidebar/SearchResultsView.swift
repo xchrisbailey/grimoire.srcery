@@ -109,14 +109,14 @@ struct SearchResultsView: View {
             Spacer()
             Text(summary)
                 .bedrockType(.caption)
-                .foregroundStyle(self.search.search.isInvalid ? Colors.dangerText : Colors.textMuted)
+                .foregroundStyle(self.search.isPatternInvalid ? Colors.dangerText : Colors.textMuted)
         }
     }
 
     private var contentsList: some View {
         List {
             #if os(iOS)
-            if search.search.isInvalid {
+            if search.isPatternInvalid {
                 ContentUnavailableView("Invalid Pattern", systemImage: "exclamationmark.triangle")
                     .listRowBackground(Colors.bg)
                     .listRowSeparator(.hidden)
@@ -214,7 +214,7 @@ struct SearchResultsView: View {
     }
 
     private var summary: String {
-        if search.search.isInvalid { return String(localized: "Invalid pattern") }
+        if search.isPatternInvalid { return String(localized: "Invalid pattern") }
         if search.query.isEmpty { return "" }
         if search.isSearching && search.results.isEmpty { return String(localized: "Searching…") }
         if search.results.isEmpty { return search.related.isEmpty ? String(localized: "No matches") : "" }

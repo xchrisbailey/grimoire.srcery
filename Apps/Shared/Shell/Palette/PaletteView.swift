@@ -11,15 +11,12 @@ struct PaletteView: View {
 
     @State private var query = ""
     @State private var selected = 0
+    /// Ranked once per query or item change, so moving the selection doesn't fuzzy-match again.
+    @State private var results: [PaletteItem] = []
     @Environment(Preferences.self) private var preferences
     @FocusState private var focused: Bool
 
-    private var filtered: [PaletteItem] {
-        CommandPalette.filter(items, query: query)
-    }
-
     var body: some View {
-        let results = Array(filtered.prefix(200))
         let wording = preferences.wording
         VStack(alignment: .leading, spacing: Space.s0) {
             Text(palette.title(in: wording))
@@ -98,9 +95,20 @@ struct PaletteView: View {
         #endif
         .glassEffect(.regular, in: .rect(cornerRadius: Radius.lg))
         .onAppear { focused = true }
-        .onChange(of: query) { selected = 0 }
+        .onChange(of: query, initial: true) {
+            selected = 0
+            refresh()
+        }
+        .onChange(of: items.map(\.id), initial: true) {
+            refresh()
+        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(palette.title(in: wording)))
+    }
+
+    private func refresh() {
+        results = Array(CommandPalette.filter(items, query: query).prefix(200))
+        if selected >= results.count { selected = 0 }
     }
 
     private func move(_ step: Int, count: Int) {

@@ -48,7 +48,11 @@ struct AskView: View {
                     if let error = ask.error {
                         Text(error).bedrockType(.callout).foregroundStyle(Colors.dangerText)
                     } else if let answer = ask.answer {
-                        answerView(answer)
+                        AskAnswerView(
+                            answer: answer,
+                            asked: ask.asked,
+                            isAnswering: ask.isAnswering,
+                            open: open)
                     } else if ask.isAnswering {
                         HStack(spacing: Space.s2) {
                             ProgressView().controlSize(.small)
@@ -74,58 +78,6 @@ struct AskView: View {
         #else
         return String(localized: "Answers come from your pages, on this device.")
         #endif
-    }
-
-    @ViewBuilder
-    private func answerView(_ answer: ProjectAnswer) -> some View {
-        Text(ask.asked)
-            .bedrockType(.callout)
-            .foregroundStyle(Colors.textMuted)
-        Text(Self.linked(answer))
-            .bedrockType(.callout)
-            .foregroundStyle(Colors.text)
-            .textSelection(.enabled)
-        let cited = answer.citedNumbers
-        if !cited.isEmpty && !ask.isAnswering {
-            VStack(alignment: .leading, spacing: Space.s2) {
-                Text("Sources")
-                    .bedrockType(.caption)
-                    .foregroundStyle(Colors.textMuted)
-                ForEach(cited, id: \.self) { number in
-                    let hit = answer.sources[number - 1]
-                    Button {
-                        open(hit)
-                    } label: {
-                        HStack(alignment: .firstTextBaseline, spacing: Space.s2) {
-                            Text(verbatim: "\(number)")
-                                .bedrockType(.caption.numeric)
-                                .foregroundStyle(Colors.primaryText)
-                            PassageRow(hit: hit)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
-    }
-
-    /// The answer with each `[n]` a link to its source.
-    static func linked(_ answer: ProjectAnswer) -> AttributedString {
-        var result = AttributedString()
-        var rest = Substring(answer.text)
-        while let match = rest.firstMatch(of: /\[(\d+)\]/) {
-            result += AttributedString(String(rest[..<match.range.lowerBound]))
-            var citation = AttributedString(String(rest[match.range]))
-            if let number = Int(match.1), (1...answer.sources.count).contains(number) {
-                citation.link = URL(string: "grimoire-source:\(number)")
-                citation.foregroundColor = Colors.primaryText
-            }
-            result += citation
-            rest = rest[match.range.upperBound...]
-        }
-        return result + AttributedString(String(rest))
     }
 
     private func openCitation(_ url: URL) -> OpenURLAction.Result {
