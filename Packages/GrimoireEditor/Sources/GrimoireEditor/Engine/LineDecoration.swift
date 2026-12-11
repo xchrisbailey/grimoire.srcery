@@ -57,4 +57,16 @@ extension LineDecoration {
     public static let taskWidth: CGFloat = 24
     /// Gap between an image line and its preview.
     public static let imageGap: CGFloat = 8
+
+    /// The touch area that toggles a task checkbox: at least `minimum` a side (44 points is
+    /// iOS's minimum), centred on `checkbox`, and pulled back at `container`'s edges so a
+    /// checkbox near the margin stays reachable.
+    public static func taskHitTarget(
+        around checkbox: CGRect, minimum: CGFloat = 44, in container: CGRect
+    ) -> CGRect {
+        let width = min(max(minimum, checkbox.width), container.width)
+        let height = min(max(minimum, checkbox.height), container.height)
+        let x = min(max(checkbox.midX - width / 2, container.minX), max(container.minX, container.maxX - width))
+        return CGRect(x: x, y: checkbox.midY - height / 2, width: width, height: height)
+    }
 }

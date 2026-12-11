@@ -25,14 +25,15 @@ struct AskView: View {
                         ask.end()
                         return .handled
                     }
-                Button {
+                Button("Close", systemImage: "xmark.circle.fill") {
                     ask.end()
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .accessibilityLabel(Text("Close"))
                 }
+                .labelStyle(.iconOnly)
                 .buttonStyle(.plain)
                 .foregroundStyle(Colors.textMuted)
+                #if os(iOS)
+                .frame(minWidth: 44, minHeight: 44)
+                #endif
                 .help(Text("Back to files (esc)"))
             }
             .padding(.horizontal, Space.s3)

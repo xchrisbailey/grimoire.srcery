@@ -41,13 +41,22 @@ struct AskAnswerView: View {
                                 .foregroundStyle(Colors.primaryText)
                             PassageRow(hit: hit)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(maxWidth: .infinity, minHeight: citationMinHeight, alignment: .leading)
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
                 }
             }
         }
+    }
+
+    /// A 44pt tap target on iOS.
+    private var citationMinHeight: CGFloat? {
+        #if os(iOS)
+        44
+        #else
+        nil
+        #endif
     }
 
     /// The answer with each `[n]` a link to its source.

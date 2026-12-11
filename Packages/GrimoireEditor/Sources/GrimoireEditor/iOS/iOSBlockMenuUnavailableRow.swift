@@ -6,12 +6,14 @@ import SwiftUI
 struct EditorBlockMenuUnavailableRow: View {
     let message: String
 
+    @ScaledMetric private var iconBadge: CGFloat = 28
+
     var body: some View {
         HStack(spacing: Space.s2) {
             Image(systemName: "sparkles")
                 .bedrockType(.caption)
                 .foregroundStyle(Colors.textMuted)
-                .frame(width: 28, height: 28)
+                .frame(width: iconBadge, height: iconBadge)
                 .accessibilityHidden(true)
             Text(message)
                 .bedrockType(.caption)

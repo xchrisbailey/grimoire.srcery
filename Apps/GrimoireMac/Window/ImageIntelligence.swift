@@ -139,7 +139,9 @@ struct AltTextBar: View {
 
     var body: some View {
         HStack(spacing: Space.s2) {
-            Image(systemName: "photo").foregroundStyle(Colors.primary)
+            Image(systemName: "photo")
+                .foregroundStyle(Colors.primary)
+                .accessibilityHidden(true)
             if let alt = offer.alt {
                 Text("Alt text for \(offer.image.lastPathComponent): “\(alt)”")
                     .bedrockType(.callout)
@@ -184,6 +186,7 @@ struct ImageMarkdownSheet: View {
             } else {
                 TextEditor(text: $text)
                     .bedrockType(.code)
+                    .accessibilityLabel(Text("Extracted Markdown"))
                     .scrollContentBackground(.hidden)
                     .padding(Space.s2)
                     .background(Colors.bgSubtle, in: .rect(cornerRadius: Radius.sm))

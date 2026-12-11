@@ -1,6 +1,5 @@
 import CoreText
 import Foundation
-import SwiftUI
 
 /// Geist and Geist Mono, the brand's two families, and the type scale from the brand book.
 public enum BrandFont {
@@ -199,22 +198,5 @@ public enum BrandFont {
     /// Whether Geist and Geist Mono have been registered.
     public static var isRegistered: Bool {
         lock.withLock { variableFonts[family] != nil && variableFonts[monoFamily] != nil }
-    }
-}
-
-extension Font {
-    /// A brand font for `style`: `Font.brand(.body)`.
-    public static func brand(_ style: BrandFont.Style) -> Font {
-        Font(BrandFont.ctFont(style))
-    }
-}
-
-extension View {
-    /// Applies a brand font with its tracking and line spacing.
-    public func brandFont(_ style: BrandFont.Style) -> some View {
-        let extraLeading = style.lineHeight.map { ($0 - 1.2) * style.size } ?? 0
-        return font(.brand(style))
-            .tracking(style.tracking * style.size)
-            .lineSpacing(max(0, extraLeading))
     }
 }

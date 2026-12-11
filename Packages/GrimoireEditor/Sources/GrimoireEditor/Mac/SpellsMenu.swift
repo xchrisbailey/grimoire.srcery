@@ -80,6 +80,7 @@ final class SpellsMenu {
 /// The menu's content: header, rows and the key hints footer.
 struct SpellsMenuView: View {
     @Bindable var model: SpellsMenuModel
+    @ScaledMetric private var iconBadge: CGFloat = 28
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s0) {
@@ -101,10 +102,15 @@ struct SpellsMenuView: View {
                                 .padding(Space.s3)
                         }
                         ForEach(model.items.enumerated(), id: \.element.id) { position, item in
-                            row(item, selected: position == model.selected)
-                                .id(item.id)
-                                .contentShape(.rect)
-                                .onTapGesture { model.onChoose?(position) }
+                            Button {
+                                model.onChoose?(position)
+                            } label: {
+                                row(item, selected: position == model.selected)
+                                    .contentShape(.rect)
+                            }
+                            .buttonStyle(.plain)
+                            .id(item.id)
+                            .accessibilityAddTraits(position == model.selected ? .isSelected : [])
                         }
                     }
                     .padding(.horizontal, Space.s2)
@@ -137,13 +143,14 @@ struct SpellsMenuView: View {
             if let icon = item.icon {
                 Image(systemName: icon)
                     .bedrockType(.caption)
-                    .frame(width: 28, height: 28)
+                    .frame(width: iconBadge, height: iconBadge)
                     .foregroundStyle(selected ? Colors.primaryText : Colors.textMuted)
                     .background(Colors.bgSurface, in: .rect(cornerRadius: Radius.sm))
                     .overlay {
                         RoundedRectangle(cornerRadius: Radius.sm)
                             .strokeBorder(selected ? Colors.primary : Colors.border)
                     }
+                    .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: Space.s0) {
                 Text(item.title)
@@ -164,8 +171,6 @@ struct SpellsMenuView: View {
         .padding(.vertical, Space.s1)
         .frame(minHeight: 44)
         .background(selected ? Colors.primarySubtle : .clear, in: .rect(cornerRadius: Radius.sm))
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 }
 #endif
