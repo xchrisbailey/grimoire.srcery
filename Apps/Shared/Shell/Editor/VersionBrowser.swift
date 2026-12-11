@@ -27,7 +27,8 @@ struct VersionBrowser: View {
 
     struct Entry: Identifiable, Hashable {
         var id: String
-        var title: String
+        /// Nil for the git baseline, which has no kept-version date.
+        var date: Date?
         var detail: String
         var summary: String
         var isGitBaseline: Bool = false
@@ -114,7 +115,7 @@ struct VersionBrowser: View {
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: Entry.self) { entry in
                 VersionDiffView(diff: LineDiff(from: entry.text, to: document.text))
-                    .navigationTitle(entry.title)
+                    .navigationTitle(entryTitle(entry))
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
                         ToolbarItem(placement: .topBarTrailing) {
@@ -151,7 +152,7 @@ struct VersionBrowser: View {
 
     private func entryRow(_ entry: Entry) -> some View {
         VStack(alignment: .leading, spacing: Space.s1) {
-            Text(entry.title)
+            entryTitle(entry)
                 .bedrockType(.callout)
                 .foregroundStyle(Colors.text)
             ViewThatFits(in: .horizontal) {
@@ -168,6 +169,15 @@ struct VersionBrowser: View {
         }
         .padding(.vertical, Space.s1)
         .accessibilityElement(children: .combine)
+    }
+
+    /// The version's date, formatted in the view's locale and time zone; the git baseline
+    /// is named instead.
+    private func entryTitle(_ entry: Entry) -> Text {
+        if let date = entry.date {
+            return Text(date, format: .dateTime.month(.abbreviated).day().year().hour().minute())
+        }
+        return Text("Last committed")
     }
 
     private func reasonBadge(_ text: String) -> some View {
@@ -232,7 +242,7 @@ extension VersionBrowser {
             entries.append(
                 Entry(
                     id: "git",
-                    title: String(localized: "Last committed"),
+                    date: nil,
                     detail: String(localized: "From git, read-only"),
                     summary: summaryText(for: committed),
                     isGitBaseline: true,
@@ -244,7 +254,7 @@ extension VersionBrowser {
             entries.append(
                 Entry(
                     id: version.id.uuidString,
-                    title: version.date.formatted(date: .abbreviated, time: .shortened),
+                    date: version.date,
                     detail: describe(version.reason),
                     summary: summaryText(for: text),
                     text: text))

@@ -31,7 +31,7 @@ struct SettingsView: View {
         }
         .frame(width: 600)
         .alert(
-            String(localized: "Project changes couldn’t be saved"),
+            "Project changes couldn’t be saved",
             item: $library.lastError
         ) { _ in
             Button("Show in Finder") {

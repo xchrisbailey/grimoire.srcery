@@ -9,7 +9,12 @@ import SwiftUI
 struct ShortcutSettings: View {
     @Environment(Preferences.self) private var preferences
     @State private var recording: ShortcutAction?
-    @State private var problem: String?
+    @State private var problem: LocalizedStringResource?
+
+    /// Shown under the shortcuts while nothing is wrong.
+    private static var recorderHelp: LocalizedStringResource {
+        LocalizedStringResource("While recording, Delete removes the shortcut and Escape cancels.")
+    }
 
     var body: some View {
         Form {
@@ -39,7 +44,7 @@ struct ShortcutSettings: View {
                 }
                 .disabled(preferences.shortcutOverrides.isEmpty)
             } footer: {
-                Text(problem ?? String(localized: "While recording, Delete removes the shortcut and Escape cancels."))
+                Text(problem ?? Self.recorderHelp)
                     .foregroundStyle(problem == nil ? Colors.textMuted : Colors.dangerText)
             }
         }
@@ -67,12 +72,12 @@ struct ShortcutSettings: View {
             preferences.setShortcut(nil, for: action)
         case .combo(let combo):
             if !combo.isMenuShortcut {
-                problem = String(localized: "Shortcuts need ⌘ or ⌃, so typing never sets them off.")
+                problem = LocalizedStringResource("Shortcuts need ⌘ or ⌃, so typing never sets them off.")
             } else if let other = preferences.action(using: combo, except: action) {
-                problem = String(
-                    localized: "\(combo.display) is already used for \(other.title(in: preferences.wording)).")
+                problem = LocalizedStringResource(
+                    "\(combo.display) is already used for \(other.title(in: preferences.wording)).")
             } else if let fixed = Shortcut.fixedTitle(for: combo, in: preferences.wording) {
-                problem = String(localized: "\(combo.display) is already used for \(fixed).")
+                problem = LocalizedStringResource("\(combo.display) is already used for \(fixed).")
             } else {
                 problem = nil
                 preferences.setShortcut(combo, for: action)
@@ -89,7 +94,7 @@ private struct ShortcutRecorder: View {
     }
 
     let action: ShortcutAction
-    let title: String
+    let title: LocalizedStringResource
     let combo: KeyCombo?
     let isRecording: Bool
     let begin: () -> Void
@@ -112,7 +117,7 @@ private struct ShortcutRecorder: View {
         }
         .buttonStyle(.plain)
         .help(Text("Click, then press the new shortcut"))
-        .accessibilityLabel(Text("\(title) shortcut"))
+        .accessibilityLabel(Text(LocalizedStringResource("\(title) shortcut")))
         .accessibilityValue(Text(isRecording ? label : combo?.display ?? String(localized: "None")))
         .onChange(of: isRecording, initial: true) { _, isOn in isOn ? startMonitoring() : stopMonitoring() }
         .onDisappear(perform: stopMonitoring)
@@ -156,54 +161,61 @@ private struct ShortcutRecorder: View {
 
 extension ShortcutAction {
     /// The command's name, as its menu item or Settings writes it.
-    func title(in wording: Wording) -> String {
-        baseTitle ?? Phrase.commandPaletteItem.text(in: wording)
+    func title(in wording: Wording) -> LocalizedStringResource {
+        if let baseTitle { return baseTitle }
+        return wording == .plain
+            ? LocalizedStringResource("Command Palette…") : LocalizedStringResource("Incantations…")
     }
 
     /// The name both wordings share; nil for the command palette, whose title changes.
-    private var baseTitle: String? {
+    private var baseTitle: LocalizedStringResource? {
         switch self {
-        case .newFile: String(localized: "New File")
-        case .newWindow: String(localized: "New Window")
-        case .newProject: String(localized: "New Project…")
-        case .addFolder: String(localized: "Add Folder…")
-        case .openQuickly: String(localized: "Open Quickly…")
-        case .save: String(localized: "Save")
-        case .close: String(localized: "Close")
-        case .print: String(localized: "Print…")
-        case .copyRichText: String(localized: "Copy as Rich Text")
-        case .findInProject: String(localized: "Find in Project…")
-        case .askProject: String(localized: "Ask Your Project…")
-        case .rawSource: String(localized: "Raw Source")
-        case .focusMode: String(localized: "Focus Mode")
-        case .jumpToHeading: String(localized: "Jump to Heading…")
+        case .newFile: LocalizedStringResource("New File")
+        case .newWindow: LocalizedStringResource("New Window")
+        case .newProject: LocalizedStringResource("New Project…")
+        case .addFolder: LocalizedStringResource("Add Folder…")
+        case .openQuickly: LocalizedStringResource("Open Quickly…")
+        case .save: LocalizedStringResource("Save")
+        case .close: LocalizedStringResource("Close")
+        case .print: LocalizedStringResource("Print…")
+        case .copyRichText: LocalizedStringResource("Copy as Rich Text")
+        case .findInProject: LocalizedStringResource("Find in Project…")
+        case .askProject: LocalizedStringResource("Ask Your Project…")
+        case .rawSource: LocalizedStringResource("Raw Source")
+        case .focusMode: LocalizedStringResource("Focus Mode")
+        case .jumpToHeading: LocalizedStringResource("Jump to Heading…")
         case .incantations: nil
-        case .toggleTask: String(localized: "Toggle Task")
-        case .duplicateBlock: String(localized: "Duplicate Block")
-        case .writingTools: String(localized: "Rewrite, shorten or expand the selection")
+        case .toggleTask: LocalizedStringResource("Toggle Task")
+        case .duplicateBlock: LocalizedStringResource("Duplicate Block")
+        case .writingTools: LocalizedStringResource("Rewrite, shorten or expand the selection")
         }
     }
+}
+
+private extension LocalizedStringResource {
+    /// The source key, for list identity. Resolving the text instead would bake in the locale.
+    var sourceKey: String { String(describing: key) }
 }
 
 /// A shortcut as Settings lists it.
 struct Shortcut: Identifiable {
     struct Group: Identifiable {
-        var title: String
+        var title: LocalizedStringResource
         var shortcuts: [Shortcut]
 
         /// The section's name, unique among the groups Settings shows.
-        var id: String { title }
+        var id: String { title.sourceKey }
     }
 
     /// The command's name, unique among the shortcuts in one group.
-    var id: String { title }
+    var id: String { title.sourceKey }
 
-    var title: String
+    var title: LocalizedStringResource
     var keys: String
     /// Set for shortcuts Settings can change.
     var action: ShortcutAction?
 
-    init(_ title: String, _ keys: String) {
+    init(_ title: LocalizedStringResource, _ keys: String) {
         self.title = title
         self.keys = keys
     }
@@ -215,14 +227,14 @@ struct Shortcut: Identifiable {
     }
 
     /// Fixed shortcuts a recorded one mustn't take, with what they do.
-    static func fixedTitle(for combo: KeyCombo, in wording: Wording) -> String? {
-        let reserved: [(KeyCombo, String)] = [
-            (KeyCombo("q"), String(localized: "Quit Grimoire")), (KeyCombo("h"), String(localized: "Hide Grimoire")),
-            (KeyCombo("m"), String(localized: "Minimize")), (KeyCombo(","), String(localized: "Settings…")),
-            (KeyCombo("z"), String(localized: "Undo")), (KeyCombo("z", [.shift, .command]), String(localized: "Redo")),
-            (KeyCombo("x"), String(localized: "Cut")), (KeyCombo("c"), String(localized: "Copy")),
-            (KeyCombo("v"), String(localized: "Paste")), (KeyCombo("a"), String(localized: "Select All")),
-            (KeyCombo("s", [.control, .command]), String(localized: "Toggle Sidebar")),
+    static func fixedTitle(for combo: KeyCombo, in wording: Wording) -> LocalizedStringResource? {
+        let reserved: [(KeyCombo, LocalizedStringResource)] = [
+            (KeyCombo("q"), "Quit Grimoire"), (KeyCombo("h"), "Hide Grimoire"),
+            (KeyCombo("m"), "Minimize"), (KeyCombo(","), "Settings…"),
+            (KeyCombo("z"), "Undo"), (KeyCombo("z", [.shift, .command]), "Redo"),
+            (KeyCombo("x"), "Cut"), (KeyCombo("c"), "Copy"),
+            (KeyCombo("v"), "Paste"), (KeyCombo("a"), "Select All"),
+            (KeyCombo("s", [.control, .command]), "Toggle Sidebar"),
         ]
         if let match = reserved.first(where: { $0.0 == combo }) { return match.1 }
         return groups(in: wording).flatMap(\.shortcuts).first { $0.action == nil && $0.keys == combo.display }?.title
@@ -238,7 +250,7 @@ struct Shortcut: Identifiable {
 
     private static func fileGroup(in wording: Wording) -> Group {
         Group(
-            title: String(localized: "File"),
+            title: LocalizedStringResource("File"),
             shortcuts: [
                 Shortcut(.newFile, in: wording),
                 Shortcut(.newWindow, in: wording),
@@ -253,24 +265,24 @@ struct Shortcut: Identifiable {
 
     private static func viewGroup(in wording: Wording) -> Group {
         Group(
-            title: String(localized: "View"),
+            title: LocalizedStringResource("View"),
             shortcuts: [
-                Shortcut(String(localized: "Toggle Sidebar"), "⌃⌘S"),
+                Shortcut("Toggle Sidebar", "⌃⌘S"),
                 Shortcut(.rawSource, in: wording),
                 Shortcut(.focusMode, in: wording),
-                Shortcut(String(localized: "Settings…"), "⌘,"),
+                Shortcut("Settings…", "⌘,"),
             ])
     }
 
     private static func findAndGoGroup(in wording: Wording) -> Group {
         Group(
-            title: String(localized: "Find and go"),
+            title: LocalizedStringResource("Find and go"),
             shortcuts: [
-                Shortcut(String(localized: "Find…"), "⌘F"),
-                Shortcut(String(localized: "Find and Replace…"), "⌥⌘F"),
-                Shortcut(String(localized: "Find Next"), "⌘G"),
-                Shortcut(String(localized: "Find Previous"), "⇧⌘G"),
-                Shortcut(String(localized: "Use Selection for Find"), "⌘E"),
+                Shortcut("Find…", "⌘F"),
+                Shortcut("Find and Replace…", "⌥⌘F"),
+                Shortcut("Find Next", "⌘G"),
+                Shortcut("Find Previous", "⇧⌘G"),
+                Shortcut("Use Selection for Find", "⌘E"),
                 Shortcut(.findInProject, in: wording),
                 Shortcut(.openQuickly, in: wording),
                 Shortcut(.jumpToHeading, in: wording),
@@ -280,37 +292,39 @@ struct Shortcut: Identifiable {
 
     private static func intelligenceGroup(in wording: Wording) -> Group {
         Group(
-            title: String(localized: "Intelligence"),
+            title: LocalizedStringResource("Intelligence"),
             shortcuts: [
                 Shortcut(.askProject, in: wording),
                 Shortcut(.writingTools, in: wording),
-                Shortcut(String(localized: "Keep a response"), "↩"),
-                Shortcut(String(localized: "Stop or discard a response"), "esc"),
+                Shortcut("Keep a response", "↩"),
+                Shortcut("Stop or discard a response", "esc"),
             ])
     }
 
     private static func blocksGroup(in wording: Wording) -> Group {
         Group(
-            title: String(localized: "Blocks"),
+            title: LocalizedStringResource("Blocks"),
             shortcuts: [
-                Shortcut(Phrase.blockMenuShortcut.text(in: wording), "/"),
-                Shortcut(String(localized: "Line break in a block"), "⇧↩"),
-                Shortcut(String(localized: "Indent or outdent a list item"), "⇥  ⇧⇥"),
-                Shortcut(String(localized: "Move Block"), "⌥⇧↑  ⌥⇧↓"),
+                Shortcut(
+                    wording == .plain
+                        ? LocalizedStringResource("Insert a block") : LocalizedStringResource("Spells"), "/"),
+                Shortcut("Line break in a block", "⇧↩"),
+                Shortcut("Indent or outdent a list item", "⇥  ⇧⇥"),
+                Shortcut("Move Block", "⌥⇧↑  ⌥⇧↓"),
                 Shortcut(.duplicateBlock, in: wording),
                 Shortcut(.toggleTask, in: wording),
-                Shortcut(String(localized: "Select the block"), "esc"),
-                Shortcut(String(localized: "Open a link"), "⌘-click"),
+                Shortcut("Select the block", "esc"),
+                Shortcut("Open a link", "⌘-click"),
             ])
     }
 
     private static func tablesGroup(in wording: Wording) -> Group {
         Group(
-            title: String(localized: "Tables"),
+            title: LocalizedStringResource("Tables"),
             shortcuts: [
-                Shortcut(String(localized: "Next Cell"), "⇥"),
-                Shortcut(String(localized: "Previous Cell"), "⇧⇥"),
-                Shortcut(String(localized: "Next Row"), "↩"),
+                Shortcut("Next Cell", "⇥"),
+                Shortcut("Previous Cell", "⇧⇥"),
+                Shortcut("Next Row", "↩"),
             ])
     }
 }

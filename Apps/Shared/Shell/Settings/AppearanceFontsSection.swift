@@ -47,7 +47,7 @@ struct AppearanceFontsSection: View {
 
     private func sizeStepper(_ title: String, value: Binding<Double>, in range: ClosedRange<Double>) -> some View {
         Stepper(value: value, in: range, step: 0.5) {
-            Text("\(value.wrappedValue.formatted(.number.precision(.fractionLength(0...1)))) pt")
+            Text("\(value.wrappedValue, format: .number.precision(.fractionLength(0...1))) pt")
                 .monospacedDigit()
                 .frame(minWidth: 44, alignment: .trailing)
         }

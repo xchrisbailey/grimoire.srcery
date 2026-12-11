@@ -37,18 +37,18 @@ struct VersionDiffView: View {
     private func summary(_ diff: LineDiff) -> String {
         diff.isEmpty
             ? String(localized: "Same as now")
-            : String(localized: "Restoring removes \(diff.added) lines and brings back \(diff.removed)")
+            : CountText.restoringLines(added: diff.added, removed: diff.removed)
     }
 
     @ViewBuilder private func row(_ line: DiffLine) -> some View {
         switch line.kind {
         case .skipped(let count):
-            Text("⋯ \(count) unchanged lines")
+            Text("⋯ " + CountText.unchangedLines(count))
                 .bedrockType(.caption)
                 .foregroundStyle(Colors.textMuted)
                 .padding(.horizontal, Space.s4)
                 .padding(.vertical, Space.s1)
-                .accessibilityLabel("\(count) unchanged lines")
+                .accessibilityLabel(CountText.unchangedLines(count))
         case .same, .added, .removed:
             HStack(alignment: .firstTextBaseline, spacing: Space.s2) {
                 Text(marker(for: line.kind))

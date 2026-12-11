@@ -84,7 +84,8 @@ struct SpellsMenuView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s0) {
-            Text(model.title.uppercased())
+            Text(model.title)
+                .textCase(.uppercase)
                 .bedrockType(.caption)
                 .foregroundStyle(Colors.textMuted)
                 .padding(.horizontal, Space.s3)

@@ -184,7 +184,7 @@ private struct WordCountStatus: View {
 
     var body: some View {
         HStack(spacing: Space.s4) {
-            Text("\(words) words")
+            Text(CountText.words(words))
             Text("\(max(1, Int((Double(words) / max(wordsPerMinute, 1)).rounded()))) min read")
             if inFocusMode { Text("esc to wake") }
         }
