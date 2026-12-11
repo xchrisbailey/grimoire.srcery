@@ -113,6 +113,9 @@ public final class EditorProxy {
         applyPendingReveal()
     }
 
+    /// Whether a reveal is waiting for its editor to mount or its document to match.
+    public var hasPendingReveal: Bool { pendingReveal != nil }
+
     public func cancelPendingReveal() { pendingReveal = nil }
 
     public func applyPendingReveal() {

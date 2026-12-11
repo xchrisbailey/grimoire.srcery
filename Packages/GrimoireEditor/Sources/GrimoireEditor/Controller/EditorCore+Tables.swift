@@ -43,7 +43,7 @@ extension EditorCore {
             index.blocks[previous].kind == .table, !isApplying
         else { return }
         let table = index.blocks[previous].id
-        DispatchQueue.main.async { [weak self] in self?.formatTable(id: table) }
+        Task { [weak self] in self?.formatTable(id: table) }
     }
 
     /// Table commands for the edit/context menu when the offset is inside a table.

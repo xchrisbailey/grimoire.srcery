@@ -2,6 +2,18 @@ import Bedrock
 import GrimoireCore
 import SwiftUI
 
+/// One conflict action, tied to the page it resolves so a change of page drops it.
+private struct ConflictResolution: Equatable {
+    enum Action: Equatable {
+        case keepMine
+        case loadCurrentDisk
+        case loadVersion(FileConflictVersion)
+    }
+
+    var url: URL
+    var action: Action
+}
+
 /// Conflict banner offering Keep Mine, Load Current Disk / Load Theirs when a disk conflict exists,
 /// and a Load button for every unresolved file-provider conflict version.
 struct DocumentConflictBanner: View {
@@ -10,7 +22,9 @@ struct DocumentConflictBanner: View {
     @Environment(\.locale) private var locale
     @Environment(\.calendar) private var calendar
     @Environment(\.timeZone) private var timeZone
-    @State private var isResolving = false
+    @State private var resolution: ConflictResolution?
+
+    private var isResolving: Bool { resolution != nil }
 
     private var fileName: String { document.url.lastPathComponent }
 
@@ -50,6 +64,8 @@ struct DocumentConflictBanner: View {
                 .disabled(isResolving)
             }
         }
+        .task(id: resolution) { await runResolution() }
+        .onChange(of: document.url) { _, _ in resolution = nil }
     }
 
     private func loadVersionTitle(_ version: FileConflictVersion, index: Int) -> String {
@@ -80,11 +96,7 @@ struct DocumentConflictBanner: View {
     }
 
     private func keepMine() {
-        isResolving = true
-        Task {
-            defer { isResolving = false }
-            await document.keepMine()
-        }
+        resolve(.keepMine)
     }
 
     private func loadCurrentDisk() {
@@ -92,17 +104,28 @@ struct DocumentConflictBanner: View {
             document.loadTheirs()
             return
         }
-        isResolving = true
-        Task {
-            defer { isResolving = false }
-            await document.loadCurrentDisk()
-        }
+        resolve(.loadCurrentDisk)
     }
 
     private func loadConflictVersion(_ version: FileConflictVersion) {
-        isResolving = true
-        Task {
-            defer { isResolving = false }
+        resolve(.loadVersion(version))
+    }
+
+    private func resolve(_ action: ConflictResolution.Action) {
+        guard resolution == nil else { return }
+        resolution = ConflictResolution(url: document.url, action: action)
+    }
+
+    private func runResolution() async {
+        guard let resolution else { return }
+        defer { if self.resolution == resolution { self.resolution = nil } }
+        guard resolution.url == document.url else { return }
+        switch resolution.action {
+        case .keepMine:
+            await document.keepMine()
+        case .loadCurrentDisk:
+            await document.loadCurrentDisk()
+        case .loadVersion(let version):
             await document.loadConflictVersion(version)
         }
     }

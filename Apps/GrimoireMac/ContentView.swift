@@ -83,25 +83,23 @@ private struct WindowContent: View {
             // Opening the sidebar (its title bar button or ⌃⌘S) wakes from focus mode.
             if window.focusMode, window.columnVisibility != .detailOnly { window.setFocusMode(false) }
         }
-        .onAppear {
-            window.presentationID = presentationID
+        .onAppear { window.presentationID = presentationID }
+        .task {
             let stored = (project: storedProject, file: storedFile, fallback: lastProject)
             guard window.workspace == nil else {
                 ExternalOpens.shared.register(window)
                 return
             }
-            ExternalOpens.shared.whenLaunched {
-                Task {
-                    if library.projects.isEmpty {
-                        do {
-                            try library.createProject(named: String(localized: "Grimoire"))
-                        } catch {
-                            window.actions.error = error
-                        }
-                    }
-                    await window.restore(projectID: stored.project, file: stored.file, fallbackProject: stored.fallback)
+            await ExternalOpens.shared.waitForLaunch()
+            guard !Task.isCancelled else { return }
+            if library.projects.isEmpty {
+                do {
+                    try library.createProject(named: String(localized: "Grimoire"))
+                } catch {
+                    window.actions.error = error
                 }
             }
+            await window.restore(projectID: stored.project, file: stored.file, fallbackProject: stored.fallback)
         }
         .onDisappear {
             guard window.presentationID == presentationID else { return }

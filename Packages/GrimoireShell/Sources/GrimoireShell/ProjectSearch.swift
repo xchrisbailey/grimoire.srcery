@@ -56,6 +56,10 @@ public final class ProjectSearch {
 
     @ObservationIgnored public var index: ProjectIndex?
     @ObservationIgnored public var semantic: (() -> SemanticIndex?)?
+    /// Finds passages related by meaning. Replaced in tests to control when a lookup returns.
+    @ObservationIgnored public var relatedProvider: (String, SemanticIndex?) async -> [PassageHit] = { query, index in
+        await related(to: query, in: index)
+    }
     @ObservationIgnored private var task: Task<Void, Never>?
 
     public init() {}
@@ -101,10 +105,13 @@ public final class ProjectSearch {
             try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
             await index.waitUntilRead()
+            guard !Task.isCancelled else { return }
             let results = await index.search(search)
             guard !Task.isCancelled, let self else { return }
             self.results = results
-            self.related = await Self.related(to: search.query, in: semantic)
+            let related = await self.relatedProvider(search.query, semantic)
+            guard !Task.isCancelled else { return }
+            self.related = related
             self.isSearching = false
         }
     }
