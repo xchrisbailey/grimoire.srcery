@@ -1,6 +1,5 @@
 import Bedrock
 import GrimoireCore
-import GrimoireEditor
 import GrimoireShell
 import SwiftUI
 
@@ -8,10 +7,7 @@ import SwiftUI
 /// them, where images go, and how exports treat line breaks.
 struct GeneralSettings: View {
     @Environment(Preferences.self) private var preferences
-    @Environment(ProjectLibrary.self) private var library
     @State private var extensionsText = ""
-    @State private var overrideProject: Project.ID?
-    @State private var projectExtensionsText = ""
     private let capabilities = PlatformSettingsCapabilities.current
 
     var body: some View {
@@ -46,7 +42,8 @@ struct GeneralSettings: View {
                 #endif
                 if capabilities.showsImagePasteOptions {
                     Picker("Save pasted images in", selection: $preferences.imageLocation) {
-                        imageLocationOptions
+                        Text("Next to the page").tag(ImageLocation.besideFile)
+                        Text("At the top of its folder").tag(ImageLocation.projectFolder)
                     }
                 }
             } footer: {
@@ -72,7 +69,7 @@ struct GeneralSettings: View {
                 .foregroundStyle(.secondary)
             }
             if capabilities.showsProjectOverrides {
-                projectSection
+                ProjectSettingsSection()
             }
             Section {
                 Button("Restore Defaults", action: restoreDefaults)
@@ -83,16 +80,15 @@ struct GeneralSettings: View {
         .scrollContentBackground(.hidden)
         .background(Colors.bg)
         #endif
-        .onAppear {
-            extensionsText = preferences.fileExtensions.joined(separator: ", ")
-            overrideProject = overrideProject ?? library.projects.first?.id
-            loadProjectExtensions()
-        }
+        .onAppear(perform: loadExtensions)
         .onChange(of: preferences.fileExtensions) { _, updated in
             extensionsText = updated.joined(separator: ", ")
         }
-        .onChange(of: overrideProject) { loadProjectExtensions() }
         .onDisappear(perform: commitExtensions)
+    }
+
+    private func loadExtensions() {
+        extensionsText = preferences.fileExtensions.joined(separator: ", ")
     }
 
     private func commitExtensions() {
@@ -105,63 +101,5 @@ struct GeneralSettings: View {
     private func restoreDefaults() {
         ShellSettings.resetGeneral(preferences, capabilities: capabilities)
         extensionsText = preferences.fileExtensions.joined(separator: ", ")
-    }
-
-    @ViewBuilder private var imageLocationOptions: some View {
-        Text("Next to the page").tag(ImageLocation.besideFile)
-        Text("At the top of its folder").tag(ImageLocation.projectFolder)
-    }
-
-    /// One project's own list of extensions and image folder, overriding the defaults.
-    @ViewBuilder private var projectSection: some View {
-        @Bindable var library = library
-        if !library.projects.isEmpty {
-            Section {
-                Picker("Project", selection: $overrideProject) {
-                    ForEach(library.projects) { project in
-                        Text(project.name).tag(Optional(project.id))
-                    }
-                }
-                if let id = overrideProject, let project = library.project(id) {
-                    Toggle(
-                        "Use its own file extensions",
-                        isOn: $library.projectUsesOwnExtensions(
-                            id, defaultExtensions: preferences.fileExtensions)
-                    )
-                    .onChange(of: project.overrides.fileExtensions) { loadProjectExtensions() }
-                    if project.overrides.fileExtensions != nil {
-                        TextField("List files ending in", text: $projectExtensionsText, prompt: Text("md, mdx"))
-                            .autocorrectionDisabled()
-                            #if os(iOS)
-                        .textInputAutocapitalization(.never)
-                            #endif
-                            .onSubmit { saveProjectExtensions() }
-                    }
-                    Picker("Save pasted images in", selection: $library[projectImageLocation: id]) {
-                        Text("Same as above").tag(ImageLocation?.none)
-                        Text("Next to the page").tag(Optional(ImageLocation.besideFile))
-                        Text("At the top of its folder").tag(Optional(ImageLocation.projectFolder))
-                    }
-                }
-            } header: {
-                Text("Per project")
-            } footer: {
-                Text("A project's own settings are saved with the project.")
-                    .foregroundStyle(.secondary)
-            }
-            .onDisappear { saveProjectExtensions() }
-        }
-    }
-
-    private func loadProjectExtensions() {
-        let project = overrideProject.flatMap(library.project)
-        projectExtensionsText = preferences.fileExtensions(for: project).joined(separator: ", ")
-    }
-
-    private func saveProjectExtensions() {
-        guard let id = overrideProject, library.project(id)?.overrides.fileExtensions != nil else { return }
-        let parsed = Preferences.parseExtensions(projectExtensionsText)
-        library.editProject(id) { $0.overrides.fileExtensions = parsed }
-        loadProjectExtensions()
     }
 }

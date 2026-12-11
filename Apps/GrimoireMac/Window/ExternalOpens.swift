@@ -1,7 +1,7 @@
 import AppKit
+import Foundation
 import GrimoireCore
 import GrimoireShell
-import SwiftUI
 
 /// Receives the files Finder and the Dock hand over, and finds a window for each.
 ///
@@ -318,62 +318,5 @@ extension ExternalOpens {
         afterLaunch = []
         for work in waiting { work() }
         requestWindows()
-    }
-}
-
-final class AppDelegate: NSObject, NSApplicationDelegate {
-    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        MainActor.assumeIsolated { ExternalOpens.shared.prepareTermination() ? .terminateNow : .terminateCancel }
-    }
-    func applicationDidFinishLaunching(_ notification: Notification) {
-        MainActor.assumeIsolated { ExternalOpens.shared.finishLaunching() }
-    }
-
-    func application(_ application: NSApplication, open urls: [URL]) {
-        MainActor.assumeIsolated { ExternalOpens.shared.open(urls) }
-    }
-}
-
-/// Hands the window that hosts a view to `onWindow`, once per window.
-struct WindowReader: NSViewRepresentable {
-    let onWindow: (NSWindow?) -> Void
-
-    func makeCoordinator() -> Coordinator { Coordinator() }
-
-    func makeNSView(context: Context) -> WindowReaderView {
-        let view = WindowReaderView()
-        view.coordinator = context.coordinator
-        context.coordinator.onWindow = onWindow
-        return view
-    }
-
-    func updateNSView(_ view: WindowReaderView, context: Context) {
-        context.coordinator.onWindow = onWindow
-        context.coordinator.report(view.window)
-    }
-
-    /// Holds the handler and the window last handed over, so an update that leaves the
-    /// hosting window alone doesn't mutate the state being observed.
-    @MainActor
-    final class Coordinator {
-        var onWindow: ((NSWindow?) -> Void)?
-        private weak var lastReportedWindow: NSWindow?
-
-        func report(_ window: NSWindow?) {
-            guard let window, window !== lastReportedWindow else { return }
-            lastReportedWindow = window
-            let handler = onWindow
-            // Leave the synchronous view update before the handler mutates window state.
-            Task { @MainActor in handler?(window) }
-        }
-    }
-
-    final class WindowReaderView: NSView {
-        weak var coordinator: Coordinator?
-
-        override func viewDidMoveToWindow() {
-            super.viewDidMoveToWindow()
-            coordinator?.report(window)
-        }
     }
 }

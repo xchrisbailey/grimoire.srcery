@@ -1,10 +1,7 @@
-import AppKit
-import Bedrock
 import GrimoireCore
 import GrimoireEditor
 import GrimoireIntelligence
 import GrimoireShell
-import ImageIO
 import SwiftUI
 
 /// Alt text and image to markdown (#20): runs the model on an image and offers the result.
@@ -128,85 +125,6 @@ extension WindowState {
         try? await FileCoordination.coordinateRead(at: url) { actualURL in
             guard let source = CGImageSourceCreateWithURL(actualURL as CFURL, nil) else { return nil }
             return CGImageSourceCreateImageAtIndex(source, 0, nil)
-        }
-    }
-}
-
-/// Above the page: alt text written for an image, to add or leave.
-struct AltTextBar: View {
-    let offer: AltTextOffer
-    let window: WindowState
-
-    var body: some View {
-        HStack(spacing: Space.s2) {
-            Image(systemName: "photo")
-                .foregroundStyle(Colors.primary)
-                .accessibilityHidden(true)
-            if let alt = offer.alt {
-                Text("Alt text for \(offer.image.lastPathComponent): “\(alt)”")
-                    .bedrockType(.callout)
-                    .foregroundStyle(Colors.text)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Spacer()
-                Button("Add") { window.acceptAltText() }
-                    .keyboardShortcut(.defaultAction)
-            } else {
-                Text("Describing \(offer.image.lastPathComponent)…")
-                    .bedrockType(.callout)
-                    .foregroundStyle(Colors.textMuted)
-                Spacer()
-                ProgressView().controlSize(.small)
-            }
-            Button("Not now") { window.dismissAltTextOffer() }
-        }
-        .controlSize(.small)
-        .padding(.horizontal, Space.s4)
-        .padding(.vertical, Space.s2)
-        .background(Colors.primarySubtle)
-        .overlay(alignment: .bottom) { Divider() }
-    }
-}
-
-/// The markdown read from an image, editable, before it goes in.
-struct ImageMarkdownSheet: View {
-    let draft: ImageMarkdownDraft
-    let window: WindowState
-    @State private var text = ""
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Space.s3) {
-            Text("Image to Markdown").bedrockType(.title3)
-            if draft.markdown == nil {
-                HStack(spacing: Space.s2) {
-                    ProgressView().controlSize(.small)
-                    Text("Reading the image…").bedrockType(.callout).foregroundStyle(Colors.textMuted)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                TextEditor(text: $text)
-                    .bedrockType(.code)
-                    .accessibilityLabel(Text("Extracted Markdown"))
-                    .scrollContentBackground(.hidden)
-                    .padding(Space.s2)
-                    .background(Colors.bgSubtle, in: .rect(cornerRadius: Radius.sm))
-            }
-            HStack {
-                Spacer()
-                Button("Cancel") { window.dismissImageMarkdown() }
-                    .keyboardShortcut(.cancelAction)
-                Button("Insert") { window.insertImageMarkdown(text, after: draft.after) }
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(draft.markdown == nil)
-            }
-        }
-        .padding(Space.s5)
-        .frame(
-            minWidth: 420, idealWidth: 560, maxWidth: 720,
-            minHeight: 280, idealHeight: 420, maxHeight: 640
-        )
-        .onChange(of: draft.markdown, initial: true) { _, markdown in
-            if let markdown { text = markdown }
         }
     }
 }

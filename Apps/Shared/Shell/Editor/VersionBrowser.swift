@@ -73,7 +73,7 @@ struct VersionBrowser: View {
                 .disabled(selected == nil)
                 Button("Restore This Version") { restoreAndDismiss(selected) }
                     .disabled(selected == nil)
-                Button("Done") { dismiss() }
+                Button("Done", action: dismiss.callAsFunction)
                     .keyboardShortcut(.defaultAction)
             }
             .padding(Space.s3)

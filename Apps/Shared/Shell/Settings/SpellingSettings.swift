@@ -1,6 +1,5 @@
 import Bedrock
 import GrimoireCore
-import GrimoireEditor
 import GrimoireShell
 import SwiftUI
 
@@ -9,8 +8,6 @@ import SwiftUI
 struct SpellingSettings: View {
     @Environment(Preferences.self) private var preferences
     @Environment(ProjectLibrary.self) private var library
-    @State private var project: Project.ID?
-    @State private var newWord = ""
     private let capabilities = PlatformSettingsCapabilities.current
 
     var body: some View {
@@ -33,7 +30,7 @@ struct SpellingSettings: View {
                 }
             }
             if capabilities.showsProjectDictionary && !library.projects.isEmpty {
-                dictionarySection
+                ProjectDictionarySection()
             }
             Section {
                 Button("Restore Defaults", action: restoreDefaults)
@@ -44,58 +41,9 @@ struct SpellingSettings: View {
         .scrollContentBackground(.hidden)
         .background(Colors.bg)
         #endif
-        .onAppear { project = project ?? library.projects.first?.id }
     }
 
     private func restoreDefaults() {
         ShellSettings.resetSpelling(preferences, capabilities: capabilities)
-    }
-
-    private var dictionarySection: some View {
-        Section {
-            Picker("Project", selection: $project) {
-                ForEach(library.projects) { project in
-                    Text(project.name).tag(Optional(project.id))
-                }
-            }
-            if let id = project, let current = library.project(id) {
-                ForEach(current.dictionary, id: \.self) { word in
-                    HStack {
-                        Text(word)
-                        Spacer()
-                        Button("Remove \(word)", systemImage: "minus.circle") {
-                            library.editProject(id) { $0.dictionary.removeAll { $0 == word } }
-                        }
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.borderless)
-                    }
-                }
-                HStack {
-                    TextField("Add a word", text: $newWord)
-                        .autocorrectionDisabled()
-                        .onSubmit { add(to: id) }
-                    Button("Add") { add(to: id) }
-                        .disabled(newWord.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
-            }
-        } header: {
-            Text("Project dictionary")
-        } footer: {
-            Text(
-                "Words here are spelled right in this project's pages. Right-click a misspelled word to add it."
-            )
-            .foregroundStyle(.secondary)
-        }
-    }
-
-    private func add(to id: Project.ID) {
-        let word = newWord.trimmingCharacters(in: .whitespaces)
-        guard !word.isEmpty else { return }
-        do {
-            try library.learnWord(word, in: id)
-            newWord = ""
-        } catch {
-            library.lastError = error
-        }
     }
 }

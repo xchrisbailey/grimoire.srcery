@@ -53,7 +53,7 @@ struct EditorArea: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(window.document == nil ? Colors.bg : Color.brand(\.page))
+        .background(window.document == nil ? AnyShapeStyle(Colors.bg) : AnyShapeStyle(Color.brand(\.page)))
         #if os(macOS)
         .sheet(item: Bindable(window).imageMarkdown) { draft in ImageMarkdownSheet(draft: draft, window: window) }
         .sheet(item: Bindable(window).versionsTarget) { target in
@@ -118,108 +118,4 @@ struct EditorArea: View {
     private func retryDownload() {
         window.retryDownload()
     }
-}
-
-/// The live-styled markdown editor for the open document.
-private struct DocumentEditor: View {
-    @Bindable var document: OpenDocument
-    let window: WindowState
-    @Environment(Preferences.self) private var preferences
-
-    var body: some View {
-        let editor = MarkdownEditor(
-            text: $document.text, fileURL: document.url, mode: window.editorMode,
-            theme: ThemeLibrary.shared.editorTheme(preferences),
-            placeholder: Phrase.blankPagePlaceholder.text(in: preferences.wording)
-        ) { url in
-            Task { await window.openLinkedFile(url) }
-        }
-        .showingAllMarkers(preferences.showsMarkers)
-        .typewriterScrolling(preferences.typewriterScrolling)
-        .autoPairs(preferences.autoPairs)
-        .wording(preferences.wording)
-        .indentsWithTabs(preferences.indentsWithTabs)
-        .proxy(window.editor)
-        .onBeforeLargeEdit { reason in document.keepVersion(reason) }
-        .textChecking(preferences.textChecking) { preferences.update(from: $0) }
-
-        #if os(macOS)
-        editor
-            .dimmingAroundCaret(window.focusMode && window.editorMode == .preview && preferences.focusDimming)
-            .focus(on: preferences.focusUnit)
-            .lineNumbers(preferences.showsLineNumbers)
-            .keyBindings(
-                EditorKeyBindings(
-                    toggleTask: preferences.shortcut(for: .toggleTask),
-                    duplicateBlock: preferences.shortcut(for: .duplicateBlock),
-                    writingTools: preferences.shortcut(for: .writingTools))
-            )
-            .imageFolder(window.imageFolder(for: document.url))
-            .onImageError { window.actions.error = $0 }
-            .intelligence(enabled: window.intelligenceReady) { cast in window.runIntelligence(cast) }
-            .projectDictionary(window.project?.dictionary ?? []) { word in
-                guard let id = window.projectID else { return }
-                do {
-                    try window.library.learnWord(word, in: id)
-                } catch {
-                    window.actions.error = error
-                }
-            }
-            .onEscape {
-                guard window.focusMode else { return false }
-                window.setFocusMode(false)
-                return true
-            }
-        #else
-        editor
-            .intelligence(
-                enabled: window.intelligenceReady,
-                unavailableMessage: window.intelligenceUnavailableMessage
-            ) { cast in
-                window.runIntelligence(cast)
-            }
-        #endif
-    }
-}
-
-/// The quiet line at the foot of the page: word count and reading time, and in focus
-/// mode, how to leave.
-private struct WordCountStatus: View {
-    let text: String
-    let wordsPerMinute: Double
-    let inFocusMode: Bool
-
-    /// Counted once per page edit rather than on every render.
-    @State private var words = 0
-
-    var body: some View {
-        HStack(spacing: Space.s4) {
-            Text(CountText.words(words))
-            Text("\(max(1, Int((Double(words) / max(wordsPerMinute, 1)).rounded()))) min read")
-            if inFocusMode { Text("esc to wake") }
-        }
-        .bedrockType(.caption.numeric)
-        .foregroundStyle(Colors.textMuted)
-        .padding(.horizontal, Space.s3)
-        .padding(.vertical, Space.s1)
-        .glassEffect(inFocusMode ? .identity : .regular, in: .capsule)
-        .padding(.bottom, inFocusMode ? Space.s5 : Space.s3)
-        .allowsHitTesting(false)
-        .onChange(of: text, initial: true) {
-            words = Self.countWords(in: text)
-        }
-    }
-
-    private static func countWords(in text: String) -> Int {
-        text.split { $0.isWhitespace || $0.isNewline }.count { $0.contains { $0.isLetter || $0.isNumber } }
-    }
-}
-
-/// What went wrong saving `name`, for the banner above the editor and the alert that offers to discard.
-func saveFailureMessage(_ error: Error, name: String) -> String {
-    let code = (error as? CocoaError)?.code
-    if code == .fileWriteNoPermission || code == .fileWriteVolumeReadOnly {
-        return String(localized: "Couldn't save \(name). The folder is read-only.")
-    }
-    return String(localized: "Couldn't save \(name). \(error.localizedDescription)")
 }

@@ -1,4 +1,3 @@
-import AppKit
 import Bedrock
 import GrimoireCore
 import GrimoireEditor
@@ -42,7 +41,7 @@ struct GrimoireMacApp: App {
         .handlesExternalEvents(matching: [])
         .commands {
             CommandGroup(replacing: .appInfo) {
-                Button("About Grimoire") { AboutPanel.show() }
+                Button("About Grimoire", action: AboutPanel.show)
             }
             UpdateCommands(updater: updater)
             TextEditingCommands()
@@ -65,23 +64,5 @@ struct GrimoireMacApp: App {
     @Sendable
     private func restoreAppIcon() async {
         await appIconController.restoreOnLaunch()
-    }
-}
-
-/// The About box, with the brand's credit line.
-@MainActor
-enum AboutPanel {
-    static func show() {
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-        let line = Phrase.aboutLine(version: version, in: Preferences.shared.wording)
-        NSApplication.shared.orderFrontStandardAboutPanel(options: [
-            .credits: NSAttributedString(
-                string: line,
-                attributes: [
-                    .font: BrandFont.ctFont(.metadata),
-                    .foregroundColor: NSColor.secondaryLabelColor,
-                ]),
-            .init(rawValue: "Copyright"): "",
-        ])
     }
 }

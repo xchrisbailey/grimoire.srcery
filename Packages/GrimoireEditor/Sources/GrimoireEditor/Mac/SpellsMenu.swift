@@ -1,7 +1,6 @@
 #if os(macOS)
 import AppKit
 import Bedrock
-import GrimoireCore
 import SwiftUI
 
 typealias SpellsMenuModel = BlockMenuModel
@@ -74,104 +73,6 @@ final class SpellsMenu {
                 .bedrockFontSet(.geist)
         )
         return panel
-    }
-}
-
-/// The menu's content: header, rows and the key hints footer.
-struct SpellsMenuView: View {
-    @Bindable var model: SpellsMenuModel
-    @ScaledMetric private var iconBadge: CGFloat = 28
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Space.s0) {
-            Text(model.title)
-                .textCase(.uppercase)
-                .bedrockType(.caption)
-                .foregroundStyle(Colors.textMuted)
-                .padding(.horizontal, Space.s3)
-                .padding(.top, Space.s3)
-                .padding(.bottom, Space.s1)
-                .accessibilityAddTraits(.isHeader)
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(spacing: Space.s0) {
-                        if model.items.isEmpty {
-                            Text(model.emptyState)
-                                .bedrockType(.callout)
-                                .foregroundStyle(Colors.textMuted)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(Space.s3)
-                        }
-                        ForEach(model.items.enumerated(), id: \.element.id) { position, item in
-                            Button {
-                                model.onChoose?(position)
-                            } label: {
-                                row(item, selected: position == model.selected)
-                                    .contentShape(.rect)
-                            }
-                            .buttonStyle(.plain)
-                            .id(item.id)
-                            .accessibilityAddTraits(position == model.selected ? .isSelected : [])
-                        }
-                    }
-                    .padding(.horizontal, Space.s2)
-                }
-                .onChange(of: model.selected) {
-                    if let item = model.selectedItem { proxy.scrollTo(item.id) }
-                }
-            }
-            Divider()
-            HStack(spacing: Space.s3) {
-                Text("↑↓ choose")
-                Text(model.returnHint)
-                Text("esc close")
-            }
-            .bedrockType(.caption)
-            .foregroundStyle(Colors.textSubtle)
-            .padding(.horizontal, Space.s3)
-            .padding(.vertical, Space.s2)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityHidden(true)
-        }
-        .frame(width: SpellsMenu.width)
-        .glassEffect(.regular, in: .rect(cornerRadius: Radius.lg))
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(model.title))
-    }
-
-    private func row(_ item: SpellsMenuModel.Item, selected: Bool) -> some View {
-        HStack(spacing: Space.s2) {
-            if let icon = item.icon {
-                Image(systemName: icon)
-                    .bedrockType(.caption)
-                    .frame(width: iconBadge, height: iconBadge)
-                    .foregroundStyle(selected ? Colors.primaryText : Colors.textMuted)
-                    .background {
-                        RoundedRectangle(cornerRadius: Radius.sm)
-                            .fill(Colors.bgSurface)
-                            .strokeBorder(selected ? Colors.primary : Colors.border)
-                    }
-                    .accessibilityHidden(true)
-            }
-            VStack(alignment: .leading, spacing: Space.s0) {
-                Text(item.title)
-                    .bedrockType(.callout)
-                    .foregroundStyle(selected ? Colors.primaryText : Colors.text)
-                if !item.subtitle.isEmpty {
-                    Text(item.subtitle)
-                        .bedrockType(.caption)
-                        .foregroundStyle(Colors.textMuted)
-                }
-            }
-            Spacer(minLength: Space.s1)
-            Text(item.hint)
-                .bedrockType(.caption.numeric)
-                .foregroundStyle(Colors.textSubtle)
-        }
-        .padding(.horizontal, Space.s2)
-        .padding(.vertical, Space.s1)
-        .frame(minHeight: 44)
-        .background(selected ? Colors.primarySubtle : .clear, in: .rect(cornerRadius: Radius.sm))
     }
 }
 #endif

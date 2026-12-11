@@ -1,6 +1,4 @@
 import GrimoireCore
-import GrimoireEditor
-import GrimoireShell
 import SwiftUI
 
 /// The Settings window (⌘,). Every setting applies as soon as it changes.
@@ -42,17 +40,6 @@ struct SettingsView: View {
                 // swiftlint:disable:next line_length
                 "Your project changes were not saved. Check access to the projects file, then try the change again.\n\(error.localizedDescription)"
             )
-        }
-    }
-}
-
-extension ThemeLibrary {
-    /// Puts the app in light or dark mode, or lets it follow the system.
-    func applyAppearance() {
-        switch appearance {
-        case .system: NSApp.appearance = nil
-        case .light: NSApp.appearance = NSAppearance(named: .aqua)
-        case .dark: NSApp.appearance = NSAppearance(named: .darkAqua)
         }
     }
 }

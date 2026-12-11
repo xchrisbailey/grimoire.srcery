@@ -1,7 +1,6 @@
 #if os(iOS)
 import GrimoireCore
 import SwiftUI
-import UIKit
 
 /// The iOS markdown editor as a SwiftUI view: a live-styled TextKit 2 `UITextView` over
 /// the file's exact text, preserving scroll position, selection, and keyboard state across
@@ -18,7 +17,6 @@ public struct MarkdownEditor: UIViewRepresentable {
     var wording: Wording = .plain
     var indentsWithTabs = false
     var textChecking = TextChecking.spellingOnly
-    var onTextCheckingChange: ((TextChecking) -> Void)?
     var proxy: EditorProxy?
     var intelligenceEnabled = false
     var intelligenceUnavailableMessage: String?
@@ -68,10 +66,11 @@ public struct MarkdownEditor: UIViewRepresentable {
         return copy
     }
 
-    public func textChecking(_ checking: TextChecking, onChange: @escaping (TextChecking) -> Void) -> MarkdownEditor {
+    /// Spelling, grammar and substitution checks. iPhone has no Edit menu to change them, so
+    /// `onChange` is accepted for parity with the Mac modifier and is never called.
+    public func textChecking(_ checking: TextChecking, onChange: (TextChecking) -> Void) -> MarkdownEditor {
         var copy = self
         copy.textChecking = checking
-        copy.onTextCheckingChange = onChange
         return copy
     }
 

@@ -2,45 +2,6 @@ import Foundation
 import GrimoireCore
 import Observation
 
-public struct CreatedDocumentOpenError: LocalizedError {
-    public let url: URL
-
-    public init(url: URL) {
-        self.url = url
-    }
-
-    public var errorDescription: String? {
-        String(
-            localized:
-                """
-                The document was created at \(url.path(percentEncoded: false)), but couldn’t be opened.
-                Open that file; don’t create another copy.
-                """
-        )
-    }
-}
-
-/// A project folder awaiting an alias prompt, with the name it had when the prompt opened.
-public struct AliasPrompt: Equatable, Sendable {
-    public var id: FolderRoot.ID
-    public var name: String
-
-    public init(id: FolderRoot.ID, name: String) {
-        self.id = id
-        self.name = name
-    }
-}
-
-/// The folder whose content template the configuration sheet edits.
-public struct ContentTemplateFolder: Identifiable, Equatable, Sendable {
-    public var folder: URL
-    public var id: URL { folder }
-
-    public init(folder: URL) {
-        self.folder = folder
-    }
-}
-
 /// Runs the tree's file operations and holds the prompts they need (rename, alias,
 /// banish, errors).
 @MainActor @Observable

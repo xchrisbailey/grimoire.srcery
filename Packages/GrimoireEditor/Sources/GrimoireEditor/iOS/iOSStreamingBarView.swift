@@ -45,7 +45,7 @@ public struct EditorStreamingBarView: View {
         HStack(spacing: Space.s2) {
             status(lineLimit: 1)
             if expands { Spacer(minLength: Space.s2) }
-            actionButtons
+            StreamingBarActions(isFinished: isFinished, onKeep: onKeep, onDiscard: onDiscard)
         }
     }
 
@@ -54,7 +54,7 @@ public struct EditorStreamingBarView: View {
     private var verticalLayout: some View {
         VStack(alignment: .leading, spacing: Space.s2) {
             status(lineLimit: nil)
-            actionButtons
+            StreamingBarActions(isFinished: isFinished, onKeep: onKeep, onDiscard: onDiscard)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -71,25 +71,6 @@ public struct EditorStreamingBarView: View {
                 .minimumScaleFactor(0.85)
                 .lineLimit(lineLimit)
                 .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    /// Bordered buttons, not glass ones: the view already sits on one glass surface, and glass
-    /// on glass is what the guidelines rule out. Each is at least a 44pt target.
-    private var actionButtons: some View {
-        HStack(spacing: Space.s2) {
-            if isFinished {
-                Button("Discard", role: .destructive, action: onDiscard)
-                    .buttonStyle(.bordered)
-                    .frame(minWidth: 44, minHeight: 44)
-                Button("Keep", action: onKeep)
-                    .buttonStyle(.borderedProminent)
-                    .frame(minWidth: 44, minHeight: 44)
-            } else {
-                Button("Stop", role: .destructive, action: onDiscard)
-                    .buttonStyle(.bordered)
-                    .frame(minWidth: 44, minHeight: 44)
-            }
         }
     }
 

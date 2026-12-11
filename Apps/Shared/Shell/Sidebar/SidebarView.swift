@@ -1,7 +1,5 @@
 import Bedrock
 import GrimoireCore
-import GrimoireEditor
-import GrimoireIntelligence
 import GrimoireShell
 import SwiftUI
 
@@ -62,13 +60,15 @@ struct SidebarView: View {
                 let unconnected = window.library.unconnectedFolders(for: project.id)
                 let needsFolders = window.library.needsFolders(project.id)
                 #if os(macOS)
-                if !project.roots.isEmpty, !window.search.isActive, !window.ask.isActive { summonField }
+                if !project.roots.isEmpty, !window.search.isActive, !window.ask.isActive {
+                    SummonField(window: window)
+                }
                 #endif
                 if project.roots.isEmpty && project.looseFiles.isEmpty {
                     if needsFolders {
                         NeedsFoldersView(window: window, folders: unconnected)
                     } else {
-                        emptyProject(of: project)
+                        EmptyProjectView(project: project, window: window)
                     }
                 } else if window.search.isActive {
                     SearchResultsView(window: window)
@@ -86,95 +86,11 @@ struct SidebarView: View {
                     // A refused switch leaves the list highlighting the row that was clicked.
                     .id(window.refusedSelections)
                 }
-                footer
+                SidebarFooter(window: window)
             } else {
                 Spacer()
             }
         }
-    }
-
-    /// Looks like a search field, as in the brand mockup; opens Open Quickly. "Ask your
-    /// project" sits beside it rather than over it, so VoiceOver reaches both.
-    private var summonField: some View {
-        HStack(spacing: Space.s1) {
-            Button {
-                window.showPalette(.summon)
-            } label: {
-                HStack(spacing: Space.s2) {
-                    Image(systemName: "magnifyingglass")
-                        .accessibilityHidden(true)
-                    Text(Phrase.openPage.text(in: window.wording))
-                    Spacer()
-                    Text(verbatim: "⌘P").bedrockType(.caption)
-                }
-                .bedrockType(.callout)
-                .foregroundStyle(Colors.textMuted)
-                .padding(.horizontal, Space.s3)
-                .padding(.vertical, Space.s1)
-                .background(Colors.bgSubtle, in: .rect(cornerRadius: Radius.sm))
-                .overlay { RoundedRectangle(cornerRadius: Radius.sm).strokeBorder(Colors.border) }
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .help(Text("Open a page by name (⌘P)"))
-            if IntelligenceService.shared.isAvailable(for: window.project) {
-                Button {
-                    window.showAsk()
-                } label: {
-                    Label("Ask your project", systemImage: "sparkles")
-                        .labelStyle(.iconOnly)
-                        .foregroundStyle(Colors.primary)
-                }
-                .buttonStyle(.plain)
-                .help(Text("Ask your project (⇧⌘A)"))
-            }
-        }
-        .padding(.horizontal, Space.s3)
-        .padding(.bottom, Space.s2)
-    }
-
-    @ViewBuilder private func emptyProject(of project: Project) -> some View {
-        if project.kind == .unsorted {
-            ContentUnavailableView {
-                Label(Phrase.emptyProject.text(in: window.wording), systemImage: "tray")
-            } description: {
-                Text("Markdown files opened from Finder that belong to no project are kept here.")
-            }
-        } else {
-            ContentUnavailableView {
-                Label(Phrase.emptyProject.text(in: window.wording), systemImage: "folder")
-            }
-        }
-    }
-
-    private var footer: some View {
-        HStack {
-            Button {
-                window.requestBindFolders()
-            } label: {
-                Label(Phrase.addFolder.text(in: window.wording), systemImage: "plus")
-                    .bedrockType(.callout)
-                    #if os(iOS)
-                .frame(minHeight: 44)
-                .contentShape(.rect)
-                    #endif
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(Colors.textMuted)
-            #if os(macOS)
-            Spacer()
-            SettingsLink {
-                Label("Settings", systemImage: "gearshape")
-                    .labelStyle(.iconOnly)
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(Colors.textMuted)
-            .help(Text("Settings"))
-            #endif
-        }
-        .padding(.horizontal, Space.s3)
-        .padding(.vertical, Space.s2)
-        .overlay(alignment: .top) { Divider() }
     }
 
     #if os(iOS)
