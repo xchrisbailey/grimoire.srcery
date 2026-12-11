@@ -82,7 +82,7 @@ struct IntelligenceSettings: View {
         #if os(macOS)
         String(localized: "Ready, on this Mac")
         #else
-        String(localized: "Ready, on this iPhone")
+        String(localized: "Ready, on this device")
         #endif
     }
 
@@ -96,7 +96,7 @@ struct IntelligenceSettings: View {
         #else
         String(
             localized: """
-                Everything runs on this iPhone by default, and nothing leaves it. With Private Cloud Compute on, \
+                Everything runs on this device by default, and nothing leaves it. With Private Cloud Compute on, \
                 pages too long for the on-device model go to Apple's private servers, which keep nothing.
                 """)
         #endif

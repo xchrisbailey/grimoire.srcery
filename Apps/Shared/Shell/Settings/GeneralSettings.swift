@@ -33,11 +33,14 @@ struct GeneralSettings: View {
             Section {
                 #if os(macOS)
                 TextField("List files ending in", text: $extensionsText, prompt: Text("md, mdx"))
+                    .autocorrectionDisabled()
                     .onSubmit(commitExtensions)
                 #else
                 LabeledContent("List files ending in") {
                     TextField("List files ending in", text: $extensionsText, prompt: Text("md, mdx"))
                         .multilineTextAlignment(.trailing)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
                         .onSubmit(commitExtensions)
                 }
                 #endif
@@ -128,6 +131,10 @@ struct GeneralSettings: View {
                     .onChange(of: project.overrides.fileExtensions) { loadProjectExtensions() }
                     if project.overrides.fileExtensions != nil {
                         TextField("List files ending in", text: $projectExtensionsText, prompt: Text("md, mdx"))
+                            .autocorrectionDisabled()
+                            #if os(iOS)
+                        .textInputAutocapitalization(.never)
+                            #endif
                             .onSubmit { saveProjectExtensions() }
                     }
                     Picker("Save pasted images in", selection: $library[projectImageLocation: id]) {

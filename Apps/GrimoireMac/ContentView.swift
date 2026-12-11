@@ -58,18 +58,20 @@ private struct WindowContent: View {
             SidebarView(window: window)
                 .navigationSplitViewColumnWidth(min: 200, ideal: 250)
         } detail: {
+            // The document's own actions belong to the detail column, so they migrate with it
+            // when the window is narrow.
             EditorArea(window: window)
+                .toolbar {
+                    if let document = window.document {
+                        ToolbarItem(placement: .status) { InkDot(isWet: document.isDirty) }
+                            .sharedBackgroundVisibility(.hidden)
+                        ToolbarItem(placement: .primaryAction) { ShareMenu(window: window, document: document) }
+                        ToolbarItem(placement: .primaryAction) { ModePicker(mode: $window.editorMode) }
+                    }
+                }
         }
         .navigationTitle(window.document?.url.lastPathComponent ?? window.project?.name ?? "Grimoire")
         .navigationSubtitle(window.document == nil ? "" : window.project?.name ?? "")
-        .toolbar {
-            if let document = window.document {
-                ToolbarItem(placement: .status) { InkDot(isWet: document.isDirty) }
-                    .sharedBackgroundVisibility(.hidden)
-                ToolbarItem(placement: .primaryAction) { ShareMenu(window: window, document: document) }
-                ToolbarItem(placement: .primaryAction) { ModePicker(mode: $window.editorMode) }
-            }
-        }
         .overlay(alignment: .top) { paletteOverlay }
         .toolbarVisibility(window.focusMode ? .hidden : .automatic, for: .windowToolbar)
         .background { FocusChrome(isFocused: window.focusMode) }
@@ -141,7 +143,10 @@ private struct WindowContent: View {
                     window.palette = nil
                     Task { @MainActor in window.editor.focusEditor() }
                 }
-                .padding(.top, Space.s16)
+                // Smaller margins on a short window: the palette's list shrinks rather than
+                // running off the bottom at the window's 640x400 minimum.
+                .padding(.top, Space.s8)
+                .padding(.horizontal, Space.s4)
                 .id(palette)
             }
         }

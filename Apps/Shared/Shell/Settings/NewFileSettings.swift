@@ -15,19 +15,25 @@ struct NewFileSettings: View {
             if preferences.newFileLocation == .subfolder {
                 #if os(macOS)
                 TextField("Folder", text: $preferences.newFileFolder, prompt: Text("Inbox"))
+                    .autocorrectionDisabled()
                 #else
                 LabeledContent("Folder") {
                     TextField("Folder", text: $preferences.newFileFolder, prompt: Text("Inbox"))
                         .multilineTextAlignment(.trailing)
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
                 }
                 #endif
             }
             #if os(macOS)
             TextField("Name new files", text: $preferences.newFileName, prompt: Text(FileNaming.defaultTemplate))
+                .autocorrectionDisabled()
             #else
             LabeledContent("Name new files") {
                 TextField("Name new files", text: $preferences.newFileName, prompt: Text(FileNaming.defaultTemplate))
                     .multilineTextAlignment(.trailing)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
             }
             #endif
         } header: {

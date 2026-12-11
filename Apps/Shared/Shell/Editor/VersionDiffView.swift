@@ -26,11 +26,13 @@ struct VersionDiffView: View {
             }
             .background(Colors.bg)
         } else {
-            Text("Choose a version to see what's changed since.")
-                .bedrockType(.callout)
-                .foregroundStyle(Colors.textMuted)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Colors.bg)
+            ContentUnavailableView {
+                Label("Choose a Version", systemImage: "doc.text.magnifyingglass")
+            } description: {
+                Text("Choose a version to see what's changed since.")
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Colors.bg)
         }
     }
 

@@ -15,14 +15,26 @@ struct EditorSettings: View {
         Form {
             Section {
                 #if os(macOS)
-                Slider(value: $preferences.lineHeight, in: 1.2...2.2, step: 0.05) {
-                    LabeledContent("Line height") {
+                LabeledContent("Line height") {
+                    HStack(spacing: Space.s3) {
+                        Slider(value: $preferences.lineHeight, in: 1.2...2.2, step: 0.05) {
+                            Text("Line height")
+                        }
+                        .labelsHidden()
                         Text(preferences.lineHeight, format: .number.precision(.fractionLength(2)))
+                            .bedrockType(.callout.numeric)
                     }
                 }
                 Toggle("Limit line length for easier reading", isOn: $preferences.limitsLineWidth)
-                Slider(value: $preferences.maxLineWidth, in: 480...1200, step: 20) {
-                    LabeledContent("Line width") { points(preferences.maxLineWidth) }
+                LabeledContent("Line width") {
+                    HStack(spacing: Space.s3) {
+                        Slider(value: $preferences.maxLineWidth, in: 480...1200, step: 20) {
+                            Text("Line width")
+                        }
+                        .labelsHidden()
+                        points(preferences.maxLineWidth)
+                            .bedrockType(.callout.numeric)
+                    }
                 }
                 .disabled(!preferences.limitsLineWidth)
                 #else

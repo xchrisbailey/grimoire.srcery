@@ -48,9 +48,9 @@ struct PhonePaletteSearchField: View {
         }
         .padding(.horizontal, Space.s3)
         .padding(.vertical, Space.s2)
-        .background(Colors.bgSubtle, in: .rect(cornerRadius: Radius.md))
-        .overlay {
+        .background {
             RoundedRectangle(cornerRadius: Radius.md)
+                .fill(Colors.bgSubtle)
                 .strokeBorder(Colors.border)
         }
         .padding(.horizontal, Space.s4)

@@ -146,9 +146,9 @@ struct SpellsMenuView: View {
                     .bedrockType(.caption)
                     .frame(width: iconBadge, height: iconBadge)
                     .foregroundStyle(selected ? Colors.primaryText : Colors.textMuted)
-                    .background(Colors.bgSurface, in: .rect(cornerRadius: Radius.sm))
-                    .overlay {
+                    .background {
                         RoundedRectangle(cornerRadius: Radius.sm)
+                            .fill(Colors.bgSurface)
                             .strokeBorder(selected ? Colors.primary : Colors.border)
                     }
                     .accessibilityHidden(true)

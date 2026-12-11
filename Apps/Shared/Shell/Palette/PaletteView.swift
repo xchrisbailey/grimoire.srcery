@@ -15,6 +15,7 @@ struct PaletteView: View {
     @State private var results: [PaletteItem] = []
     @Environment(Preferences.self) private var preferences
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+    @ScaledMetric private var iconSize: CGFloat = 24
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -51,11 +52,10 @@ struct PaletteView: View {
                 ScrollView {
                     LazyVStack(spacing: Space.s0) {
                         if results.isEmpty {
-                            Text(palette.emptyMessage(in: wording))
-                                .bedrockType(.callout)
-                                .foregroundStyle(Colors.textMuted)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(Space.s4)
+                            ContentUnavailableView(
+                                palette.emptyMessage(in: wording), systemImage: "magnifyingglass"
+                            )
+                            .padding(.vertical, Space.s3)
                         }
                         ForEach(results.enumerated(), id: \.element.id) { position, item in
                             Button {
@@ -90,11 +90,8 @@ struct PaletteView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityHidden(true)
         }
-        #if os(macOS)
-        .frame(width: 560)
-        #else
-        .frame(maxWidth: 560)
-        #endif
+        // Flexible on macOS too, so the palette fits a window at its 640x400 minimum.
+        .frame(minWidth: 320, maxWidth: 560)
         .glassEffect(.regular, in: .rect(cornerRadius: Radius.lg))
         .onAppear { focused = true }
         .onChange(of: query, initial: true) {
@@ -107,6 +104,15 @@ struct PaletteView: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text(palette.title(in: wording)))
     }
+
+    /// A 44pt target on iOS; the pointer reaches a tighter row on the Mac.
+    private static let rowMinHeight: CGFloat = {
+        #if os(iOS)
+        44
+        #else
+        36
+        #endif
+    }()
 
     private func refresh() {
         results = Array(CommandPalette.filter(items, query: query).prefix(200))
@@ -130,7 +136,7 @@ struct PaletteView: View {
             if let icon = item.icon {
                 Image(systemName: icon)
                     .bedrockType(.caption)
-                    .frame(width: 24, height: 24)
+                    .frame(width: iconSize, height: iconSize)
                     .foregroundStyle(isSelected ? Colors.primaryText : Colors.textMuted)
                     .accessibilityHidden(true)
             }
@@ -161,7 +167,7 @@ struct PaletteView: View {
         }
         .padding(.horizontal, Space.s2)
         .padding(.vertical, Space.s1)
-        .frame(minHeight: 36)
+        .frame(minHeight: Self.rowMinHeight)
         .background(isSelected ? Colors.primarySubtle : .clear, in: .rect(cornerRadius: Radius.sm))
     }
 }
