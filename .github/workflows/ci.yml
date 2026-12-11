@@ -19,11 +19,14 @@ concurrency:
 #
 # Build products are cached per job, keyed on the Xcode build and the package
 # manifests, so dependencies like the tree-sitter grammars compile once rather
-# than on every run. Changed sources still rebuild incrementally.
+# than on every run. Changed sources still rebuild incrementally. Every job also
+# has a wall-clock timeout, and the package tests sample the test process before
+# killing it, so a stalled test costs minutes and says where it stopped.
 jobs:
   packages:
     name: Package tests (${{ matrix.package }})
     runs-on: ${{ vars.MACOS_RUNNER || 'xcode-27' }}
+    timeout-minutes: 15
     env:
       # Hosted runners run slower than a local Apple silicon Mac, so the
       # timing budgets in the tests stretch to match.
@@ -39,23 +42,54 @@ jobs:
         run: |
           xcodebuild -version
           echo "id=$(xcodebuild -version | shasum | cut -c1-12)" >> "$GITHUB_OUTPUT"
+      # SwiftPM re-plans and rebuilds whatever its cached products got stale, so only the
+      # toolchain and the resolved dependencies belong in the key. Hashing every manifest
+      # instead threw away the compiled tree-sitter grammars whenever any package changed.
       - uses: actions/cache@v4
         with:
           path: Packages/${{ matrix.package }}/.build
-          key: spm-${{ matrix.package }}-${{ steps.xcode.outputs.id }}-${{ hashFiles('Packages/*/Package.swift', 'Packages/*/Package.resolved') }}
+          key: spm-${{ matrix.package }}-${{ steps.xcode.outputs.id }}-${{ hashFiles('Packages/*/Package.resolved') }}
           restore-keys: spm-${{ matrix.package }}-${{ steps.xcode.outputs.id }}-
       - name: swift test
         working-directory: Packages/${{ matrix.package }}
-        run: swift test
+        # Locally a package runs in seconds; on a hosted runner these are minutes. The
+        # deadline is generous enough for a cold build and leaves the sample on the log.
+        timeout-minutes: 12
+        run: |
+          deadline=$((SECONDS + 600))
+          swift test &
+          test_pid=$!
+          status=0
+          while kill -0 "$test_pid" 2>/dev/null; do
+            if ((SECONDS >= deadline)); then
+              # A stalled test holds its thread but stops printing, so dump every thread's
+              # stack for the test process before cancelling it.
+              helper=$(pgrep -f swiftpm-testing-helper | head -1)
+              if [[ -n "$helper" ]]; then
+                /usr/bin/sample "$helper" 3 || true
+              fi
+              kill "$test_pid" || true
+              if [[ -n "$helper" ]]; then kill "$helper" || true; fi
+              status=1
+              break
+            fi
+            sleep 2
+          done
+          wait "$test_pid" || status=$?
+          exit "$status"
       # A second, release-mode build of Core, so it runs on main rather than every PR.
       - name: Parse speed (release build)
         if: matrix.package == 'GrimoireCore' && github.event_name == 'push'
         working-directory: Packages/GrimoireCore
+        timeout-minutes: 10
         run: swift test -c release --filter PerformanceTests
 
   apps:
     name: Build ${{ matrix.scheme }}
     runs-on: ${{ vars.MACOS_RUNNER || 'xcode-27' }}
+    # A cold Mac build is around ten minutes on a hosted runner; the cache makes
+    # later runs much shorter.
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -96,6 +130,7 @@ jobs:
   lint:
     name: Lint
     runs-on: ${{ vars.MACOS_RUNNER || 'xcode-27' }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
       - name: swift-format
