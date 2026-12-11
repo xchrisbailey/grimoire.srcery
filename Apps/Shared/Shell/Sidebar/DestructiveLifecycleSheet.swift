@@ -147,22 +147,34 @@ struct DestructiveLifecycleSheet: View {
     private var explanation: String {
         switch plan.action {
         case .unbind:
-            String(localized: "This removes the project folder and its owned template assignments and opt-outs.")
-                + "\n" + String(localized: "Files on disk stay unchanged. Adding the folder again starts unconfigured.")
+            String(
+                localized:
+                    """
+                    This removes the project folder and its owned template assignments and opt-outs.
+                    Files on disk stay unchanged. Adding the folder again starts unconfigured.
+                    """
+            )
         case .trash:
-            String(localized: "This item goes to the Trash.")
-                + "\n"
-                + String(localized: "Its explicit and descendant choices are removed only after successful trash.")
-                + "\n" + String(localized: "Restoring it requires reassignment.")
-                + "\n" + String(localized: "Remaining assignments keep broken source references without a fallback.")
+            String(
+                localized:
+                    """
+                    This item goes to the Trash.
+                    Its explicit and descendant choices are removed only after successful trash.
+                    Restoring it requires reassignment.
+                    Remaining assignments keep broken source references without a fallback.
+                    """
+            )
         case .finishTrash:
             String(
                 localized:
-                    "This applies only the recorded configuration removals and clears this trash recovery record.")
-                + "\n" + String(localized: "It does not move, delete, or restore any file.")
-                + "\n" + String(localized: "The item's trash outcome is unknown, even if it has reappeared.")
-                + "\n" + String(localized: "Removed choices require reassignment.")
-                + "\n" + String(localized: "Remaining assignments retain their source references, which may be broken.")
+                    """
+                    This applies only the recorded configuration removals and clears this trash recovery record.
+                    It does not move, delete, or restore any file.
+                    The item's trash outcome is unknown, even if it has reappeared.
+                    Removed choices require reassignment.
+                    Remaining assignments retain their source references, which may be broken.
+                    """
+            )
         }
     }
 }

@@ -218,7 +218,7 @@ struct SearchResultsView: View {
         if search.query.isEmpty { return "" }
         if search.isSearching && search.results.isEmpty { return String(localized: "Searching…") }
         if search.results.isEmpty { return search.related.isEmpty ? String(localized: "No matches") : "" }
-        return String(localized: "\(search.matchCount) in \(search.results.count) files")
+        return CountText.matches(search.matchCount, inFiles: search.results.count)
     }
 
     private func option(_ label: String, isOn: Binding<Bool>, help: String) -> some View {

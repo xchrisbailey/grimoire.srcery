@@ -125,90 +125,94 @@ enum Incantations {
         guard window.document != nil else { return [] }
         return editCommands.map { command in
             CommandPalette.item(
-                command.id, command.title, command.shortcut, icon: nil, preferences: window.preferences
+                command.id, String(localized: command.title), command.shortcut, icon: nil,
+                preferences: window.preferences
             ) {
                 window.sendToEditor(command.action)
             }
         } + find(window)
     }
 
-    /// The Edit menu's commands that go to the text view.
-    private static let editCommands: [Command<Selector>] = [
-        Command("edit.undo", String(localized: "Undo"), "⌘Z", Selector(("undo:"))),
-        Command("edit.redo", String(localized: "Redo"), "⇧⌘Z", Selector(("redo:"))),
-        Command("edit.cut", String(localized: "Cut"), "⌘X", #selector(NSText.cut(_:))),
-        Command("edit.copy", String(localized: "Copy"), "⌘C", #selector(NSText.copy(_:))),
-        Command("edit.paste", String(localized: "Paste"), "⌘V", #selector(NSText.paste(_:))),
-        Command("edit.delete", String(localized: "Delete"), "", #selector(NSText.delete(_:))),
-        Command("edit.selectAll", String(localized: "Select All"), "⌘A", #selector(NSText.selectAll(_:))),
-        Command(
-            "edit.spelling", String(localized: "Check Spelling While Typing"), "",
-            #selector(NSTextView.toggleContinuousSpellChecking(_:))
-        ),
-        Command(
-            "edit.grammar", String(localized: "Check Grammar With Spelling"), "",
-            #selector(NSTextView.toggleGrammarChecking(_:))
-        ),
-        Command(
-            "edit.correct", String(localized: "Correct Spelling Automatically"), "",
-            #selector(NSTextView.toggleAutomaticSpellingCorrection(_:))
-        ),
-        Command(
-            "edit.spellingPanel", String(localized: "Show Spelling and Grammar"), "⌘:",
-            #selector(NSText.showGuessPanel(_:))
-        ),
-        Command("edit.checkNow", String(localized: "Check Document Now"), "⌘;", #selector(NSText.checkSpelling(_:))),
-        Command(
-            "edit.quotes", String(localized: "Smart Quotes"), "",
-            #selector(NSTextView.toggleAutomaticQuoteSubstitution(_:))
-        ),
-        Command(
-            "edit.dashes", String(localized: "Smart Dashes"), "",
-            #selector(NSTextView.toggleAutomaticDashSubstitution(_:))
-        ),
-        Command(
-            "edit.replacement", String(localized: "Text Replacement"), "",
-            #selector(NSTextView.toggleAutomaticTextReplacement(_:))
-        ),
-        Command(
-            "edit.substitutions", String(localized: "Show Substitutions"), "",
-            #selector(NSTextView.orderFrontSubstitutionsPanel(_:))
-        ),
-        Command(
-            "edit.smartPaste", String(localized: "Smart Copy/Paste"), "",
-            #selector(NSTextView.toggleSmartInsertDelete(_:))
-        ),
-        Command(
-            "edit.links", String(localized: "Smart Links"), "",
-            #selector(NSTextView.toggleAutomaticLinkDetection(_:))
-        ),
-        Command(
-            "edit.detectors", String(localized: "Data Detectors"), "",
-            #selector(NSTextView.toggleAutomaticDataDetection(_:))
-        ),
-        Command("edit.upper", String(localized: "Make Upper Case"), "", #selector(NSResponder.uppercaseWord(_:))),
-        Command("edit.lower", String(localized: "Make Lower Case"), "", #selector(NSResponder.lowercaseWord(_:))),
-        Command("edit.capitalize", String(localized: "Capitalize"), "", #selector(NSResponder.capitalizeWord(_:))),
-        Command("edit.speak", String(localized: "Start Speaking"), "", #selector(NSTextView.startSpeaking(_:))),
-        Command("edit.stopSpeaking", String(localized: "Stop Speaking"), "", #selector(NSTextView.stopSpeaking(_:))),
-        Command("edit.dictation", String(localized: "Start Dictation…"), "", Selector(("startDictation:"))),
-        Command(
-            "edit.emoji", String(localized: "Emoji & Symbols"), "⌃⌘Space",
-            #selector(NSApplication.orderFrontCharacterPalette(_:))
-        ),
-    ]
+    /// The Edit menu's commands that go to the text view, built per palette so their
+    /// resources pick up the current locale rather than the launch locale.
+    private static var editCommands: [Command<Selector>] {
+        [
+            Command("edit.undo", "Undo", "⌘Z", Selector(("undo:"))),
+            Command("edit.redo", "Redo", "⇧⌘Z", Selector(("redo:"))),
+            Command("edit.cut", "Cut", "⌘X", #selector(NSText.cut(_:))),
+            Command("edit.copy", "Copy", "⌘C", #selector(NSText.copy(_:))),
+            Command("edit.paste", "Paste", "⌘V", #selector(NSText.paste(_:))),
+            Command("edit.delete", "Delete", "", #selector(NSText.delete(_:))),
+            Command("edit.selectAll", "Select All", "⌘A", #selector(NSText.selectAll(_:))),
+            Command(
+                "edit.spelling", "Check Spelling While Typing", "",
+                #selector(NSTextView.toggleContinuousSpellChecking(_:))
+            ),
+            Command(
+                "edit.grammar", "Check Grammar With Spelling", "",
+                #selector(NSTextView.toggleGrammarChecking(_:))
+            ),
+            Command(
+                "edit.correct", "Correct Spelling Automatically", "",
+                #selector(NSTextView.toggleAutomaticSpellingCorrection(_:))
+            ),
+            Command(
+                "edit.spellingPanel", "Show Spelling and Grammar", "⌘:",
+                #selector(NSText.showGuessPanel(_:))
+            ),
+            Command("edit.checkNow", "Check Document Now", "⌘;", #selector(NSText.checkSpelling(_:))),
+            Command(
+                "edit.quotes", "Smart Quotes", "",
+                #selector(NSTextView.toggleAutomaticQuoteSubstitution(_:))
+            ),
+            Command(
+                "edit.dashes", "Smart Dashes", "",
+                #selector(NSTextView.toggleAutomaticDashSubstitution(_:))
+            ),
+            Command(
+                "edit.replacement", "Text Replacement", "",
+                #selector(NSTextView.toggleAutomaticTextReplacement(_:))
+            ),
+            Command(
+                "edit.substitutions", "Show Substitutions", "",
+                #selector(NSTextView.orderFrontSubstitutionsPanel(_:))
+            ),
+            Command(
+                "edit.smartPaste", "Smart Copy/Paste", "",
+                #selector(NSTextView.toggleSmartInsertDelete(_:))
+            ),
+            Command(
+                "edit.links", "Smart Links", "",
+                #selector(NSTextView.toggleAutomaticLinkDetection(_:))
+            ),
+            Command(
+                "edit.detectors", "Data Detectors", "",
+                #selector(NSTextView.toggleAutomaticDataDetection(_:))
+            ),
+            Command("edit.upper", "Make Upper Case", "", #selector(NSResponder.uppercaseWord(_:))),
+            Command("edit.lower", "Make Lower Case", "", #selector(NSResponder.lowercaseWord(_:))),
+            Command("edit.capitalize", "Capitalize", "", #selector(NSResponder.capitalizeWord(_:))),
+            Command("edit.speak", "Start Speaking", "", #selector(NSTextView.startSpeaking(_:))),
+            Command("edit.stopSpeaking", "Stop Speaking", "", #selector(NSTextView.stopSpeaking(_:))),
+            Command("edit.dictation", "Start Dictation…", "", Selector(("startDictation:"))),
+            Command(
+                "edit.emoji", "Emoji & Symbols", "⌃⌘Space",
+                #selector(NSApplication.orderFrontCharacterPalette(_:))
+            ),
+        ]
+    }
 
     private static func find(_ window: WindowState) -> [PaletteItem] {
         let finds: [Command<NSTextFinder.Action>] = [
-            Command("find.show", String(localized: "Find…"), "⌘F", .showFindInterface),
-            Command("find.replace", String(localized: "Find and Replace…"), "⌥⌘F", .showReplaceInterface),
-            Command("find.next", String(localized: "Find Next"), "⌘G", .nextMatch),
-            Command("find.previous", String(localized: "Find Previous"), "⇧⌘G", .previousMatch),
-            Command("find.selection", String(localized: "Use Selection for Find"), "⌘E", .setSearchString),
+            Command("find.show", "Find…", "⌘F", .showFindInterface),
+            Command("find.replace", "Find and Replace…", "⌥⌘F", .showReplaceInterface),
+            Command("find.next", "Find Next", "⌘G", .nextMatch),
+            Command("find.previous", "Find Previous", "⇧⌘G", .previousMatch),
+            Command("find.selection", "Use Selection for Find", "⌘E", .setSearchString),
         ]
         var items = finds.map { command in
             CommandPalette.item(
-                command.id, command.title, command.shortcut, icon: "magnifyingglass",
+                command.id, String(localized: command.title), command.shortcut, icon: "magnifyingglass",
                 preferences: window.preferences
             ) {
                 window.sendFindAction(command.action)
@@ -226,11 +230,11 @@ enum Incantations {
     /// A menu command: its id, menu title, shortcut, and what it sends.
     private struct Command<Action> {
         var id: String
-        var title: String
+        var title: LocalizedStringResource
         var shortcut: String
         var action: Action
 
-        init(_ id: String, _ title: String, _ shortcut: String, _ action: Action) {
+        init(_ id: String, _ title: LocalizedStringResource, _ shortcut: String, _ action: Action) {
             (self.id, self.title, self.shortcut, self.action) = (id, title, shortcut, action)
         }
     }

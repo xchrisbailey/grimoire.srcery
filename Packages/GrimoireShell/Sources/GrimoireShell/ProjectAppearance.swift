@@ -4,34 +4,39 @@ import GrimoireCore
 /// A selectable project icon represented by an SF Symbol name.
 public struct ProjectIcon: Identifiable, Hashable, Sendable {
     public let symbol: String
-    public let label: String
+    public let label: LocalizedStringResource
 
     public var id: String { symbol }
 
-    public init(symbol: String, label: String) {
+    public init(symbol: String, label: LocalizedStringResource) {
         self.symbol = symbol
         self.label = label
+    }
+
+    /// `LocalizedStringResource` isn't `Hashable`, and the symbol already identifies an icon.
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(symbol)
     }
 }
 
 /// Shared catalog of project icons for sidebar project customization.
 public enum ProjectAppearance {
     public static let icons: [ProjectIcon] = [
-        ProjectIcon(symbol: "book.closed", label: String(localized: "Closed Book")),
-        ProjectIcon(symbol: "book", label: String(localized: "Open Book")),
-        ProjectIcon(symbol: "text.book.closed", label: String(localized: "Journal")),
-        ProjectIcon(symbol: "doc.text", label: String(localized: "Document")),
-        ProjectIcon(symbol: "note.text", label: String(localized: "Notes")),
-        ProjectIcon(symbol: "folder", label: String(localized: "Folder")),
-        ProjectIcon(symbol: "bookmark", label: String(localized: "Bookmark")),
-        ProjectIcon(symbol: "pencil", label: String(localized: "Pencil")),
-        ProjectIcon(symbol: "sparkles", label: String(localized: "Sparkles")),
-        ProjectIcon(symbol: "wand.and.stars", label: String(localized: "Wand")),
-        ProjectIcon(symbol: "star", label: String(localized: "Star")),
-        ProjectIcon(symbol: "leaf", label: String(localized: "Leaf")),
-        ProjectIcon(symbol: "lightbulb", label: String(localized: "Idea")),
-        ProjectIcon(symbol: "globe", label: String(localized: "World")),
-        ProjectIcon(symbol: "tray", label: String(localized: "Inbox")),
+        ProjectIcon(symbol: "book.closed", label: LocalizedStringResource("Closed Book")),
+        ProjectIcon(symbol: "book", label: LocalizedStringResource("Open Book")),
+        ProjectIcon(symbol: "text.book.closed", label: LocalizedStringResource("Journal")),
+        ProjectIcon(symbol: "doc.text", label: LocalizedStringResource("Document")),
+        ProjectIcon(symbol: "note.text", label: LocalizedStringResource("Notes")),
+        ProjectIcon(symbol: "folder", label: LocalizedStringResource("Folder")),
+        ProjectIcon(symbol: "bookmark", label: LocalizedStringResource("Bookmark")),
+        ProjectIcon(symbol: "pencil", label: LocalizedStringResource("Pencil")),
+        ProjectIcon(symbol: "sparkles", label: LocalizedStringResource("Sparkles")),
+        ProjectIcon(symbol: "wand.and.stars", label: LocalizedStringResource("Wand")),
+        ProjectIcon(symbol: "star", label: LocalizedStringResource("Star")),
+        ProjectIcon(symbol: "leaf", label: LocalizedStringResource("Leaf")),
+        ProjectIcon(symbol: "lightbulb", label: LocalizedStringResource("Idea")),
+        ProjectIcon(symbol: "globe", label: LocalizedStringResource("World")),
+        ProjectIcon(symbol: "tray", label: LocalizedStringResource("Inbox")),
     ]
 }
 

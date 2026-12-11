@@ -34,7 +34,7 @@ struct FrontmatterSuggestionBar: View {
                 if let suggestion {
                     VStack(alignment: .leading, spacing: Space.s1) {
                         Text(suggestion.title).bedrockType(.callout).foregroundStyle(Colors.text)
-                        Text("\(suggestion.tags.joined(separator: " · ")) — \(suggestion.summary)")
+                        Text(suggestion.summaryLine)
                             .bedrockType(.caption)
                             .foregroundStyle(Colors.textMuted)
                             .lineLimit(1)

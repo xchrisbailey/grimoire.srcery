@@ -10,8 +10,13 @@ public struct CreatedDocumentOpenError: LocalizedError {
     }
 
     public var errorDescription: String? {
-        String(localized: "The document was created at \(url.path(percentEncoded: false)), but couldn’t be opened.")
-            + "\n" + String(localized: "Open that file; don’t create another copy.")
+        String(
+            localized:
+                """
+                The document was created at \(url.path(percentEncoded: false)), but couldn’t be opened.
+                Open that file; don’t create another copy.
+                """
+        )
     }
 }
 
@@ -144,8 +149,13 @@ public final class FileActions {
             creationSourceFailed = false
             creationAttemptFailed = true
             creationNotice =
-                String(localized: "The replacement was saved, but creation details are unavailable.")
-                + "\n" + failure.localizedDescription
+                String(
+                    localized:
+                        """
+                        The replacement was saved, but creation details are unavailable.
+                        \(failure.localizedDescription)
+                        """
+                )
         case .cancelled:
             break
         }
@@ -241,10 +251,14 @@ public final class FileActions {
         creationSourceFailed = true
         let ownerPath = plan.assignment.flatMap { workspace.url(for: $0.owner) }?.path(percentEncoded: false) ?? ""
         creationNotice =
-            String(localized: "Template source: \(creationSourcePath(plan))")
-            + "\n"
-            + String(localized: "Owning folder: \(ownerPath)")
-            + "\n" + failure.localizedDescription
+            String(
+                localized:
+                    """
+                    Template source: \(creationSourcePath(plan))
+                    Owning folder: \(ownerPath)
+                    \(failure.localizedDescription)
+                    """
+            )
     }
 
     func showNextAlias() {

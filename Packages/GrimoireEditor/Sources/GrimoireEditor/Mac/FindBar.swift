@@ -76,7 +76,7 @@ public struct FindBar: View {
         guard !proxy.findQuery.isEmpty else { return "" }
         guard proxy.matchCount > 0 else { return String(localized: "No matches") }
         if let current = proxy.currentMatch { return String(localized: "\(current + 1) of \(proxy.matchCount)") }
-        return String(localized: "\(proxy.matchCount) matches")
+        return CountText.matches(proxy.matchCount)
     }
 
     private func option(_ label: String, isOn: Binding<Bool>, help: String) -> some View {
