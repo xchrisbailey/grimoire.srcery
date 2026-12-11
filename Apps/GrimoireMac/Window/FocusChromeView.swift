@@ -1,47 +1,4 @@
 import AppKit
-import SwiftUI
-
-/// Mirrors the document's unsaved state onto the window, so the close button shows the
-/// standard edited dot.
-struct DocumentEditedMarker: NSViewRepresentable {
-    let isEdited: Bool
-
-    func makeNSView(context: Context) -> DocumentEditedMarkerView { DocumentEditedMarkerView() }
-
-    func updateNSView(_ view: DocumentEditedMarkerView, context: Context) {
-        view.isEdited = isEdited
-    }
-}
-
-/// Mirrors the document's unsaved state onto its window, including when the view moves to a
-/// window after SwiftUI set the state.
-final class DocumentEditedMarkerView: NSView {
-    var isEdited = false {
-        didSet { if isEdited != oldValue { apply() } }
-    }
-
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        apply()
-    }
-
-    private func apply() {
-        guard let window, window.isDocumentEdited != isEdited else { return }
-        window.isDocumentEdited = isEdited
-    }
-}
-
-/// In focus mode the title bar goes transparent and its buttons fade until the pointer
-/// comes near them.
-struct FocusChrome: NSViewRepresentable {
-    let isFocused: Bool
-
-    func makeNSView(context: Context) -> FocusChromeView { FocusChromeView() }
-
-    func updateNSView(_ view: FocusChromeView, context: Context) {
-        view.isFocused = isFocused
-    }
-}
 
 final class FocusChromeView: NSView {
     var isFocused = false {

@@ -1,6 +1,5 @@
 import Bedrock
 import GrimoireCore
-import GrimoireEditor
 import GrimoireIntelligence
 import GrimoireShell
 import SwiftUI
@@ -68,10 +67,12 @@ struct IntelligenceSettings: View {
         .scrollContentBackground(.hidden)
         .background(Colors.bg)
         #endif
-        .onAppear {
-            service.refresh()
-            project = project ?? library.projects.first?.id
-        }
+        .onAppear(perform: prepare)
+    }
+
+    private func prepare() {
+        service.refresh()
+        project = project ?? library.projects.first?.id
     }
 
     private func restoreDefaults() {

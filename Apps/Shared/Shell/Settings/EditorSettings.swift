@@ -1,6 +1,5 @@
 import Bedrock
 import GrimoireCore
-import GrimoireEditor
 import GrimoireShell
 import SwiftUI
 
@@ -114,9 +113,7 @@ struct EditorSettings: View {
                         for: preferences.wordCount, capabilities: capabilities) == .never)
             }
             Section {
-                Button("Restore Defaults") {
-                    ShellSettings.resetEditor(preferences, capabilities: capabilities)
-                }
+                Button("Restore Defaults", action: restoreDefaults)
             }
         }
         .formStyle(.grouped)
@@ -124,6 +121,10 @@ struct EditorSettings: View {
         .scrollContentBackground(.hidden)
         .background(Colors.bg)
         #endif
+    }
+
+    private func restoreDefaults() {
+        ShellSettings.resetEditor(preferences, capabilities: capabilities)
     }
 
     private func points(_ value: Double) -> Text {

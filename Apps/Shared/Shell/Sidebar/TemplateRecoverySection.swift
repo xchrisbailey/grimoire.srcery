@@ -2,11 +2,6 @@ import Bedrock
 import GrimoireCore
 import GrimoireShell
 import SwiftUI
-import UniformTypeIdentifiers
-
-#if os(macOS)
-import AppKit
-#endif
 
 struct TemplateRecoverySection: View {
     let workspace: Workspace
@@ -21,10 +16,10 @@ struct TemplateRecoverySection: View {
             ForEach(workspace.unresolvedTemplateAssignments) { assignment in
                 VStack(alignment: .leading, spacing: Space.s2) {
                     Text("Unresolved folder template assignment (inactive)")
-                    Text(path(assignment.owner)).textSelection(.enabled)
+                    Text(TemplatePathText.of(assignment.owner, in: workspace)).textSelection(.enabled)
                     switch assignment.choice {
                     case .useSource(let source):
-                        Text("Template Source: \(path(source))").textSelection(.enabled)
+                        Text("Template Source: \(TemplatePathText.of(source, in: workspace))").textSelection(.enabled)
                     case .noTemplate:
                         Text("No template")
                     }
@@ -36,58 +31,60 @@ struct TemplateRecoverySection: View {
                 .bedrockType(.callout)
                 .controlSize(.small)
             }
-            Button("Check Folder Template Assignments") {
-                workspace.refreshTemplateAssignments()
-                if let error = workspace.lastError { actions.error = error }
-            }
-            .controlSize(.small)
+            Button("Check Folder Template Assignments", action: checkAssignments)
+                .controlSize(.small)
         }
         .fileImporter(
             isPresented: $isLocatingAssignment,
             allowedContentTypes: [.folder],
             allowsMultipleSelection: false,
-            onCompletion: { result in
-                guard let assignment = locatingAssignment else { return }
-                locatingAssignment = nil
-                isLocatingAssignment = false
-                switch result {
-                case .success(let urls):
-                    guard let url = urls.first else { return }
-                    let accessing = url.startAccessingSecurityScopedResource()
-                    defer { if accessing { url.stopAccessingSecurityScopedResource() } }
-                    recover(assignment, locating: url)
-                case .failure(let error):
-                    actions.error = error
-                }
-            },
-            onCancellation: {
-                locatingAssignment = nil
-                isLocatingAssignment = false
-            }
+            onCompletion: importFolder,
+            onCancellation: cancelLocating
         )
         .alert(
             pendingRecoveryPlan?.destination == nil
                 ? String(localized: "Remove Assignment") : String(localized: "Locate Folder…"),
             item: $pendingRecoveryPlan
         ) { plan in
-            Button("Confirm") {
-                pendingRecoveryPlan = nil
-                do {
-                    try workspace.confirmTemplateRecovery(plan)
-                } catch {
-                    actions.error = error
-                }
-            }
-            Button("Cancel", role: .cancel) {
-                pendingRecoveryPlan = nil
-            }
+            Button("Confirm") { confirmRecovery(plan) }
+            Button("Cancel", role: .cancel) { pendingRecoveryPlan = nil }
         } message: { plan in
             Text(recoveryMessage(for: plan))
         }
     }
 
-    private func path(_ reference: FileReference) -> String {
-        templateRecoveryPath(reference, workspace: workspace)
+    private func checkAssignments() {
+        workspace.refreshTemplateAssignments()
+        if let error = workspace.lastError { actions.error = error }
+    }
+
+    private func importFolder(_ result: Result<[URL], any Error>) {
+        guard let assignment = locatingAssignment else { return }
+        locatingAssignment = nil
+        isLocatingAssignment = false
+        switch result {
+        case .success(let urls):
+            guard let url = urls.first else { return }
+            let accessing = url.startAccessingSecurityScopedResource()
+            defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+            recover(assignment, locating: url)
+        case .failure(let error):
+            actions.error = error
+        }
+    }
+
+    private func cancelLocating() {
+        locatingAssignment = nil
+        isLocatingAssignment = false
+    }
+
+    private func confirmRecovery(_ plan: TemplateRecoveryPlan) {
+        pendingRecoveryPlan = nil
+        do {
+            try workspace.confirmTemplateRecovery(plan)
+        } catch {
+            actions.error = error
+        }
     }
 
     private func locate(_ assignment: FolderTemplateAssignment) {
@@ -118,17 +115,11 @@ struct TemplateRecoverySection: View {
         return String(
             localized:
                 """
-                Owning folder: \(path(plan.assignment.owner))
+                Owning folder: \(TemplatePathText.of(plan.assignment.owner, in: workspace))
                 New choice location: \(newOwner)
                 This changes only this explicit choice and its inherited scope in this project. \
                 Nearer choices and separate project folders are unchanged. Template source references and files \
                 are unchanged; a broken source still needs separate repair.
                 """)
     }
-}
-
-@MainActor func templateRecoveryPath(_ reference: FileReference, workspace: Workspace) -> String {
-    if let url = workspace.url(for: reference) { return url.path(percentEncoded: false) }
-    let root = workspace.project?.root(reference.rootID)?.displayName ?? reference.rootID.uuidString
-    return root + " [" + reference.rootID.uuidString + "]/" + reference.relativePath
 }

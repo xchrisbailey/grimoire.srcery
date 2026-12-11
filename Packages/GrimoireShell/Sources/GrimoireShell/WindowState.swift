@@ -1,48 +1,8 @@
-import Foundation
 import GrimoireCore
 import GrimoireEditor
 import GrimoireIntelligence
 import Observation
 import SwiftUI
-
-/// Alt text offered for an image: still being written while `alt` is nil.
-public struct AltTextOffer: Equatable, Sendable {
-    public var image: URL
-    public var alt: String?
-
-    public init(image: URL, alt: String? = nil) {
-        self.image = image
-        self.alt = alt
-    }
-}
-
-/// An image read as markdown, waiting in a sheet to be checked and put in.
-public struct ImageMarkdownDraft: Identifiable, Equatable, Sendable {
-    public let id = UUID()
-    /// Nil while the image is still being read.
-    public var markdown: String?
-    /// The image's link, to put the markdown after; nil for the caret.
-    public var after: NSRange?
-
-    public init(markdown: String? = nil, after: NSRange? = nil) {
-        self.markdown = markdown
-        self.after = after
-    }
-}
-
-/// Identifies the open document presented in the Version Browser sheet.
-public struct VersionBrowserTarget: Identifiable, Equatable {
-    public let document: OpenDocument
-    public var id: ObjectIdentifier { ObjectIdentifier(document) }
-
-    public init(document: OpenDocument) {
-        self.document = document
-    }
-
-    public static func == (lhs: Self, rhs: Self) -> Bool {
-        lhs.id == rhs.id
-    }
-}
 
 /// Everything one window shows: its project, the open workspace, the selected file and
 /// the document being edited. One project per window, one document per window.
@@ -326,9 +286,4 @@ public final class WindowState {
             Task { await select(newValue) }
         }
     }
-}
-
-public extension FocusedValues {
-    /// The key window's state, for menu bar commands.
-    @Entry var windowState: WindowState?
 }

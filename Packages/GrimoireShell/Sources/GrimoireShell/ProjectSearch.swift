@@ -1,22 +1,6 @@
-import Foundation
 import GrimoireCore
 import GrimoireIntelligence
 import Observation
-
-/// Which mode the sidebar search field searches over: page names or page contents.
-public enum SidebarSearchScope: String, CaseIterable, Identifiable, Hashable, Sendable {
-    case pages
-    case contents
-
-    public var id: Self { self }
-
-    public var title: String {
-        switch self {
-        case .pages: String(localized: "Pages")
-        case .contents: String(localized: "Contents")
-        }
-    }
-}
 
 /// Find in Project (⇧⌘E): a query over every page in the window's project, with results
 /// listed in the sidebar by file or filtered by page name.
@@ -132,8 +116,12 @@ public final class ProjectSearch {
     private static func related(to query: String, in index: SemanticIndex?) async -> [PassageHit] {
         guard let index, query.count >= 4 else { return [] }
         let hits = await index.search(query, limit: 12)
-        return Array(
-            hits.filter { $0.score >= 0.3 && $0.passage.text.range(of: query, options: .caseInsensitive) == nil }
-                .prefix(5))
+        return Array(hits.filter { $0.score >= 0.3 && !mentions(query, in: $0.passage.text) }.prefix(5))
+    }
+
+    /// Whether a passage already says the query, matching case and accents as the search fields
+    /// do. Such a passage is in the literal results, so it isn't offered again as related.
+    static func mentions(_ query: String, in text: String) -> Bool {
+        text.localizedStandardContains(query)
     }
 }

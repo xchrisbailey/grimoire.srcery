@@ -1,6 +1,5 @@
 import Bedrock
 import GrimoireCore
-import GrimoireEditor
 import GrimoireShell
 import SwiftUI
 
@@ -42,7 +41,9 @@ struct ProjectSwitcher: View {
         } label: {
             HStack(spacing: Space.s2) {
                 Image(systemName: current?.icon ?? "book.closed")
-                    .foregroundStyle(current.map { Color.brand($0.color.brandRole) } ?? Colors.primary)
+                    .foregroundStyle(
+                        current.map { AnyShapeStyle(Color.brand($0.color.brandRole)) } ?? AnyShapeStyle(Colors.primary)
+                    )
                     .accessibilityHidden(true)
                 Text(current?.name ?? String(localized: "No Project"))
                     .bedrockType(.callout)

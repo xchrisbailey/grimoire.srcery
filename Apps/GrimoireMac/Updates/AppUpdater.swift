@@ -1,6 +1,5 @@
 import Observation
 import Sparkle
-import SwiftUI
 
 /// Wraps Sparkle's standard updater: it starts checking in the background when the
 /// app launches, and says whether the "Check for Updates…" command may run.
@@ -36,28 +35,5 @@ final class AppUpdater {
         guard canCheckForUpdates else { return }
         userCheckIsRunning = true
         controller.checkForUpdates(nil)
-    }
-}
-
-/// Hears from Sparkle when an update cycle, started by the user or not, is over.
-private final class UpdateCycleObserver: NSObject, SPUUpdaterDelegate {
-    @MainActor var onFinish: () -> Void = {}
-
-    func updater(
-        _ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck, error: (any Error)?
-    ) {
-        Task { @MainActor in onFinish() }
-    }
-}
-
-/// The "Check for Updates…" item under the About item in the app menu.
-struct UpdateCommands: Commands {
-    let updater: AppUpdater
-
-    var body: some Commands {
-        CommandGroup(after: .appInfo) {
-            Button("Check for Updates…") { updater.checkForUpdates() }
-                .disabled(!updater.canCheckForUpdates)
-        }
     }
 }

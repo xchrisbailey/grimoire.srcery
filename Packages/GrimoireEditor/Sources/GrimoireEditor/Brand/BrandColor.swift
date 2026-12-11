@@ -1,33 +1,17 @@
 import GrimoireCore
 import SwiftUI
 
-#if os(macOS)
-import AppKit
-#else
-import UIKit
-#endif
-
 extension Color {
-    /// A color for one brand role from the chosen themes, following the appearance: the
-    /// light theme in light mode, the dark theme in dark mode. `Color.brand(\.magic)`.
+    /// A colour for one brand role from the chosen themes, following the appearance the view
+    /// shows in: the light theme in light mode, the dark theme in dark mode. `Color.brand(\.magic)`.
     ///
     /// Reading it in a view's body ties the view to the theme library, so the view redraws
     /// when a theme changes.
     @MainActor
-    public static func brand(_ role: KeyPath<BrandPalette, PaletteColor>) -> Color {
+    public static func brand(_ role: KeyPath<BrandPalette, PaletteColor>) -> BrandColor {
         let themes = ThemeLibrary.shared
-        let light = themes.lightTheme.palette[keyPath: role]
-        let dark = themes.darkTheme.palette[keyPath: role]
-        #if os(macOS)
-        return Color(
-            nsColor: NSColor(name: nil) { appearance in
-                let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-                return NSColor(isDark ? dark : light)
-            })
-        #else
-        return Color(
-            uiColor: UIColor { traits in UIColor(traits.userInterfaceStyle == .dark ? dark : light) })
-        #endif
+        return BrandColor(
+            light: themes.lightTheme.palette[keyPath: role], dark: themes.darkTheme.palette[keyPath: role])
     }
 
     /// One fixed palette color, for views that render a specific theme.
@@ -36,20 +20,18 @@ extension Color {
     }
 }
 
-#if os(macOS)
-extension NSColor {
-    public convenience init(_ color: PaletteColor) {
-        self.init(
-            srgbRed: CGFloat(color.red) / 255, green: CGFloat(color.green) / 255, blue: CGFloat(color.blue) / 255,
-            alpha: 1)
+/// A brand role's light and dark palette values, resolved against the appearance the view shows
+/// in. One implementation for both apps, so neither platform converts through its own colours.
+public struct BrandColor: ShapeStyle {
+    public var light: PaletteColor
+    public var dark: PaletteColor
+
+    public init(light: PaletteColor, dark: PaletteColor) {
+        self.light = light
+        self.dark = dark
+    }
+
+    public func resolve(in environment: EnvironmentValues) -> Color {
+        Color(environment.colorScheme == .dark ? dark : light)
     }
 }
-#else
-extension UIColor {
-    public convenience init(_ color: PaletteColor) {
-        self.init(
-            red: CGFloat(color.red) / 255, green: CGFloat(color.green) / 255, blue: CGFloat(color.blue) / 255,
-            alpha: 1)
-    }
-}
-#endif

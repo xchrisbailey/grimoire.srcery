@@ -1,10 +1,8 @@
 import Bedrock
-import CoreTransferable
 import GrimoireCore
 import GrimoireEditor
 import GrimoireShell
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// The iPhone page toolbar's Share menu, offering Markdown, HTML, and paginated PDF via `ShareLink`.
 struct PhoneShareMenu: View {
@@ -18,38 +16,15 @@ struct PhoneShareMenu: View {
             let wording = window.preferences.wording
             Menu {
                 ForEach(PageExportFormat.allCases) { format in
-                    shareLink(for: format, document: document)
+                    PhoneShareLink(
+                        format: format, document: document, isDark: colorScheme == .dark,
+                        preferences: window.preferences)
                 }
             } label: {
                 Label(
                     PhonePageToolbarAction.share.title(for: window.editorMode, wording: wording),
                     systemImage: PhonePageToolbarAction.share.systemImage(
                         for: window.editorMode, wording: wording))
-            }
-        }
-    }
-
-    @ContentBuilder
-    private func shareLink(for format: PageExportFormat, document: OpenDocument) -> some View {
-        let filename = format.filename(for: document.url)
-        let preview = SharePreview(filename, image: Image(systemName: format.systemImage))
-        let makeFile = Self.makeFile(
-            for: format,
-            document: document,
-            isDark: colorScheme == .dark,
-            preferences: window.preferences)
-        switch format {
-        case .markdown:
-            ShareLink(item: SharedExportFile<MarkdownExportType>(make: makeFile), preview: preview) {
-                Label(format.title, systemImage: format.systemImage)
-            }
-        case .html:
-            ShareLink(item: SharedExportFile<HTMLExportType>(make: makeFile), preview: preview) {
-                Label(format.title, systemImage: format.systemImage)
-            }
-        case .pdf:
-            ShareLink(item: SharedExportFile<PDFExportType>(make: makeFile), preview: preview) {
-                Label(format.title, systemImage: format.systemImage)
             }
         }
     }
@@ -71,32 +46,6 @@ struct PhoneShareMenu: View {
                 isDark: isDark,
                 preferences: preferences,
                 directory: directory)
-        }
-    }
-}
-
-protocol PhoneExportContentType {
-    static var contentType: UTType { get }
-}
-
-enum MarkdownExportType: PhoneExportContentType {
-    static var contentType: UTType { UTType(filenameExtension: "md") ?? .plainText }
-}
-
-enum HTMLExportType: PhoneExportContentType {
-    static var contentType: UTType { .html }
-}
-
-enum PDFExportType: PhoneExportContentType {
-    static var contentType: UTType { .pdf }
-}
-
-struct SharedExportFile<Kind: PhoneExportContentType>: Transferable {
-    let make: @MainActor () async throws -> URL
-
-    static var transferRepresentation: some TransferRepresentation {
-        FileRepresentation(exportedContentType: Kind.contentType) { item in
-            SentTransferredFile(try await item.make())
         }
     }
 }
