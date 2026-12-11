@@ -134,6 +134,8 @@ public final class WindowState {
     @ObservationIgnored var fileModesDefaults: UserDefaults
     @ObservationIgnored let versions: VersionStore
     @ObservationIgnored let conflictVersionStore: any ConflictVersionStore
+    @ObservationIgnored public var altTextTask: Task<Void, Never>?
+    @ObservationIgnored public var imageMarkdownTask: Task<Void, Never>?
     @ObservationIgnored var openTask: Task<Void, Never>?
     @ObservationIgnored var pendingSelectionTask: Task<Void, Never>?
     @ObservationIgnored var openGeneration: UInt64 = 0

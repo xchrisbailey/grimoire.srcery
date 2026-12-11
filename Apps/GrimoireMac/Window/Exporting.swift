@@ -27,10 +27,12 @@ extension WindowState {
 
     func exportHTML() {
         guard let html = screenHTML(), let url = askWhereToSave(type: .html, extension: "html") else { return }
-        do {
-            try FileCoordination.writeSync(Data(html.utf8), to: url)
-        } catch {
-            actions.error = error
+        Task {
+            do {
+                try await FileCoordination.write(Data(html.utf8), to: url)
+            } catch {
+                actions.error = error
+            }
         }
     }
 

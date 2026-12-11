@@ -19,6 +19,8 @@ public final class AppIconController {
 
     @ObservationIgnored private let preferences: Preferences
     @ObservationIgnored private let applier: any AppIconApplying
+    @ObservationIgnored private var lastSelection: Task<Void, Never>?
+    @ObservationIgnored private var selectionGeneration = 0
 
     public init(preferences: Preferences, applier: any AppIconApplying) {
         self.preferences = preferences
@@ -27,7 +29,25 @@ public final class AppIconController {
     }
 
     /// Applies `icon` via the platform applier and persists the choice on success.
+    ///
+    /// Selections run one at a time, in the order they were asked for, so a slow earlier
+    /// change can't land after a later one and roll its selection back. The check that the
+    /// icon differs from the current one happens when the change runs, not when it's requested.
     public func select(_ icon: AppIcon) async {
+        selectionGeneration += 1
+        let generation = selectionGeneration
+        let previous = lastSelection
+        let selection = Task { @MainActor [weak self] in
+            await previous?.value
+            await self?.performSelection(icon)
+        }
+        lastSelection = selection
+        await selection.value
+        // Release the finished chain once no later selection is waiting on it.
+        if generation == selectionGeneration { lastSelection = nil }
+    }
+
+    private func performSelection(_ icon: AppIcon) async {
         guard icon != selectedIcon else { return }
         let previous = selectedIcon
         lastError = nil

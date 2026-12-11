@@ -44,11 +44,13 @@ extension MarkdownTextView {
         let frame = fragment.layoutFragmentFrame
         let size = LineDecoration.checkboxSize
         let box = CGRect(
-            x: padding + indent - 8,
-            y: frame.minY + fragment.firstLineCenterY - size / 2 - 8,
-            width: size + 16,
-            height: size + 16)
-        guard box.contains(containerPoint), let range = fragment.textElement?.elementRange else { return nil }
+            x: padding + indent,
+            y: frame.minY + fragment.firstLineCenterY - size / 2,
+            width: size,
+            height: size)
+        let target = LineDecoration.taskHitTarget(
+            around: box, in: CGRect(origin: .zero, size: textContainer.size))
+        guard target.contains(containerPoint), let range = fragment.textElement?.elementRange else { return nil }
         return storage.offset(from: storage.documentRange.location, to: range.location)
     }
 

@@ -8,6 +8,7 @@ struct AppIconPickerSection: View {
     @Environment(AppIconController.self) private var controller
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @State private var requestedIcon: AppIcon?
 
     private var prefersTwoColumnGrid: Bool {
         dynamicTypeSize.isAccessibilitySize
@@ -41,6 +42,11 @@ struct AppIconPickerSection: View {
         } message: { message in
             Text(message)
         }
+        .task(id: requestedIcon) {
+            guard let requestedIcon else { return }
+            await controller.select(requestedIcon)
+            if self.requestedIcon == requestedIcon { self.requestedIcon = nil }
+        }
     }
 
     private func grid(columns: Int) -> some View {
@@ -50,10 +56,9 @@ struct AppIconPickerSection: View {
             onSelect: select)
     }
 
+    /// Taps only record the latest choice; one task runs it, so rapid taps can't overlap.
     private func select(_ icon: AppIcon) {
-        Task {
-            await controller.select(icon)
-        }
+        requestedIcon = icon
     }
 }
 

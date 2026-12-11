@@ -168,7 +168,6 @@ struct VersionBrowser: View {
         }
         .padding(.vertical, Space.s1)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(entry.title), \(entry.detail), \(entry.summary)")
     }
 
     private func reasonBadge(_ text: String) -> some View {

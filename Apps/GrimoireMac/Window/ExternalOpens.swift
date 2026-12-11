@@ -29,6 +29,7 @@ final class ExternalOpens {
     /// windows hold off restoring until then.
     private var hasLaunched = false
     private var afterLaunch: [() -> Void] = []
+    private var launchWaiters: [CheckedContinuation<Void, Never>] = []
     private var windows: [WeakWindow] = []
     private var pending = PendingOpens()
     private var blockedWindows: [WindowState] = []
@@ -110,14 +111,6 @@ final class ExternalOpens {
     /// Runs `work` once the app has finished launching, and at once if it has.
     func whenLaunched(_ work: @escaping () -> Void) {
         if hasLaunched { work() } else { afterLaunch.append(work) }
-    }
-
-    func finishLaunching() {
-        hasLaunched = true
-        let waiting = afterLaunch
-        afterLaunch = []
-        for work in waiting { work() }
-        requestWindows()
     }
 
     func open(_ urls: [URL]) {
@@ -304,6 +297,27 @@ final class ExternalOpens {
     private func requestWindows() {
         guard hasLaunched, let openWindow else { return }
         for _ in 0..<pending.windowsToRequest() { openWindow() }
+    }
+}
+
+extension ExternalOpens {
+    /// Suspends until the app has finished launching, returning at once if it already has.
+    func waitForLaunch() async {
+        guard !hasLaunched else { return }
+        await withCheckedContinuation { continuation in
+            launchWaiters.append(continuation)
+        }
+    }
+
+    func finishLaunching() {
+        hasLaunched = true
+        let waiters = launchWaiters
+        launchWaiters = []
+        for waiter in waiters { waiter.resume() }
+        let waiting = afterLaunch
+        afterLaunch = []
+        for work in waiting { work() }
+        requestWindows()
     }
 }
 

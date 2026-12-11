@@ -93,38 +93,39 @@ struct SidebarView: View {
         }
     }
 
-    /// Looks like a search field, as in the brand mockup; opens Open Quickly.
+    /// Looks like a search field, as in the brand mockup; opens Open Quickly. "Ask your
+    /// project" sits beside it rather than over it, so VoiceOver reaches both.
     private var summonField: some View {
-        Button {
-            window.showPalette(.summon)
-        } label: {
-            HStack(spacing: Space.s2) {
-                Image(systemName: "magnifyingglass")
-                Text(Phrase.openPage.text(in: window.wording))
-                Spacer()
-                Text(verbatim: "⌘P").bedrockType(.caption)
+        HStack(spacing: Space.s1) {
+            Button {
+                window.showPalette(.summon)
+            } label: {
+                HStack(spacing: Space.s2) {
+                    Image(systemName: "magnifyingglass")
+                        .accessibilityHidden(true)
+                    Text(Phrase.openPage.text(in: window.wording))
+                    Spacer()
+                    Text(verbatim: "⌘P").bedrockType(.caption)
+                }
+                .bedrockType(.callout)
+                .foregroundStyle(Colors.textMuted)
+                .padding(.horizontal, Space.s3)
+                .padding(.vertical, Space.s1)
+                .background(Colors.bgSubtle, in: .rect(cornerRadius: Radius.sm))
+                .overlay { RoundedRectangle(cornerRadius: Radius.sm).strokeBorder(Colors.border) }
+                .contentShape(.rect)
             }
-            .bedrockType(.callout)
-            .foregroundStyle(Colors.textMuted)
-            .padding(.horizontal, Space.s3)
-            .padding(.vertical, Space.s1)
-            .background(Colors.bgSubtle, in: .rect(cornerRadius: Radius.sm))
-            .overlay { RoundedRectangle(cornerRadius: Radius.sm).strokeBorder(Colors.border) }
-            .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-        .help(Text("Open a page by name (⌘P)"))
-        .overlay(alignment: .trailing) {
+            .buttonStyle(.plain)
+            .help(Text("Open a page by name (⌘P)"))
             if IntelligenceService.shared.isAvailable(for: window.project) {
                 Button {
                     window.showAsk()
                 } label: {
-                    Image(systemName: "sparkles")
+                    Label("Ask your project", systemImage: "sparkles")
+                        .labelStyle(.iconOnly)
                         .foregroundStyle(Colors.primary)
-                        .accessibilityLabel(Text("Ask your project"))
                 }
                 .buttonStyle(.plain)
-                .padding(.trailing, Space.s10)
                 .help(Text("Ask your project (⇧⌘A)"))
             }
         }
@@ -166,8 +167,8 @@ struct SidebarView: View {
             #if os(macOS)
             Spacer()
             SettingsLink {
-                Image(systemName: "gearshape")
-                    .accessibilityLabel(Text("Settings"))
+                Label("Settings", systemImage: "gearshape")
+                    .labelStyle(.iconOnly)
             }
             .buttonStyle(.plain)
             .foregroundStyle(Colors.textMuted)

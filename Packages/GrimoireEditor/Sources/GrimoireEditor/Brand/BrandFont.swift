@@ -1,6 +1,5 @@
 import CoreText
 import Foundation
-import SwiftUI
 
 /// Geist and Geist Mono, the brand's two families, and the type scale from the brand book.
 public enum BrandFont {
@@ -59,6 +58,7 @@ public enum BrandFont {
 
     /// The upright variable fonts, as loaded by `register(fontURLs:)`.
     private nonisolated(unsafe) static var variableFonts: [String: CTFontDescriptor] = [:]
+    private nonisolated(unsafe) static var registered: [URL] = []
     private static let lock = NSLock()
 
     /// Registers the bundled fonts for this process. Call once at launch with the bundle
@@ -72,7 +72,7 @@ public enum BrandFont {
     public static func register(fontURLs: [URL]) -> Bool {
         let urls = fontURLs.filter { $0.lastPathComponent.hasPrefix("Geist") }
         guard !urls.isEmpty else { return false }
-        lock.withLock { registeredFontURLs = urls }
+        lock.withLock { registered = urls }
         CTFontManagerRegisterFontURLs(urls as CFArray, .process, true, nil)
         lock.withLock {
             for url in urls where !url.lastPathComponent.contains("Italic") {
@@ -178,8 +178,11 @@ public enum BrandFont {
         return CTFontCreateCopyWithAttributes(font, size, &skew, nil)
     }
 
-    /// The font files registered, for embedding in exported pages.
-    public private(set) nonisolated(unsafe) static var registeredFontURLs: [URL] = []
+    /// The font files registered, for embedding in exported pages. Read under the same lock
+    /// that `register(fontURLs:)` writes them with, so exports can run off the main actor.
+    public static var registeredFontURLs: [URL] {
+        lock.withLock { registered }
+    }
 
     /// Whether `family` is available on this device (either the bundled Geist/Geist Mono or
     /// an installed system font).
@@ -195,22 +198,5 @@ public enum BrandFont {
     /// Whether Geist and Geist Mono have been registered.
     public static var isRegistered: Bool {
         lock.withLock { variableFonts[family] != nil && variableFonts[monoFamily] != nil }
-    }
-}
-
-extension Font {
-    /// A brand font for `style`: `Font.brand(.body)`.
-    public static func brand(_ style: BrandFont.Style) -> Font {
-        Font(BrandFont.ctFont(style))
-    }
-}
-
-extension View {
-    /// Applies a brand font with its tracking and line spacing.
-    public func brandFont(_ style: BrandFont.Style) -> some View {
-        let extraLeading = style.lineHeight.map { ($0 - 1.2) * style.size } ?? 0
-        return font(.brand(style))
-            .tracking(style.tracking * style.size)
-            .lineSpacing(max(0, extraLeading))
     }
 }
