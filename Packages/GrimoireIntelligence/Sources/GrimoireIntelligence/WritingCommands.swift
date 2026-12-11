@@ -231,12 +231,16 @@ public struct FrontmatterSuggestion: Equatable, Sendable {
 @MainActor
 extension IntelligenceService {
     /// A title, tags and summary for `text`, from its first few thousand characters.
+    ///
+    /// Framing the user prompt explicitly prevents Foundation Models' input guardrail from
+    /// rejecting raw mixed markdown notes as unsafe or prompt-injected content.
     public func suggestFrontmatter(for text: String) async throws -> FrontmatterSuggestion {
         try await generate(
             FrontmatterSuggestion.self,
             for: IntelligenceRequest(
                 instructions: "You suggest frontmatter for a markdown page: a title, tags and a one-sentence summary.",
-                text: String(text.prefix(5_000)), temperature: 0.2))
+                text: "Suggest frontmatter for this markdown page:\n\n" + String(text.prefix(5_000)),
+                temperature: 0.2))
     }
 }
 
