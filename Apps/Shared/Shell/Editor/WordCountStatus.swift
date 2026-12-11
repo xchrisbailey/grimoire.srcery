@@ -9,8 +9,9 @@ struct WordCountStatus: View {
     let wordsPerMinute: Double
     let inFocusMode: Bool
 
-    /// Counted once per page edit rather than on every render.
+    /// Counted off the typing path, a moment after the last edit.
     @State private var words = 0
+    @State private var hasCounted = false
 
     var body: some View {
         HStack(spacing: Space.s4) {
@@ -25,21 +26,23 @@ struct WordCountStatus: View {
         .glassEffect(inFocusMode ? .identity : .regular, in: .capsule)
         .padding(.bottom, inFocusMode ? Space.s5 : Space.s3)
         .allowsHitTesting(false)
-        .onChange(of: text, initial: true) {
-            words = Self.countWords(in: text)
+        .task(id: text) {
+            // The page's first count shows straight away; later ones wait for a pause in
+            // typing and count off the main actor, so a long page never stalls a keystroke.
+            if hasCounted {
+                try? await Task.sleep(for: .milliseconds(150))
+                guard !Task.isCancelled else { return }
+            }
+            let counted = await Task.detached(priority: .utility) {
+                Self.countWords(in: text)
+            }.value
+            guard !Task.isCancelled else { return }
+            words = counted
+            hasCounted = true
         }
     }
 
-    private static func countWords(in text: String) -> Int {
+    private nonisolated static func countWords(in text: String) -> Int {
         text.split { $0.isWhitespace || $0.isNewline }.count { $0.contains { $0.isLetter || $0.isNumber } }
     }
-}
-
-/// What went wrong saving `name`, for the banner above the editor and the alert that offers to discard.
-func saveFailureMessage(_ error: Error, name: String) -> String {
-    let code = (error as? CocoaError)?.code
-    if code == .fileWriteNoPermission || code == .fileWriteVolumeReadOnly {
-        return String(localized: "Couldn't save \(name). The folder is read-only.")
-    }
-    return String(localized: "Couldn't save \(name). \(error.localizedDescription)")
 }

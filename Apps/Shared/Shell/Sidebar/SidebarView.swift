@@ -111,6 +111,7 @@ struct SidebarView: View {
                 library: ProjectLibrary(
                     store: ProjectStore(fileURL: URL(filePath: "/tmp/grimoire-preview.json")))))
     }
+    .environment(Preferences.shared)
     .environment(\.colorScheme, .light)
 }
 
@@ -121,5 +122,6 @@ struct SidebarView: View {
                 library: ProjectLibrary(
                     store: ProjectStore(fileURL: URL(filePath: "/tmp/grimoire-preview.json")))))
     }
+    .environment(Preferences.shared)
     .environment(\.colorScheme, .dark)
 }
