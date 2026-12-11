@@ -285,10 +285,11 @@ public extension WindowState {
     }
 
     func moveDeferredDocuments(from: URL, to: URL) {
-        let prefix = from.standardizedFileURL.path + "/"
+        let fromPath = from.standardizedFileURL.path(percentEncoded: false)
+        let prefix = fromPath.hasSuffix("/") ? fromPath : fromPath + "/"
         for index in deferredDocuments.indices {
-            let path = deferredDocuments[index].url.standardizedFileURL.path
-            if path == from.standardizedFileURL.path {
+            let path = deferredDocuments[index].url.standardizedFileURL.path(percentEncoded: false)
+            if path == fromPath {
                 deferredDocuments[index].url = to
             } else if path.hasPrefix(prefix) {
                 deferredDocuments[index].url = to.appending(path: String(path.dropFirst(prefix.count)))

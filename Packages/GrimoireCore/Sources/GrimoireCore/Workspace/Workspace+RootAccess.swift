@@ -1,6 +1,6 @@
 import Foundation
 
-public struct RootAccessPlan {
+public struct RootAccessPlan: Equatable {
     public let root: FolderRoot
     public let destination: URL
     /// Includes both owned choices and choices elsewhere that reference sources in this binding.

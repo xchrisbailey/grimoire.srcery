@@ -7,7 +7,7 @@ import SwiftUI
 /// repetition, weak verbs and piles of adjectives.
 struct SyntaxHighlightSettings: View {
     @Bindable var preferences: Preferences
-    @State private var themes = ThemeLibrary.shared
+    @Environment(ThemeLibrary.self) private var themes
     @Environment(\.colorScheme) private var colorScheme
 
     var body: some View {

@@ -18,7 +18,7 @@ struct TemplateRecoverySection: View {
 
     var body: some View {
         Section("Content Templates") {
-            ForEach(workspace.unresolvedTemplateAssignments, id: \.owner) { assignment in
+            ForEach(workspace.unresolvedTemplateAssignments) { assignment in
                 VStack(alignment: .leading, spacing: Space.s2) {
                     Text("Unresolved folder template assignment (inactive)")
                     Text(path(assignment.owner)).textSelection(.enabled)

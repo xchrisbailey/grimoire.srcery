@@ -8,13 +8,14 @@ import SwiftUI
 /// Settings › Intelligence: whether the on-device AI features are on, whether long pages may
 /// use Private Cloud Compute, and which projects keep them off.
 struct IntelligenceSettings: View {
-    @State private var preferences = Preferences.shared
-    @State private var service = IntelligenceService.shared
+    @Environment(Preferences.self) private var preferences
+    @Environment(IntelligenceService.self) private var service
     @Environment(ProjectLibrary.self) private var library
     @State private var project: Project.ID?
     private let capabilities = PlatformSettingsCapabilities.current
 
     var body: some View {
+        @Bindable var preferences = preferences
         Form {
             Section {
                 LabeledContent("Status") {

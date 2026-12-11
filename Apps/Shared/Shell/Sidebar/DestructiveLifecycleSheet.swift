@@ -8,7 +8,7 @@ struct DestructiveLifecycleSheet: View {
     @Bindable var actions: FileActions
     let workspace: Workspace?
 
-    @State private var preferences = Preferences.shared
+    @Environment(Preferences.self) private var preferences
 
     var body: some View {
         #if os(iOS)
@@ -23,7 +23,7 @@ struct DestructiveLifecycleSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.s4) {
-                    Text(plan.item.path)
+                    Text(plan.item.path(percentEncoded: false))
                         .bedrockType(.callout)
                         .foregroundStyle(Colors.text)
                         .textSelection(.enabled)
@@ -68,7 +68,7 @@ struct DestructiveLifecycleSheet: View {
     private var macOSBody: some View {
         VStack(alignment: .leading, spacing: Space.s4) {
             Text(title).bedrockType(.title3)
-            Text(plan.item.path).textSelection(.enabled)
+            Text(plan.item.path(percentEncoded: false)).textSelection(.enabled)
             Text(explanation)
             ScrollView {
                 affectedAssignments
@@ -92,7 +92,7 @@ struct DestructiveLifecycleSheet: View {
         VStack(alignment: .leading, spacing: Space.s2) {
             if !plan.removedChoices.isEmpty {
                 Text("Choices to remove").bedrockType(.title3)
-                ForEach(plan.removedChoices, id: \.owner) { assignment in
+                ForEach(plan.removedChoices) { assignment in
                     Text(referencePath(assignment.owner))
                         .bedrockType(.callout)
                     switch assignment.choice {
@@ -109,7 +109,7 @@ struct DestructiveLifecycleSheet: View {
             }
             if !plan.brokenDependencies.isEmpty {
                 Text("Remaining assignments with broken sources").bedrockType(.title3)
-                ForEach(plan.brokenDependencies, id: \.owner) { assignment in
+                ForEach(plan.brokenDependencies) { assignment in
                     Text(referencePath(assignment.owner))
                         .bedrockType(.callout)
                     if case .useSource(let source) = assignment.choice {
@@ -132,7 +132,8 @@ struct DestructiveLifecycleSheet: View {
     }
 
     private func referencePath(_ reference: FileReference) -> String {
-        workspace?.url(for: reference)?.path ?? "[" + reference.rootID.uuidString + "]/" + reference.relativePath
+        let fallback = "[" + reference.rootID.uuidString + "]/" + reference.relativePath
+        return workspace?.url(for: reference)?.path(percentEncoded: false) ?? fallback
     }
 
     private var title: String {

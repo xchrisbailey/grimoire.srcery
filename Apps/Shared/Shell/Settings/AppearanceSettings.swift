@@ -13,9 +13,9 @@ import AppKit
 /// themes borrowed from VS Code.
 struct AppearanceSettings: View {
     @Environment(AppIconController.self) private var appIconController
+    @Environment(Preferences.self) private var preferences
+    @Environment(ThemeLibrary.self) private var themes
     @Environment(\.colorScheme) private var colorScheme
-    @State private var themes = ThemeLibrary.shared
-    @State private var preferences = Preferences.shared
     @State private var isDropTargeted = false
     @State private var importError: ImportFailure?
     @State private var removing: ThemeFamily?
@@ -125,7 +125,7 @@ struct AppearanceSettings: View {
         VStack(alignment: .leading, spacing: Space.s2) {
             Text("Wording")
                 .bedrockType(.title3)
-            Toggle("Use magic wording", isOn: $preferences.usesMagicWording)
+            Toggle("Use magic wording", isOn: Bindable(preferences).usesMagicWording)
             Text(
                 // swiftlint:disable:next line_length
                 "Names features in fantasy terms: Incantations for the command palette, Spells for the block menu, Summon to open a page. Only the names change."
@@ -217,6 +217,8 @@ struct AppearanceSettings: View {
         .tint(Colors.primary)
         .bedrockFontSet(.geist)
         .environment(PreviewAppIconApplier.makeController())
+        .environment(Preferences.shared)
+        .environment(ThemeLibrary.shared)
         .environment(\.colorScheme, .light)
 }
 
@@ -226,5 +228,7 @@ struct AppearanceSettings: View {
         .tint(Colors.primary)
         .bedrockFontSet(.geist)
         .environment(PreviewAppIconApplier.makeController(selectedIcon: .linenTome))
+        .environment(Preferences.shared)
+        .environment(ThemeLibrary.shared)
         .environment(\.colorScheme, .dark)
 }

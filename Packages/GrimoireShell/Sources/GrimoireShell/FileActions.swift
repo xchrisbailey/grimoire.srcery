@@ -10,8 +10,19 @@ public struct CreatedDocumentOpenError: LocalizedError {
     }
 
     public var errorDescription: String? {
-        String(localized: "The document was created at \(url.path), but couldn’t be opened.")
+        String(localized: "The document was created at \(url.path(percentEncoded: false)), but couldn’t be opened.")
             + "\n" + String(localized: "Open that file; don’t create another copy.")
+    }
+}
+
+/// A project folder awaiting an alias prompt, with the name it had when the prompt opened.
+public struct AliasPrompt: Equatable, Sendable {
+    public var id: FolderRoot.ID
+    public var name: String
+
+    public init(id: FolderRoot.ID, name: String) {
+        self.id = id
+        self.name = name
     }
 }
 
@@ -26,7 +37,7 @@ public final class FileActions {
     }
     public var newName = ""
     /// The project folder being given an alias, and the name it had when the prompt opened.
-    public var aliasing: (id: FolderRoot.ID, name: String)?
+    public var aliasing: AliasPrompt?
     public var isAliasing: Bool {
         get { aliasing != nil }
         set { if !newValue { aliasDismissed() } }
@@ -53,10 +64,10 @@ public final class FileActions {
     public var creationNotice: String?
     public var creationSourceFailed = false
     public var creationAttemptFailed = false
-    private var pendingHandoff: PublishedDocument?
-    private var pendingTemplateEdit: URL?
+    @ObservationIgnored private var pendingHandoff: PublishedDocument?
+    @ObservationIgnored private var pendingTemplateEdit: URL?
     /// Folders still to be offered an alias after this one, from binding several at once.
-    var aliasQueue: [(id: FolderRoot.ID, name: String)] = []
+    @ObservationIgnored var aliasQueue: [AliasPrompt] = []
     private let preferences: Preferences
 
     /// Called after a page is conjured, so the window can open it.
@@ -201,7 +212,7 @@ public final class FileActions {
     }
 
     private func creationSourcePath(_ plan: DocumentCreationPlan) -> String {
-        if let url = plan.source { return url.path }
+        if let url = plan.source { return url.path(percentEncoded: false) }
         if case .useSource(let reference) = plan.assignment?.choice {
             return "[" + reference.rootID.uuidString + "]/" + reference.relativePath
         }
@@ -228,11 +239,11 @@ public final class FileActions {
         creationPlan = plan
         if !creationNameEdited { creationStem = plan.suggestedStem }
         creationSourceFailed = true
+        let ownerPath = plan.assignment.flatMap { workspace.url(for: $0.owner) }?.path(percentEncoded: false) ?? ""
         creationNotice =
             String(localized: "Template source: \(creationSourcePath(plan))")
             + "\n"
-            + String(
-                localized: "Owning folder: \(plan.assignment.flatMap { workspace.url(for: $0.owner) }?.path ?? "")")
+            + String(localized: "Owning folder: \(ownerPath)")
             + "\n" + failure.localizedDescription
     }
 

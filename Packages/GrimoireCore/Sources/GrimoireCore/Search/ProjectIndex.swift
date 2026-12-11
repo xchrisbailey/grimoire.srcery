@@ -22,7 +22,7 @@ public struct IndexedDocument: Identifiable, Hashable, Sendable {
 }
 
 /// One match in a file, with its line for showing in results.
-public struct LineMatch: Hashable, Sendable {
+public struct LineMatch: Hashable, Identifiable, Sendable {
     /// The match in the whole file (UTF-16).
     public var range: NSRange
     /// 1-based line number.
@@ -31,6 +31,9 @@ public struct LineMatch: Hashable, Sendable {
     public var preview: String
     /// The match inside `preview`.
     public var previewRange: NSRange
+
+    /// A match is unique within its file by where it is.
+    public var id: NSRange { range }
 }
 
 /// A document the index has read, with when it last changed and its text.

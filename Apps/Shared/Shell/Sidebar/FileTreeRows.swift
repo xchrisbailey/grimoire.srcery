@@ -14,7 +14,7 @@ struct RootHeader: View {
     let actions: FileActions
     let regrant: () -> Void
 
-    @State private var preferences = Preferences.shared
+    @Environment(Preferences.self) private var preferences
 
     var body: some View {
         HStack(spacing: Space.s2) {
@@ -166,7 +166,7 @@ private struct FolderRow: View {
     let workspace: Workspace
     let actions: FileActions
 
-    @State private var preferences = Preferences.shared
+    @Environment(Preferences.self) private var preferences
 
     var body: some View {
         Label {
@@ -209,7 +209,7 @@ private struct DocumentRow: View {
     let actions: FileActions
     var onBrowseVersions: ((URL) -> Void)?
 
-    @State private var preferences = Preferences.shared
+    @Environment(Preferences.self) private var preferences
 
     var body: some View {
         HStack(spacing: Space.s2) {
@@ -264,7 +264,7 @@ private struct FolderMenu: View {
     let workspace: Workspace
     let actions: FileActions
 
-    @State private var preferences = Preferences.shared
+    @Environment(Preferences.self) private var preferences
 
     var body: some View {
         Button(Phrase.newPage.text(in: preferences.wording)) {
@@ -286,7 +286,7 @@ private struct ItemMenu: View {
     let actions: FileActions
     var onBrowseVersions: ((URL) -> Void)?
 
-    @State private var preferences = Preferences.shared
+    @Environment(Preferences.self) private var preferences
 
     var body: some View {
         Button("Rename…") { actions.startRename(url) }

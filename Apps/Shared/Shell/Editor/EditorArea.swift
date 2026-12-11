@@ -8,7 +8,7 @@ import SwiftUI
 struct EditorArea: View {
     let window: WindowState
 
-    @State private var preferences = Preferences.shared
+    @Environment(Preferences.self) private var preferences
 
     var body: some View {
         VStack(spacing: 0) {
@@ -113,7 +113,7 @@ struct EditorArea: View {
 private struct DocumentEditor: View {
     @Bindable var document: OpenDocument
     let window: WindowState
-    @State private var preferences = Preferences.shared
+    @Environment(Preferences.self) private var preferences
 
     var body: some View {
         let editor = MarkdownEditor(

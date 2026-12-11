@@ -206,7 +206,7 @@ struct PhoneVersionsTests {
         defer { window.cleanup() }
 
         _ = VersionBrowser(document: document, editor: window.editor)
-        _ = PhoneSplitView(controller: controller, window: window)
+        _ = PhoneSplitView(controller: controller, discardPrompt: PhoneDiscardPrompt(), window: window)
     }
 }
 

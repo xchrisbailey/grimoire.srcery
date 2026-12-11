@@ -13,7 +13,7 @@ struct FrontmatterSuggestionBar: View {
 
     @State private var suggestion: FrontmatterSuggestion?
     @State private var isWorking = false
-    @State private var preferences = Preferences.shared
+    @Environment(Preferences.self) private var preferences
     @AppStorage("grimoire.dismissedFrontmatter") private var dismissed = ""
 
     private var dismissedPaths: Set<String> { Set(dismissed.split(separator: "\n").map(String.init)) }

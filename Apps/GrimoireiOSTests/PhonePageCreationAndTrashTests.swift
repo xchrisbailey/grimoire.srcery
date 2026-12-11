@@ -15,7 +15,8 @@ struct PhonePageCreationAndTrashTests {
         let existing = try scratch.file("Notes/Chapters/one.md", "# One")
 
         let prefs = Preferences(defaults: PageTestDefaults())
-        let (controller, window) = try await makeWindow(scratch: scratch, folder: folder, preferences: prefs)
+        let fixture = try await makeWindow(scratch: scratch, folder: folder, preferences: prefs)
+        let window = fixture.window
         defer { window.cleanup() }
 
         window.newFile()
@@ -40,7 +41,7 @@ struct PhonePageCreationAndTrashTests {
         #expect(Phrase.moveToTrashItem.text(in: prefs.wording) == "Banish…")
 
         _ = SidebarView(window: window)
-        _ = PhoneSplitView(controller: controller, window: window)
+        _ = PhoneSplitView(controller: fixture.controller, discardPrompt: fixture.discardPrompt, window: window)
     }
 
     @Test func newPageInFolderWithTemplateAssignmentExpandsPlaceholders() async throws {
@@ -50,7 +51,7 @@ struct PhonePageCreationAndTrashTests {
         let daily = try scratch.file("Notes/Templates/daily.md", "# {title}\nFile: {filename}\n")
         let seed = try scratch.file("Notes/Journal/seed.md", "Seed")
 
-        let (_, window) = try await makeWindow(scratch: scratch, folder: folder)
+        let window = try await makeWindow(scratch: scratch, folder: folder).window
         defer { window.cleanup() }
 
         let workspace = try #require(window.workspace)
@@ -83,7 +84,7 @@ struct PhonePageCreationAndTrashTests {
         let fallback = try scratch.file("Notes/Templates/fallback.md", "## {title}\nRecovered\n")
         let seed = try scratch.file("Notes/Journal/seed.md", "Seed")
 
-        let (_, window) = try await makeWindow(scratch: scratch, folder: folder)
+        let window = try await makeWindow(scratch: scratch, folder: folder).window
         defer { window.cleanup() }
 
         let workspace = try #require(window.workspace)
@@ -126,8 +127,9 @@ struct PhonePageCreationAndTrashTests {
         let two = try scratch.file("Notes/two.md", "second")
         let versionsURL = scratch.url.appending(path: "versions", directoryHint: .isDirectory)
 
-        let (controller, window) = try await makeWindow(
-            scratch: scratch, folder: folder, versionsURL: versionsURL)
+        let fixture = try await makeWindow(scratch: scratch, folder: folder, versionsURL: versionsURL)
+        let window = fixture.window
+        let discardPrompt = fixture.discardPrompt
         defer { window.cleanup() }
 
         #expect(await window.select(one))
@@ -137,18 +139,18 @@ struct PhonePageCreationAndTrashTests {
         await window.document?.checkDisk()
 
         let keepTask = Task { await window.select(two) }
-        try await waitUntil { controller.discardPrompt.current != nil }
-        if case .refusal(.conflict, name: "one.md") = controller.discardPrompt.current?.kind {
+        try await waitUntil { discardPrompt.current != nil }
+        if case .refusal(.conflict, name: "one.md") = discardPrompt.current?.kind {
         } else {
             Issue.record("Expected conflict discard prompt for one.md")
         }
-        controller.discardPrompt.resolve(false)
+        discardPrompt.resolve(false)
         #expect(await !keepTask.value)
         #expect(window.refusedSelections == 1)
 
         let discardTask = Task { await window.select(two) }
-        try await waitUntil { controller.discardPrompt.current != nil }
-        controller.discardPrompt.resolve(true)
+        try await waitUntil { discardPrompt.current != nil }
+        discardPrompt.resolve(true)
         #expect(await discardTask.value)
         await window.waitForOpen()
         #expect(window.document?.url.standardizedFileURL == two.standardizedFileURL)
@@ -162,7 +164,9 @@ struct PhonePageCreationAndTrashTests {
         let two = try scratch.file("Notes/two.md", "second")
         let blocker = try scratch.file("not-a-directory", "blocker")
 
-        let (controller, window) = try await makeWindow(scratch: scratch, folder: folder, versionsURL: blocker)
+        let fixture = try await makeWindow(scratch: scratch, folder: folder, versionsURL: blocker)
+        let window = fixture.window
+        let discardPrompt = fixture.discardPrompt
         defer { window.cleanup() }
 
         #expect(await window.select(one))
@@ -172,24 +176,24 @@ struct PhonePageCreationAndTrashTests {
         await window.document?.checkDisk()
 
         let refuseLoss = Task { await window.select(two) }
-        try await waitUntil { controller.discardPrompt.current != nil }
-        controller.discardPrompt.resolve(true)
+        try await waitUntil { discardPrompt.current != nil }
+        discardPrompt.resolve(true)
         try await waitUntil {
-            if case .loss(name: "one.md") = controller.discardPrompt.current?.kind { return true }
+            if case .loss(name: "one.md") = discardPrompt.current?.kind { return true }
             return false
         }
-        controller.discardPrompt.resolve(false)
+        discardPrompt.resolve(false)
         #expect(await !refuseLoss.value)
         #expect(window.document?.text == "unsaved loss")
 
         let confirmLoss = Task { await window.select(two) }
-        try await waitUntil { controller.discardPrompt.current != nil }
-        controller.discardPrompt.resolve(true)
+        try await waitUntil { discardPrompt.current != nil }
+        discardPrompt.resolve(true)
         try await waitUntil {
-            if case .loss(name: "one.md") = controller.discardPrompt.current?.kind { return true }
+            if case .loss(name: "one.md") = discardPrompt.current?.kind { return true }
             return false
         }
-        controller.discardPrompt.resolve(true)
+        discardPrompt.resolve(true)
         #expect(await confirmLoss.value)
         await window.waitForOpen()
         #expect(window.document?.url.standardizedFileURL == two.standardizedFileURL)
@@ -203,7 +207,7 @@ struct PhonePageCreationAndTrashTests {
         let doomed = try scratch.file("Notes/doomed.md", "Initial")
         let subPage = try scratch.file("Notes/Sub/inside.md", "Inside")
 
-        let (_, window) = try await makeWindow(scratch: scratch, folder: folder)
+        let window = try await makeWindow(scratch: scratch, folder: folder).window
         defer { window.cleanup() }
 
         let workspace = try #require(window.workspace)
@@ -256,12 +260,18 @@ struct PhonePageCreationAndTrashTests {
         }
     }
 
+    private struct PageWindow {
+        let controller: PhoneLibraryController
+        let window: WindowState
+        let discardPrompt: PhoneDiscardPrompt
+    }
+
     private func makeWindow(
         scratch: PageTestScratch,
         folder: URL,
         preferences: Preferences = Preferences(defaults: PageTestDefaults()),
         versionsURL: URL? = nil
-    ) async throws -> (PhoneLibraryController, WindowState) {
+    ) async throws -> PageWindow {
         let versions = VersionStore(
             folder: versionsURL ?? scratch.url.appending(path: "versions", directoryHint: .isDirectory))
         let controller = PhoneLibraryController(
@@ -269,12 +279,13 @@ struct PhonePageCreationAndTrashTests {
             preferences: preferences,
             fileModesDefaults: PageTestDefaults(),
             versions: versions)
-        let window = controller.makeWindow()
+        let discardPrompt = PhoneDiscardPrompt()
+        let window = controller.makeWindow(discardPrompt: discardPrompt)
         await controller.restore(window, projectID: "", file: "", fallbackProject: "")
         window.bindFolders([folder])
         await window.projectRootsChanged()
         try await waitUntil { window.workspace?.folders.first?.status == .available }
-        return (controller, window)
+        return PageWindow(controller: controller, window: window, discardPrompt: discardPrompt)
     }
 }
 

@@ -7,15 +7,15 @@ import SwiftUI
 /// Settings › Shortcuts: click a menu command's shortcut to record a new one. Shortcuts
 /// that belong to macOS or to typing are listed but fixed.
 struct ShortcutSettings: View {
-    @State private var preferences = Preferences.shared
+    @Environment(Preferences.self) private var preferences
     @State private var recording: ShortcutAction?
     @State private var problem: String?
 
     var body: some View {
         Form {
-            ForEach(Shortcut.groups(in: preferences.wording), id: \.title) { group in
+            ForEach(Shortcut.groups(in: preferences.wording)) { group in
                 Section(group.title) {
-                    ForEach(group.shortcuts, id: \.title) { shortcut in
+                    ForEach(group.shortcuts) { shortcut in
                         LabeledContent(shortcut.title) {
                             if let action = shortcut.action {
                                 ShortcutRecorder(
@@ -186,11 +186,17 @@ extension ShortcutAction {
 }
 
 /// A shortcut as Settings lists it.
-struct Shortcut {
-    struct Group {
+struct Shortcut: Identifiable {
+    struct Group: Identifiable {
         var title: String
         var shortcuts: [Shortcut]
+
+        /// The section's name, unique among the groups Settings shows.
+        var id: String { title }
     }
+
+    /// The command's name, unique among the shortcuts in one group.
+    var id: String { title }
 
     var title: String
     var keys: String

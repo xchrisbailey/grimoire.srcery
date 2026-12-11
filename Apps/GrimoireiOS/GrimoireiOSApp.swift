@@ -1,6 +1,7 @@
 import Bedrock
 import GrimoireCore
 import GrimoireEditor
+import GrimoireIntelligence
 import GrimoireShell
 import SwiftUI
 
@@ -20,6 +21,9 @@ struct GrimoireiOSApp: App {
             PhoneContentView(controller: controller)
                 .environment(controller.library)
                 .environment(appIconController)
+                .environment(Preferences.shared)
+                .environment(ThemeLibrary.shared)
+                .environment(IntelligenceService.shared)
                 .tint(Colors.primary)
                 .bedrockFontSet(.geist)
                 .task(reconcileAppIcon)
