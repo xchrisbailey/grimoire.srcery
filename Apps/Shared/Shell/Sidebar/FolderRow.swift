@@ -3,9 +3,6 @@ import GrimoireCore
 import GrimoireShell
 import SwiftUI
 
-#if os(macOS)
-#endif
-
 struct FolderRow: View {
     let node: FileNode
     let workspace: Workspace

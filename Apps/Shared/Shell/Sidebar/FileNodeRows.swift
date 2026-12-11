@@ -2,9 +2,6 @@ import GrimoireCore
 import GrimoireShell
 import SwiftUI
 
-#if os(macOS)
-#endif
-
 struct FileNodeRows: View {
     let node: FileNode
     @Bindable var workspace: Workspace

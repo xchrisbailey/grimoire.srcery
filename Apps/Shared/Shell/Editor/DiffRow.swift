@@ -8,30 +8,37 @@ struct DiffRow: View {
     let line: DiffLine
 
     var body: some View {
-        switch line.kind {
-        case .skipped(let count):
-            Text("⋯ " + CountText.unchangedLines(count))
+        // A constant container keeps each lazy row's type stable as the diff changes.
+        VStack(alignment: .leading, spacing: Space.s0) {
+            switch line.kind {
+            case .skipped(let count):
+                HStack(spacing: Space.s1) {
+                    Text(verbatim: "⋯")
+                        .accessibilityHidden(true)
+                    Text(CountText.unchangedLines(count))
+                }
                 .bedrockType(.caption)
                 .foregroundStyle(Colors.textMuted)
                 .padding(.horizontal, Space.s4)
                 .padding(.vertical, Space.s1)
-                .accessibilityLabel(CountText.unchangedLines(count))
-        case .same, .added, .removed:
-            HStack(alignment: .firstTextBaseline, spacing: Space.s2) {
-                Text(marker)
-                    .foregroundStyle(tint)
-                    .accessibilityHidden(true)
-                Text(line.text.isEmpty ? " " : line.text)
-                    .foregroundStyle(line.kind == .same ? Colors.textMuted : Colors.text)
-                    .fixedSize(horizontal: false, vertical: true)
+                .accessibilityElement(children: .combine)
+            case .same, .added, .removed:
+                HStack(alignment: .firstTextBaseline, spacing: Space.s2) {
+                    Text(marker)
+                        .foregroundStyle(tint)
+                        .accessibilityHidden(true)
+                    Text(line.text.isEmpty ? " " : line.text)
+                        .foregroundStyle(line.kind == .same ? Colors.textMuted : Colors.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .bedrockType(.code)
+                .padding(.horizontal, Space.s4)
+                .padding(.vertical, Space.s0)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(rowBackground)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(accessibilityLabel)
             }
-            .bedrockType(.code)
-            .padding(.horizontal, Space.s4)
-            .padding(.vertical, Space.s0)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(rowBackground)
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(accessibilityLabel)
         }
     }
 

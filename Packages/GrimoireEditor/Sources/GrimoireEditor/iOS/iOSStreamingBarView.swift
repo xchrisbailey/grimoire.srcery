@@ -43,7 +43,7 @@ public struct EditorStreamingBarView: View {
 
     private var horizontalLayout: some View {
         HStack(spacing: Space.s2) {
-            status(lineLimit: 1)
+            StreamingBarStatus(isFinished: isFinished, lineLimit: 1)
             if expands { Spacer(minLength: Space.s2) }
             StreamingBarActions(isFinished: isFinished, onKeep: onKeep, onDiscard: onDiscard)
         }
@@ -53,29 +53,10 @@ public struct EditorStreamingBarView: View {
     /// then takes more height rather than shrinking the status away.
     private var verticalLayout: some View {
         VStack(alignment: .leading, spacing: Space.s2) {
-            status(lineLimit: nil)
+            StreamingBarStatus(isFinished: isFinished, lineLimit: nil)
             StreamingBarActions(isFinished: isFinished, onKeep: onKeep, onDiscard: onDiscard)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func status(lineLimit: Int?) -> some View {
-        HStack(spacing: Space.s2) {
-            Image(systemName: "sparkles")
-                .bedrockType(.callout)
-                .foregroundStyle(Colors.textMuted)
-                .accessibilityHidden(true)
-            Text(statusTitle)
-                .bedrockType(.callout)
-                .foregroundStyle(isFinished ? Colors.text : Colors.textMuted)
-                .minimumScaleFactor(0.85)
-                .lineLimit(lineLimit)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private var statusTitle: String {
-        isFinished ? String(localized: "Draft ready") : String(localized: "Writing…")
     }
 }
 

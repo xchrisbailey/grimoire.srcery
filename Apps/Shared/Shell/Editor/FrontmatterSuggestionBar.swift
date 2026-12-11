@@ -14,7 +14,6 @@ struct FrontmatterSuggestionBar: View {
     @State private var suggestion: FrontmatterSuggestion?
     @State private var isWorking = false
     @Environment(Preferences.self) private var preferences
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var request: SuggestionRequest?
     @AppStorage("grimoire.dismissedFrontmatter") private var dismissed = ""
 
@@ -97,38 +96,19 @@ struct FrontmatterSuggestionBar: View {
             .accessibilityHidden(true)
     }
 
-    @ViewBuilder private var detail: some View {
-        if let suggestion {
-            VStack(alignment: .leading, spacing: Space.s1) {
-                Text(suggestion.title)
-                    .bedrockType(.callout)
-                    .foregroundStyle(Colors.text)
-                Text(suggestion.summaryLine)
-                    .bedrockType(.caption)
-                    .foregroundStyle(Colors.textMuted)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-            }
-        } else {
-            Text(Phrase.frontmatterSuggestion.text(in: preferences.wording))
-                .bedrockType(.callout)
-                .foregroundStyle(Colors.textMuted)
-        }
+    private var detail: FrontmatterSuggestionDetail {
+        FrontmatterSuggestionDetail(
+            suggestion: suggestion,
+            prompt: Phrase.frontmatterSuggestion.text(in: preferences.wording))
     }
 
-    @ViewBuilder private var actions: some View {
-        HStack(spacing: Space.s2) {
-            if let suggestion {
-                Button("Add") { add(suggestion) }
-                Button("Dismiss", action: dismiss)
-            } else {
-                if isWorking {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Button("Suggest", action: suggest)
-                }
-                Button("Not now", action: dismiss)
-            }
-        }
+    private var actions: FrontmatterSuggestionActions {
+        FrontmatterSuggestionActions(
+            suggestion: suggestion,
+            isWorking: isWorking,
+            add: add,
+            suggest: suggest,
+            dismiss: dismiss)
     }
 
     private func suggest() {
