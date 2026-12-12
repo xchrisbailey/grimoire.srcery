@@ -109,8 +109,11 @@ public final class ThemeLibrary {
             return exact
         }
         let match = isDark ? selected.dark : selected.light
+        // A family that gained a light variant after it was picked still holds the old
+        // theme in its other slot, so match either slot before falling back to Bedrock.
         return
             families.first { isDark ? $0.darkTheme == match : $0.lightTheme == match }
+            ?? families.first { $0.light == match || $0.dark == match }
             ?? ThemeFamily.builtIn[0]
     }
 

@@ -40,6 +40,8 @@ import Testing
         #expect(library.families.first { $0.name == "GitHub" }?.dark == Theme.githubDark)
         #expect(library.families.first { $0.name == "Gruvbox" }?.light == Theme.gruvboxLight)
         #expect(library.families.first { $0.name == "Solarized" }?.light == Theme.solarizedLight)
+        #expect(library.families.first { $0.name == "Rosé Pine" }?.light == Theme.rosePineDawn)
+        #expect(library.families.first { $0.name == "Tokyo Night" }?.light == Theme.tokyoNightDay)
 
         let dracula = library.families.first { $0.name == "Dracula" }
         #expect(dracula?.isPaired == false)
@@ -132,6 +134,18 @@ import Testing
         #expect(library.activeFamily(isDark: true).name == "Dracula")
         #expect(library.lightThemeID == Theme.githubLight.id)
         #expect(library.darkThemeID == Theme.dracula.id)
+    }
+
+    @Test func activeFamilyKeepsAFamilyPickedBeforeItGainedALightVariant() throws {
+        defer { fixture.cleanUp() }
+        let (library, _) = makeLibrary(try Scratch())
+        library.setLightTheme(Theme.rosePine.id)
+        library.setDarkTheme(Theme.rosePine.id)
+
+        let rosePine = try #require(library.families.first { $0.name == "Rosé Pine" })
+        #expect(library.activeFamily(isDark: false) == rosePine)
+        #expect(library.activeFamily(isDark: true) == rosePine)
+        #expect(library.lightThemeID == Theme.rosePine.id)
     }
 
     @Test func activeFamilyFallsBackToBedrockWhenImportedThemesAreMissing() throws {

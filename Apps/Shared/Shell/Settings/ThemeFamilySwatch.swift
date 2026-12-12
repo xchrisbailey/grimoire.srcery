@@ -67,7 +67,9 @@ struct ThemeFamilySwatch: View {
             ThemeFamily(
                 id: "solarized", name: "Solarized", light: .solarizedLight, dark: .solarizedDark, origin: .builtIn),
             ThemeFamily(id: "nord", name: "Nord", dark: .nord, origin: .builtIn),
-            ThemeFamily(id: "rose-pine", name: "Rosé Pine", dark: .rosePine, origin: .builtIn),
+            ThemeFamily(
+                id: "rose-pine", name: "Rosé Pine", light: .rosePineDawn, dark: .rosePine,
+                origin: .builtIn),
         ]) { family in
             ThemeFamilySwatch(family: family)
                 .frame(height: 86)

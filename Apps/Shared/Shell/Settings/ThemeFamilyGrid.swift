@@ -93,8 +93,12 @@ struct ThemeFamilyGrid: View {
                     origin: .builtIn),
                 ThemeFamily(id: "dracula", name: "Dracula", dark: .dracula, origin: .builtIn),
                 ThemeFamily(id: "one-dark", name: "One Dark", dark: .oneDark, origin: .builtIn),
-                ThemeFamily(id: "rose-pine", name: "Rosé Pine", dark: .rosePine, origin: .builtIn),
-                ThemeFamily(id: "tokyo-night", name: "Tokyo Night", dark: .tokyoNight, origin: .builtIn),
+                ThemeFamily(
+                    id: "rose-pine", name: "Rosé Pine", light: .rosePineDawn, dark: .rosePine,
+                    origin: .builtIn),
+                ThemeFamily(
+                    id: "tokyo-night", name: "Tokyo Night", light: .tokyoNightDay, dark: .tokyoNight,
+                    origin: .builtIn),
                 ThemeFamily(
                     id: "imported-synthwave", name: "SynthWave '84", dark: .mocha,
                     origin: .imported(fileName: "synthwave.json")),

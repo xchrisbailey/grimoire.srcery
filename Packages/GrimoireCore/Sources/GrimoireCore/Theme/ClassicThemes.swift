@@ -15,14 +15,16 @@ extension Theme {
     public static let nord = classic("nord", .nord)
     public static let oneDark = classic("one-dark", .oneDark)
     public static let rosePine = classic("rose-pine", .rosePine)
+    public static let rosePineDawn = classic("rose-pine-dawn", .rosePineDawn)
     public static let solarizedDark = classic("solarized-dark", .solarizedDark)
     public static let solarizedLight = classic("solarized-light", .solarizedLight)
     public static let tokyoNight = classic("tokyo-night", .tokyoNight)
+    public static let tokyoNightDay = classic("tokyo-night-day", .tokyoNightDay)
 
     /// The rest of Catppuccin, then the others by name.
     static let classics = [
         frappe, macchiato, dracula, githubDark, githubLight, gruvboxDark, gruvboxLight, nord, oneDark, rosePine,
-        solarizedDark, solarizedLight, tokyoNight,
+        rosePineDawn, solarizedDark, solarizedLight, tokyoNight, tokyoNightDay,
     ]
 
     private static func classic(_ id: String, _ palette: BrandPalette) -> Theme {
@@ -101,6 +103,13 @@ extension BrandPalette {
         magic: 0xc4a7e7, caret: 0xebbcba, callout: 0xf6c177, sparkle: 0xeb6f92, lavender: 0xc4a7e7,
         link: 0x9ccfd8, string: 0xf6c177, quote: 0x9ccfd8, error: 0xeb6f92)
 
+    static let rosePineDawn = palette(
+        "Rosé Pine Dawn", dark: false,
+        page: 0xfaf4ed, sidebar: 0xf4ede8, crust: 0xf2e9e1, surface0: 0xdfdad9, surface1: 0xcecacd,
+        overlay0: 0x9893a5, overlay1: 0x88849c, subtext: 0x797593, ink: 0x464261,
+        magic: 0x907aa9, caret: 0xd7827e, callout: 0xea9d34, sparkle: 0xb4637a, lavender: 0x907aa9,
+        link: 0x56949f, string: 0xea9d34, quote: 0x56949f, error: 0xb4637a)
+
     static let solarizedDark = palette(
         "Solarized Dark", dark: true,
         page: 0x002b36, sidebar: 0x00212b, crust: 0x001a22, surface0: 0x073642, surface1: 0x1a4552,
@@ -121,6 +130,13 @@ extension BrandPalette {
         overlay0: 0x565f89, overlay1: 0x737aa2, subtext: 0xa9b1d6, ink: 0xc0caf5,
         magic: 0xbb9af7, caret: 0xff9e64, callout: 0xe0af68, sparkle: 0xf7768e, lavender: 0x9d7cd8,
         link: 0x7aa2f7, string: 0x9ece6a, quote: 0x73daca, error: 0xdb4b4b)
+
+    static let tokyoNightDay = palette(
+        "Tokyo Night Day", dark: false,
+        page: 0xe1e2e7, sidebar: 0xd0d5e3, crust: 0xc1c9df, surface0: 0xc4c8da, surface1: 0xa8aecb,
+        overlay0: 0x848cb5, overlay1: 0x68709a, subtext: 0x6172b0, ink: 0x3760bf,
+        magic: 0x9854f1, caret: 0xb15c00, callout: 0x8c6c3e, sparkle: 0xf52a65, lavender: 0x7847bd,
+        link: 0x2e7de9, string: 0x587539, quote: 0x387068, error: 0xc64343)
 
     // swiftlint:disable:next function_parameter_count
     private static func palette(

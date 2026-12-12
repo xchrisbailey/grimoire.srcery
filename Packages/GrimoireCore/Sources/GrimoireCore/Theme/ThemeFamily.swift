@@ -42,10 +42,11 @@ extension ThemeFamily {
         ThemeFamily(id: "gruvbox", name: "Gruvbox", light: .gruvboxLight, dark: .gruvboxDark, origin: .builtIn),
         ThemeFamily(id: "nord", name: "Nord", dark: .nord, origin: .builtIn),
         ThemeFamily(id: "one-dark", name: "One Dark", dark: .oneDark, origin: .builtIn),
-        ThemeFamily(id: "rose-pine", name: "Rosé Pine", dark: .rosePine, origin: .builtIn),
+        ThemeFamily(id: "rose-pine", name: "Rosé Pine", light: .rosePineDawn, dark: .rosePine, origin: .builtIn),
         ThemeFamily(
             id: "solarized", name: "Solarized", light: .solarizedLight, dark: .solarizedDark, origin: .builtIn),
-        ThemeFamily(id: "tokyo-night", name: "Tokyo Night", dark: .tokyoNight, origin: .builtIn),
+        ThemeFamily(
+            id: "tokyo-night", name: "Tokyo Night", light: .tokyoNightDay, dark: .tokyoNight, origin: .builtIn),
     ]
 
     /// A theme on its own.
