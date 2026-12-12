@@ -56,11 +56,11 @@ struct ThemeFamilyGrid: View {
                 ThemeFamily(
                     id: "catppuccin-mocha", name: "Catppuccin Mocha", light: .latte, dark: .mocha,
                     origin: .builtIn),
-                ThemeFamily(id: "dracula", name: "Dracula", dark: .dracula, origin: .builtIn),
+                ThemeFamily(
+                    id: "dracula", name: "Dracula", light: .alucard, dark: .dracula, origin: .builtIn),
                 ThemeFamily(
                     id: "github", name: "GitHub", light: .githubLight, dark: .githubDark,
                     origin: .builtIn),
-                ThemeFamily(id: "nord", name: "Nord", dark: .nord, origin: .builtIn),
                 ThemeFamily(
                     id: "solarized", name: "Solarized", light: .solarizedLight, dark: .solarizedDark,
                     origin: .builtIn),
@@ -91,10 +91,16 @@ struct ThemeFamilyGrid: View {
                 ThemeFamily(
                     id: "catppuccin-mocha", name: "Catppuccin Mocha", light: .latte, dark: .mocha,
                     origin: .builtIn),
-                ThemeFamily(id: "dracula", name: "Dracula", dark: .dracula, origin: .builtIn),
-                ThemeFamily(id: "one-dark", name: "One Dark", dark: .oneDark, origin: .builtIn),
-                ThemeFamily(id: "rose-pine", name: "Rosé Pine", dark: .rosePine, origin: .builtIn),
-                ThemeFamily(id: "tokyo-night", name: "Tokyo Night", dark: .tokyoNight, origin: .builtIn),
+                ThemeFamily(
+                    id: "dracula", name: "Dracula", light: .alucard, dark: .dracula, origin: .builtIn),
+                ThemeFamily(
+                    id: "one-dark", name: "Atom One", light: .oneLight, dark: .oneDark, origin: .builtIn),
+                ThemeFamily(
+                    id: "rose-pine", name: "Rosé Pine", light: .rosePineDawn, dark: .rosePine,
+                    origin: .builtIn),
+                ThemeFamily(
+                    id: "tokyo-night", name: "Tokyo Night", light: .tokyoNightDay, dark: .tokyoNight,
+                    origin: .builtIn),
                 ThemeFamily(
                     id: "imported-synthwave", name: "SynthWave '84", dark: .mocha,
                     origin: .imported(fileName: "synthwave.json")),

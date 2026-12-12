@@ -45,7 +45,7 @@ struct ThemeFamilySwatch: View {
         ForEach([
             ThemeFamily(
                 id: "bedrock", name: "Bedrock", light: .bedrockLight, dark: .bedrockDark, origin: .builtIn),
-            ThemeFamily(id: "dracula", name: "Dracula", dark: .dracula, origin: .builtIn),
+            ThemeFamily(id: "dracula", name: "Dracula", light: .alucard, dark: .dracula, origin: .builtIn),
             ThemeFamily(id: "github-light", name: "GitHub Light", light: .githubLight, origin: .builtIn),
         ]) { family in
             ThemeFamilySwatch(family: family)
@@ -66,8 +66,12 @@ struct ThemeFamilySwatch: View {
         ForEach([
             ThemeFamily(
                 id: "solarized", name: "Solarized", light: .solarizedLight, dark: .solarizedDark, origin: .builtIn),
-            ThemeFamily(id: "nord", name: "Nord", dark: .nord, origin: .builtIn),
-            ThemeFamily(id: "rose-pine", name: "Rosé Pine", dark: .rosePine, origin: .builtIn),
+            ThemeFamily(
+                id: "imported-synthwave", name: "SynthWave '84", dark: .dracula,
+                origin: .imported(fileName: "synthwave.json")),
+            ThemeFamily(
+                id: "rose-pine", name: "Rosé Pine", light: .rosePineDawn, dark: .rosePine,
+                origin: .builtIn),
         ]) { family in
             ThemeFamilySwatch(family: family)
                 .frame(height: 86)

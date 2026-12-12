@@ -87,7 +87,8 @@ struct ThemeFamilyTile: View {
                 origin: .builtIn),
             isSelected: true, remove: nil, action: {})
         ThemeFamilyTile(
-            family: ThemeFamily(id: "dracula", name: "Dracula", dark: .dracula, origin: .builtIn),
+            family: ThemeFamily(
+                id: "dracula", name: "Dracula", light: .alucard, dark: .dracula, origin: .builtIn),
             isSelected: false, remove: nil, action: {})
         ThemeFamilyTile(
             family: ThemeFamily(
@@ -116,7 +117,9 @@ struct ThemeFamilyTile: View {
                 origin: .builtIn),
             isSelected: true, remove: nil, action: {})
         ThemeFamilyTile(
-            family: ThemeFamily(id: "nord", name: "Nord", dark: .nord, origin: .builtIn),
+            family: ThemeFamily(
+                id: "imported-synthwave", name: "SynthWave '84", dark: .dracula,
+                origin: .imported(fileName: "synthwave.json")),
             isSelected: false, remove: nil, action: {})
     }
     .padding()
