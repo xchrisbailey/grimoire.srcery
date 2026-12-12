@@ -73,7 +73,7 @@ import Testing
 
     @Test func fillsRolesFromItsOwnPalette() {
         #expect(Theme.dracula.palette.magic.description == "#bd93f9")
-        #expect(Theme.nord.palette.page.description == "#2e3440")
+        #expect(Theme.alucard.palette.page.description == "#fffbeb")
         #expect(Theme.solarizedLight.style(.link, raw: false).color?.description == "#268bd2")
         #expect(Theme.gruvboxDark.style(.keyword).color == Theme.gruvboxDark.palette.magic)
     }

@@ -21,11 +21,10 @@ import Testing
                 "Catppuccin Mocha",
                 "Catppuccin Frappé",
                 "Catppuccin Macchiato",
+                "Atom One",
                 "Dracula",
                 "GitHub",
                 "Gruvbox",
-                "Nord",
-                "One Dark",
                 "Rosé Pine",
                 "Solarized",
                 "Tokyo Night",
@@ -42,11 +41,9 @@ import Testing
         #expect(library.families.first { $0.name == "Solarized" }?.light == Theme.solarizedLight)
         #expect(library.families.first { $0.name == "Rosé Pine" }?.light == Theme.rosePineDawn)
         #expect(library.families.first { $0.name == "Tokyo Night" }?.light == Theme.tokyoNightDay)
-
-        let dracula = library.families.first { $0.name == "Dracula" }
-        #expect(dracula?.isPaired == false)
-        #expect(dracula?.lightTheme == Theme.dracula)
-        #expect(dracula?.darkTheme == Theme.dracula)
+        #expect(library.families.first { $0.name == "Dracula" }?.light == Theme.alucard)
+        #expect(library.families.first { $0.name == "Atom One" }?.light == Theme.oneLight)
+        #expect(library.families.allSatisfy { $0.isPaired })
     }
 
     @Test func importedThemesFollowBuiltInFamiliesAsStandaloneFamilies() throws {
@@ -96,14 +93,17 @@ import Testing
 
     @Test func selectingASingleAppearanceFamilySetsBothSlots() throws {
         defer { fixture.cleanUp() }
-        let (library, _) = makeLibrary(try Scratch())
+        let scratch = try Scratch()
+        let (library, _) = makeLibrary(scratch)
         library.setAppearance(.dark)
-        let dracula = try #require(library.families.first { $0.name == "Dracula" })
+        try library.importThemes(from: try scratch.file("night-ink.json", ThemeImportTests.darkTheme))
+        let nightInk = try #require(library.families.first { $0.name == "Night Ink" })
+        let theme = try #require(nightInk.dark)
 
-        library.selectFamily(dracula)
+        library.selectFamily(nightInk)
 
-        #expect(library.lightThemeID == Theme.dracula.id)
-        #expect(library.darkThemeID == Theme.dracula.id)
+        #expect(library.lightThemeID == theme.id)
+        #expect(library.darkThemeID == theme.id)
         #expect(library.appearance == .dark)
     }
 

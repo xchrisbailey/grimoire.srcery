@@ -61,5 +61,5 @@ A single light or dark color palette and syntax-highlighting style for the edito
 _Avoid_: Variant, swatch, sub-theme
 
 **Theme family**:
-A selectable entry in Appearance settings that holds either a paired light and dark **Theme** (for example, *Bedrock* or *Solarized*) or a single-appearance **Theme** (for example, *Dracula*).
+A selectable entry in Appearance settings that holds either a paired light and dark **Theme** (for example, *Bedrock* or *Solarized*) or a single-appearance **Theme** (for example, a standalone imported VS Code theme).
 _Avoid_: Theme pair, theme pack, theme bundle

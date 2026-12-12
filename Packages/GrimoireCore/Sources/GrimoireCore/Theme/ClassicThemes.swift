@@ -8,12 +8,13 @@ extension Theme {
     public static let frappe = classic("catppuccin-frappe", .frappe)
     public static let macchiato = classic("catppuccin-macchiato", .macchiato)
     public static let dracula = classic("dracula", .dracula)
+    public static let alucard = classic("alucard", .alucard)
     public static let githubDark = classic("github-dark", .githubDark)
     public static let githubLight = classic("github-light", .githubLight)
     public static let gruvboxDark = classic("gruvbox-dark", .gruvboxDark)
     public static let gruvboxLight = classic("gruvbox-light", .gruvboxLight)
-    public static let nord = classic("nord", .nord)
     public static let oneDark = classic("one-dark", .oneDark)
+    public static let oneLight = classic("one-light", .oneLight)
     public static let rosePine = classic("rose-pine", .rosePine)
     public static let rosePineDawn = classic("rose-pine-dawn", .rosePineDawn)
     public static let solarizedDark = classic("solarized-dark", .solarizedDark)
@@ -23,8 +24,8 @@ extension Theme {
 
     /// The rest of Catppuccin, then the others by name.
     static let classics = [
-        frappe, macchiato, dracula, githubDark, githubLight, gruvboxDark, gruvboxLight, nord, oneDark, rosePine,
-        rosePineDawn, solarizedDark, solarizedLight, tokyoNight, tokyoNightDay,
+        frappe, macchiato, dracula, alucard, githubDark, githubLight, gruvboxDark, gruvboxLight, oneDark, oneLight,
+        rosePine, rosePineDawn, solarizedDark, solarizedLight, tokyoNight, tokyoNightDay,
     ]
 
     private static func classic(_ id: String, _ palette: BrandPalette) -> Theme {
@@ -54,6 +55,13 @@ extension BrandPalette {
         magic: 0xbd93f9, caret: 0xffb86c, callout: 0xf1fa8c, sparkle: 0xff79c6, lavender: 0xd6acff,
         link: 0x8be9fd, string: 0x50fa7b, quote: 0xa4ffff, error: 0xff5555)
 
+    static let alucard = palette(
+        "Alucard", dark: false,
+        page: 0xfffbeb, sidebar: 0xf5f1e1, crust: 0xece8d6, surface0: 0xe2deca, surface1: 0xcfcfde,
+        overlay0: 0xa8a28a, overlay1: 0x6c664b, subtext: 0x47443a, ink: 0x1f1f1f,
+        magic: 0x644ac9, caret: 0xa34d14, callout: 0x846e15, sparkle: 0xa3144d, lavender: 0x7862d0,
+        link: 0x036a96, string: 0x14710a, quote: 0x047fb4, error: 0xcb3a2a)
+
     static let githubDark = palette(
         "GitHub Dark", dark: true,
         page: 0x0d1117, sidebar: 0x010409, crust: 0x000000, surface0: 0x21262d, surface1: 0x30363d,
@@ -82,19 +90,19 @@ extension BrandPalette {
         magic: 0x8f3f71, caret: 0xaf3a03, callout: 0xb57614, sparkle: 0x8f3f71, lavender: 0x076678,
         link: 0x076678, string: 0x79740e, quote: 0x427b58, error: 0x9d0006)
 
-    static let nord = palette(
-        "Nord", dark: true,
-        page: 0x2e3440, sidebar: 0x2b303b, crust: 0x242933, surface0: 0x3b4252, surface1: 0x434c5e,
-        overlay0: 0x4c566a, overlay1: 0x616e88, subtext: 0xaeb7c6, ink: 0xd8dee9,
-        magic: 0x88c0d0, caret: 0xd08770, callout: 0xebcb8b, sparkle: 0xb48ead, lavender: 0x5e81ac,
-        link: 0x81a1c1, string: 0xa3be8c, quote: 0x8fbcbb, error: 0xbf616a)
-
     static let oneDark = palette(
         "One Dark", dark: true,
         page: 0x282c34, sidebar: 0x21252b, crust: 0x181a1f, surface0: 0x3e4451, surface1: 0x4b5263,
         overlay0: 0x5c6370, overlay1: 0x7f848e, subtext: 0x9da5b4, ink: 0xabb2bf,
         magic: 0xc678dd, caret: 0xd19a66, callout: 0xe5c07b, sparkle: 0xe06c75, lavender: 0xe06c75,
         link: 0x61afef, string: 0x98c379, quote: 0x56b6c2, error: 0xbe5046)
+
+    static let oneLight = palette(
+        "One Light", dark: false,
+        page: 0xfafafa, sidebar: 0xf0f0f1, crust: 0xe5e5e6, surface0: 0xdbdbdc, surface1: 0xcacacc,
+        overlay0: 0x9d9d9f, overlay1: 0xa0a1a7, subtext: 0x696c77, ink: 0x383a42,
+        magic: 0xa626a4, caret: 0xb76b01, callout: 0xcb7701, sparkle: 0xe45649, lavender: 0xe45649,
+        link: 0x4078f2, string: 0x50a14f, quote: 0x0184bc, error: 0xca1243)
 
     static let rosePine = palette(
         "Rosé Pine", dark: true,

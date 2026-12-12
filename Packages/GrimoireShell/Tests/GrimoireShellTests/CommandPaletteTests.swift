@@ -271,10 +271,11 @@ import Testing
         #expect(themeLibrary.darkThemeID == Theme.mocha.id)
         #expect(themeLibrary.appearance == .light)
 
-        let dracula = try #require(themeLibrary.families.first { $0.name == "Dracula" })
-        try #require(themeItems.first { $0.id == "theme." + dracula.id }).perform()
-        #expect(themeLibrary.lightThemeID == Theme.dracula.id)
-        #expect(themeLibrary.darkThemeID == Theme.dracula.id)
+        let nightInk = try #require(themeLibrary.families.first { $0.name == "Night Ink" })
+        let nightInkTheme = try #require(nightInk.dark)
+        try #require(themeItems.first { $0.id == "theme." + nightInk.id }).perform()
+        #expect(themeLibrary.lightThemeID == nightInkTheme.id)
+        #expect(themeLibrary.darkThemeID == nightInkTheme.id)
         #expect(themeLibrary.appearance == .light)
 
         #expect(

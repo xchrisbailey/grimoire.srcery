@@ -27,7 +27,7 @@ public struct ThemeFamily: Identifiable, Hashable, Sendable {
 
 extension ThemeFamily {
     /// Built-in families in display order: Bedrock, the three Catppuccin pairs, then the rest
-    /// alphabetically. Catppuccin's dark flavors each pair with Latte.
+    /// alphabetically. Catppuccin's dark flavors each pair with Latte. Every built-in is a pair.
     static let builtIn: [ThemeFamily] = [
         ThemeFamily(id: "bedrock", name: "Bedrock", light: .bedrockLight, dark: .bedrockDark, origin: .builtIn),
         ThemeFamily(
@@ -37,11 +37,10 @@ extension ThemeFamily {
         ThemeFamily(
             id: "catppuccin-macchiato", name: "Catppuccin Macchiato", light: .latte, dark: .macchiato,
             origin: .builtIn),
-        ThemeFamily(id: "dracula", name: "Dracula", dark: .dracula, origin: .builtIn),
+        ThemeFamily(id: "one-dark", name: "Atom One", light: .oneLight, dark: .oneDark, origin: .builtIn),
+        ThemeFamily(id: "dracula", name: "Dracula", light: .alucard, dark: .dracula, origin: .builtIn),
         ThemeFamily(id: "github", name: "GitHub", light: .githubLight, dark: .githubDark, origin: .builtIn),
         ThemeFamily(id: "gruvbox", name: "Gruvbox", light: .gruvboxLight, dark: .gruvboxDark, origin: .builtIn),
-        ThemeFamily(id: "nord", name: "Nord", dark: .nord, origin: .builtIn),
-        ThemeFamily(id: "one-dark", name: "One Dark", dark: .oneDark, origin: .builtIn),
         ThemeFamily(id: "rose-pine", name: "Rosé Pine", light: .rosePineDawn, dark: .rosePine, origin: .builtIn),
         ThemeFamily(
             id: "solarized", name: "Solarized", light: .solarizedLight, dark: .solarizedDark, origin: .builtIn),

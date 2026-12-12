@@ -71,7 +71,7 @@ private func makeSyncedThemes(
         let dracula = try #require(env.phoneThemes.families.first { $0.name == "Dracula" })
         env.phoneThemes.selectFamily(dracula)
 
-        #expect(env.macThemes.lightThemeID == Theme.dracula.id)
+        #expect(env.macThemes.lightThemeID == Theme.alucard.id)
         #expect(env.macThemes.darkThemeID == Theme.dracula.id)
         #expect(Set(env.macKVS.dictionaryRepresentation().keys) == keysBefore)
     }
