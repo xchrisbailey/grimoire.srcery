@@ -10,3 +10,5 @@ build/
 dist/
 .taste-skill/
 .claude/worktrees
+site/public/
+site/.marrow/
