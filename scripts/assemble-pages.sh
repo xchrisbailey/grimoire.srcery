@@ -1,5 +1,5 @@
 #!/bin/sh
-# Assembles the GitHub Pages site: builds site/ with Marrow plus the update feed.
+# Assembles the GitHub Pages site: builds site/ with Rubric plus the update feed.
 #
 # Every Pages deploy replaces the whole site, and the installed app reads its
 # updates from appcast.xml there, so both workflows (release.yml and pages.yml)
@@ -27,7 +27,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 
 [ -f "$appcast" ] || { echo "No appcast at $appcast; refusing to assemble a site without the update feed." >&2; exit 1; }
 command -v xmllint >/dev/null || { echo "xmllint is not installed; it is needed to check the feed." >&2; exit 1; }
-command -v marrow >/dev/null || { echo "marrow is not installed; it is needed to build the site." >&2; exit 1; }
+command -v rubric >/dev/null || { echo "rubric is not installed; it is needed to build the site." >&2; exit 1; }
 command -v python3 >/dev/null || { echo "python3 is not installed; it is needed to write release data and check the output." >&2; exit 1; }
 xmllint --noout "$appcast" || { echo "$appcast is not valid XML." >&2; exit 1; }
 
@@ -80,7 +80,7 @@ Path(path).write_text(
 )
 PY
 
-marrow build -r "$root/site" -o "$out" --clean --minify --strict --stats
+rubric build -r "$root/site" -o "$out" --clean --minify --strict --stats
 
 # Verify every marker took using substring counts (minified HTML collapses onto one line).
 python3 - "$out/index.html" "$url" "$label" "$note" <<'PY'
@@ -107,5 +107,5 @@ if links < 2 or labels < 1 or notes < 1:
 print(f"Verified download markers (links={links}, labels={labels}, notes={notes}).")
 PY
 
-marrow check -r "$root/site" -o "$out" --no-build --strict
+rubric check -r "$root/site" -o "$out" --no-build --strict
 cp "$appcast" "$out/appcast.xml"

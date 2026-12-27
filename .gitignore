@@ -11,4 +11,4 @@ dist/
 .taste-skill/
 .claude/worktrees
 site/public/
-site/.marrow/
+site/.rubric/
