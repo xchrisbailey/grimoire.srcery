@@ -1,0 +1,21 @@
+[site]
+title = "Grimoire"
+url = "https://grimoire.srcery.computer/"
+lang = "en"
+description = "Grimoire is a native markdown editor for Mac. Editable blocks, a command palette and plain files in folders you own. Download the beta for macOS 27."
+repo = "https://github.com/xchrisbailey/grimoire.srcery"
+
+[build]
+out_dir = "public"
+minify = false
+drafts = false
+
+[sitemap]
+enabled = true
+path = "/sitemap.xml"
+
+[robots]
+enabled = true
+sitemap = true
+allow = ["/"]
+disallow = []
